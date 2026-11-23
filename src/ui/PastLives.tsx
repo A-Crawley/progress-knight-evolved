@@ -4,10 +4,13 @@
 import { useState } from "react"
 import { getBestOfLife, getLifePeakCoins, getTaskById } from "../game/engine.ts"
 import { Job, Skill } from "../game/classes.ts"
+import { gameData } from "../game/state.ts"
 import type { Life, LifeBest } from "../game/state.ts"
-import { useGame } from "./gameStore.ts"
+import { sameData, useGameValue } from "./gameStore.ts"
 import { classNames } from "./classNames.ts"
-import { CoinParts } from "./CoinParts.tsx"
+import { FormattedCoins } from "./CoinParts.tsx"
+import { formatCoins } from "./format.ts"
+import type { CoinPart } from "./format.ts"
 
 // Past lives shown before "Show all"
 const RECENT_LIVES = 10
@@ -26,35 +29,42 @@ interface Row {
     life: number
     job: string
     skill: string
-    peak: number
+    peak: CoinPart[]
     ended: string
     living: boolean
 }
 
-export function PastLives() {
-    const game = useGame()
-    const [showAll, setShowAll] = useState(false)
-    if (game.lives.length == 0) return null
-
-    const shown = showAll ? game.lives : game.lives.slice(-RECENT_LIVES)
+// A row for each life shown, the one being lived last; none before the first rebirth
+function getRows(showAll: boolean): Row[] {
+    if (gameData.lives.length == 0) return []
+    const shown = showAll ? gameData.lives : gameData.lives.slice(-RECENT_LIVES)
     const rows: Row[] = shown.map(life => ({
         key: "past-" + life.life,
         life: life.life,
         job: bestText(life.job),
         skill: bestText(life.skill),
-        peak: life.peakCoins,
+        peak: formatCoins(life.peakCoins),
         ended: endedText(life),
         living: false,
     }))
+    const living = gameData.rebirthOneCount + gameData.rebirthTwoCount + 1
     rows.push({
         key: "living",
-        life: game.rebirthOneCount + game.rebirthTwoCount + 1,
+        life: living,
         job: bestText(getBestOfLife(Job)),
         skill: bestText(getBestOfLife(Skill)),
-        peak: getLifePeakCoins(),
+        peak: formatCoins(getLifePeakCoins()),
         ended: "Living",
         living: true,
     })
+    return rows
+}
+
+export function PastLives() {
+    const [showAll, setShowAll] = useState(false)
+    const rows = useGameValue(() => getRows(showAll), sameData)
+    const lives = useGameValue(() => gameData.lives.length)
+    if (rows.length == 0) return null
 
     return (
         <section id="pastLives" className="past-lives" aria-labelledby="pastLivesLabel">
@@ -73,16 +83,16 @@ export function PastLives() {
                         <span className="past-detail">
                             <span role="cell" className="past-job">{row.job}</span>
                             <span role="cell" className="past-skill">{row.skill}</span>
-                            <span role="cell" className="past-peak"><CoinParts coins={row.peak} /></span>
+                            <span role="cell" className="past-peak"><FormattedCoins parts={row.peak} /></span>
                         </span>
                         <span role="cell" className="past-ended">{row.ended}</span>
                     </div>
                 ))}
             </div>
-            {game.lives.length > RECENT_LIVES && (
+            {lives > RECENT_LIVES && (
                 <button type="button" className="quiet-button past-more" aria-expanded={showAll}
                     onClick={() => setShowAll(!showAll)}>
-                    {showAll ? "Show recent lives" : "Show all " + game.lives.length + " lives"}
+                    {showAll ? "Show recent lives" : "Show all " + lives + " lives"}
                 </button>
             )}
         </section>
