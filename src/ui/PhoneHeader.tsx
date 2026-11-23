@@ -2,6 +2,7 @@
 // age and a life bar. Header.tsx holds the same numbers behind ids (tests
 // and wider screens use those), so this uses classes only.
 
+import { useRef } from "react"
 import { daysToYears, getLifespan } from "../game/rules.ts"
 import { getDay, getExpense, getIncome, getNet, isLifeOver, setPause } from "../game/engine.ts"
 import { gameData } from "../game/state.ts"
@@ -9,7 +10,7 @@ import { requestRender, sameData, useGameValue } from "./gameStore.ts"
 import { FormattedCoins } from "./CoinParts.tsx"
 import { formatCoins } from "./format.ts"
 import { getLifeShare } from "./life.ts"
-import { fillStyle } from "./fill.ts"
+import { useFillBar } from "./fillBar.ts"
 
 const signColors: Record<string, string> = {"+": "var(--pk-gain)", "-": "var(--pk-loss)", "": "var(--pk-text-muted)"}
 
@@ -24,14 +25,20 @@ function getView() {
         sign: income > expense ? "+" : expense > income ? "-" : "",
         age: daysToYears(gameData.days),
         lifespan: daysToYears(getLifespan()),
-        lifeShare: getLifeShare(gameData.days),
         day: getDay(),
         lifeOver: isLifeOver(),
     }
 }
 
+// How far through its life the character is, for the life bar
+function getLifeBarShare(): number {
+    return getLifeShare(gameData.days)
+}
+
 export function PhoneHeader() {
-    const {paused, coins, net, sign, age, lifespan, lifeShare, day, lifeOver} = useGameValue(getView, sameData)
+    const {paused, coins, net, sign, age, lifespan, day, lifeOver} = useGameValue(getView, sameData)
+    const lifeFill = useRef<HTMLDivElement>(null)
+    useFillBar(lifeFill, getLifeBarShare)
     return (
         <header className="phone-header">
             <div className="phone-header-row">
@@ -53,7 +60,7 @@ export function PhoneHeader() {
                 <span>Lifespan {lifespan}</span>
             </div>
             <div className="life-bar" role="img" aria-label={"Age " + age + " of " + lifespan}>
-                <div className="life-bar-fill" style={fillStyle(lifeShare)}></div>
+                <div className="life-bar-fill" ref={lifeFill}></div>
             </div>
             {lifeOver && <div className="phone-header-death">Age has caught up to you</div>}
         </header>
