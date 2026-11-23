@@ -1,7 +1,7 @@
 // The Amulet tab's history: one row per past life and a last row for the one
 // being lived. A table from 640px up, compact cards on phones (css/styles.css).
 
-import { useState } from "react"
+import { memo, useState } from "react"
 import { getBestOfLife, getLifePeakCoins, getTaskById } from "../game/engine.ts"
 import { Job, Skill } from "../game/classes.ts"
 import { gameData } from "../game/state.ts"
@@ -60,7 +60,7 @@ function getRows(showAll: boolean): Row[] {
     return rows
 }
 
-export function PastLives() {
+export const PastLives = memo(function PastLives() {
     const [showAll, setShowAll] = useState(false)
     const rows = useGameValue(() => getRows(showAll), sameData)
     const lives = useGameValue(() => gameData.lives.length)
@@ -97,4 +97,4 @@ export function PastLives() {
             )}
         </section>
     )
-}
+})
