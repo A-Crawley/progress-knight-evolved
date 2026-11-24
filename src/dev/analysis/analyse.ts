@@ -14,6 +14,7 @@ import { buildLives } from "./lives.ts"
 import { buildGaps, GAP_MS } from "./gaps.ts"
 import { measureAgreement } from "./agreement.ts"
 import { compareProgress } from "./progress.ts"
+import { buildTimelineLines } from "./timelineLines.ts"
 import { REPORT_FORMAT } from "./types.ts"
 import type { AgreementCount, CommitGroup, Minutes, Report } from "./types.ts"
 
@@ -114,5 +115,6 @@ export function analyseEvents(events: RecordedEvent[], problems: string[], optio
         progress,
         agreement: measured?.agreement ?? null,
         commits: [...groups.values()],
+        timeline: buildTimelineLines(timeline),
     }
 }

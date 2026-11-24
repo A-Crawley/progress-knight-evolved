@@ -120,6 +120,18 @@ export interface Agreement {
     overTime: {heartbeats: number, byField: Record<DecisionKind, AgreementCount>, allFour: AgreementCount}
 }
 
+// One line of the condensed timeline: what happened, without heartbeats,
+// tooltips or saves
+export interface TimelineLine {
+    // Real minutes since the recording started
+    minute: number
+    life: number
+    // Years old
+    age: number
+    kind: "session" | "action" | "auto" | "unlock" | "lifeOver" | "note" | "attention" | "recording"
+    text: string
+}
+
 export interface CommitGroup {
     commit: string
     dirty: boolean
@@ -149,4 +161,5 @@ export interface Report {
     progress: ProgressRow[] | null
     agreement: Agreement | null
     commits: CommitGroup[]
+    timeline: TimelineLine[]
 }
