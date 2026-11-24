@@ -163,8 +163,10 @@ function shouldEmbraceEvil(lifespan: number): boolean {
 
 // Plays the life being lived to its end, then ends it: in evil if it reached
 // 200 and rebuilding has levelled off, else by touching the eye. A life is
-// cut short after maxSteps.
-export function playLife(maxSteps = Infinity): LifeReport {
+// cut short after maxSteps. onStep, if given, is called after every step,
+// before the life is ended (the playthrough analysis watches the bot's
+// unlocks with it); it mustn't change the game.
+export function playLife(maxSteps = Infinity, onStep?: () => void): LifeReport {
     gameData.timeWarpingEnabled = true
     const life = gameData.rebirthOneCount + gameData.rebirthTwoCount + 1
     const evil = gameData.evil
@@ -172,6 +174,7 @@ export function playLife(maxSteps = Infinity): LifeReport {
     while (isAlive() && steps < maxSteps) {
         step(steps)
         steps++
+        onStep?.()
     }
     const age = gameData.days / 365
     const lifespan = getLifespan() / 365
