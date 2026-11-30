@@ -115,7 +115,9 @@ function getRow(name: string, categoryName: string) {
 const TaskRow = memo(function TaskRow({name, categoryName}: {name: string, categoryName: string}) {
     const row = useGameValue(() => getRow(name, categoryName), sameData)
     const fill = useRef<HTMLSpanElement>(null)
-    useFillBar(fill, () => gameData.taskData[name].xp / gameData.taskData[name].getMaxXp())
+    // The fill exists only while the row is open, so the bar starts again when
+    // an era opens or closes it (else it would stay on the old, gone element)
+    useFillBar(fill, () => gameData.taskData[name].xp / gameData.taskData[name].getMaxXp(), row.era.kind)
     const tooltipId = "tip-" + removeSpaces(name)
     const longPress = useLongPressTooltip()
     return (
