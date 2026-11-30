@@ -99,6 +99,16 @@ test("before any life reaches an era, nothing about it shows in the Jobs table",
     assert.ok(document.querySelector(".headerRow.Testguild").classList.contains("hidden"), "the Test guild stays out of sight")
 })
 
+test("a job that opens with an era while the table is showing gets a working progress bar", async () => {
+    const game = await eraGame("TaskTable.tsx", "TaskTable", { kind: "jobs" }, { year: 1229, record: startOf(1231) })
+    assert.equal(row("Test guild trader").querySelector(".progressFill"), null, "not open yet")
+    game.gameData.days = ageFor(1230)
+    game.task("Test guild trader").xp = game.task("Test guild trader").getMaxXp() / 2
+    game.ticks(1)
+    const fill = row("Test guild trader").querySelector(".progressFill")
+    assert.equal(fill.style.transform, game.fillTransform(game.task("Test guild trader").xp / game.task("Test guild trader").getMaxXp()))
+})
+
 test("once a life has reached an era, later lives see what closes and what opens then", async () => {
     await eraGame("TaskTable.tsx", "TaskTable", { kind: "jobs" }, { year: 1225, record: startOf(1231) })
     assert.equal(squash(row("Test trader").querySelector(".closes-hint")), "Closes in 1230")
