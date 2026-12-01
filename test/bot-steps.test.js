@@ -48,3 +48,16 @@ test("the best job pays at least as much as the job being worked", async () => {
     assert.ok(worked > 0)
     assert.ok(report.bestPay >= worked)
 })
+
+test("once auto-purchase is available the bot switches it on and leaves items to it", async () => {
+    for (const available of [false, true]) {
+        const {game, bot} = await loadBot()
+        if (available) game.gameData.ownedOffers.add("auto_purchase")
+        // Between the bot's 90% and auto-purchase's 95% of income for a Tent
+        const tent = game.gameData.itemData["Tent"].getExpense()
+        game.gameData.currentJob.getIncome = () => tent / 0.92
+        bot.step(0)
+        assert.equal(game.gameData.automation.autoPurchase, available)
+        assert.equal(game.gameData.currentProperty.name, available ? "Tent" : "Homeless", available ? "auto-purchase's 95%" : "the bot's own 90%")
+    }
+})
