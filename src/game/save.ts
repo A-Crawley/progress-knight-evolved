@@ -116,7 +116,7 @@ function startNewGame(): void {
         ownedOffers: new Set<string>(),
         lives: [],
         lifePeakCoins: 0,
-        automation: {autoPromote: false, autoLearn: false, skippedSkills: new Set<string>()},
+        automation: {autoPromote: false, autoLearn: false, autoPurchase: false, skippedSkills: new Set<string>()},
     })
 }
 

@@ -73,6 +73,8 @@ export interface GameData {
     automation: {
         autoPromote: boolean
         autoLearn: boolean
+        // Only acts while it is available (isAutoPurchaseAvailable, engine.ts)
+        autoPurchase: boolean
         skippedSkills: Set<string> // skill ids
     }
 }
@@ -119,6 +121,7 @@ export const gameData: GameData = {
     automation: {
         autoPromote: false,
         autoLearn: false,
+        autoPurchase: false,
         skippedSkills: new Set<string>(), // skill ids
     },
 }

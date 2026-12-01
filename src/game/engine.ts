@@ -3,10 +3,10 @@
 // Nothing here touches the page (no document or window), so the game can
 // also run without a browser. ui.js shows this state on the page.
 
-import { jobs, skills, items, unlocks, startingItems, namesById, idsByName, jobBaseData, jobCategories, skillBaseData, itemBaseData } from "./data.ts"
+import { jobs, skills, items, unlocks, startingItems, namesById, idsByName, jobBaseData, jobCategories, skillBaseData, itemBaseData, itemCategories } from "./data.ts"
 import { gameData, MAX_LIVES, currencies } from "./state.ts"
 import type { LifeBest, LifeEnd, Currency } from "./state.ts"
-import { boostingOffers, getOfferEffect, clearShop } from "./prestige.ts"
+import { boostingOffers, getOfferEffect, clearShop, ownsOffer, AUTO_PURCHASE_OFFER } from "./prestige.ts"
 import { updateSpeed, getSourceEffect, applyStatBoosts, applySpeed, daysToYears, getLifespan } from "./rules.ts"
 import { Job, Skill, Item, TaskRequirement, CoinRequirement, AgeRequirement, CurrencyRequirement } from "./classes.ts"
 import type { Requirement } from "./classes.ts"
@@ -160,6 +160,10 @@ export function setAutoLearn(enabled: boolean): void {
     gameData.automation.autoLearn = enabled
 }
 
+export function setAutoPurchase(enabled: boolean): void {
+    gameData.automation.autoPurchase = enabled
+}
+
 export function setSkillSkipped(skillName: string, skipped: boolean): void {
     const id = idsByName[skillName]
     skipped ? gameData.automation.skippedSkills.add(id) : gameData.automation.skippedSkills.delete(id)
@@ -306,6 +310,43 @@ function getKeyOfLowestValueFromDict(dict: Record<string, number>): string | und
 export function autoLearn() {
     if (!gameData.automation.autoLearn || !skillWithLowestMaxXp) return
     gameData.currentSkill = skillWithLowestMaxXp
+}
+
+// Share of income auto-purchase may spend on upkeep; the rest is kept spare
+export const AUTO_PURCHASE_BUDGET = 0.95
+
+// Shop auto-purchase opens with its Contract in the Pact shop
+export function isAutoPurchaseAvailable(): boolean {
+    return ownsOffer(AUTO_PURCHASE_OFFER)
+}
+
+// Keeps upkeep within 95% of income, so it can never bankrupt the player.
+// The property is the best unlocked one whose upkeep fits on its own, so it
+// follows income alone. Misc items fill what is left: the newest goes first
+// when they no longer fit, and unlocked ones are switched on, cheapest
+// upkeep first, while they do.
+export function autoPurchase(): void {
+    if (!gameData.automation.autoPurchase || !isAutoPurchaseAvailable()) return
+    const budget = getIncome() * AUTO_PURCHASE_BUDGET
+    const unlocked = (name: string) => gameData.requirements[name].completed
+
+    // Properties are listed cheapest first; the starting one is free
+    let property = getItemById(startingItems.property) as Item
+    for (const name of itemCategories["Properties"]) {
+        const item = gameData.itemData[name]
+        if (unlocked(name) && item.getExpense() <= budget && item.getExpense() >= property.getExpense()) property = item
+    }
+    gameData.currentProperty = property
+
+    while (gameData.currentMisc.length > 0 && getExpense() > budget) gameData.currentMisc.pop()
+
+    const candidates = itemCategories["Misc"].map(name => gameData.itemData[name])
+        .filter(item => unlocked(item.name) && !gameData.currentMisc.includes(item))
+        .sort((a, b) => a.getExpense() - b.getExpense())
+    for (const item of candidates) {
+        if (getExpense() + item.getExpense() > budget) break
+        gameData.currentMisc.push(item)
+    }
 }
 
 export function getDay() {
@@ -530,6 +571,7 @@ export function update() {
     increaseDays()
     autoPromote()
     autoLearn()
+    autoPurchase()
     doCurrentTask(gameData.currentJob)
     doCurrentTask(gameData.currentSkill)
     applyExpenses()
