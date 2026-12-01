@@ -52,7 +52,7 @@ test("reveals unlocks only reveal categories that exist", async () => {
 })
 
 test("boosts use known stats and only target things that exist", async () => {
-    const stats = new Set(["xp", "income", "expense", "happiness", "lifespan", "gameSpeed", "evilGain"])
+    const stats = new Set(["xp", "income", "expense", "happiness", "lifespan", "gameSpeed", "evilGain", "maxLevelBonus"])
     const targets = new Set(["all", "jobs", "skills", "items",
         ...[...jobs, ...skills, ...items].map(definition => definition.category),
         ...[...jobs, ...skills].map(definition => definition.id)])

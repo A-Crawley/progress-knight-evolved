@@ -4,7 +4,7 @@ import type { CSSProperties } from "react"
 import { headerRowColors, jobBaseData, namesById, skills } from "../game/data.ts"
 import { getEvilGain, getTaskById, isUnlocked } from "../game/engine.ts"
 import { rebirthOne, rebirthTwo } from "./actions.ts"
-import { daysToYears, getLifespan } from "../game/rules.ts"
+import { daysToYears, getLifespan, getMaxLevelMultiplier } from "../game/rules.ts"
 import type { Skill } from "../game/classes.ts"
 import type { TaskRequirementSpec } from "../game/types.ts"
 import { gameData } from "../game/state.ts"
@@ -34,8 +34,12 @@ function getView() {
         teaserShown: isUnlocked("arcane_glimpse"),
         // The tasks that would give the biggest multipliers after touching the eye:
         // a rebirth keeps the highest level reached, and the multiplier is 1 + that / 10
+        // (more with Lingering memories)
         bonuses: Object.values(gameData.taskData)
-            .map(task => ({name: task.name, category: task.baseData.category, max: Math.max(task.maxLevel, task.level)}))
+            .map(task => {
+                const max = Math.max(task.maxLevel, task.level)
+                return {name: task.name, category: task.baseData.category, max, gain: getMaxLevelMultiplier(max)}
+            })
             .filter(bonus => bonus.max > 0)
             .sort((a, b) => b.max - a.max)
             .slice(0, 4),
@@ -93,13 +97,13 @@ export function AmuletTab() {
                     <div className="amulet-bonuses">
                         <h3 className="card-label">Strongest bonuses next life</h3>
                         {bonuses.length == 0 && <p className="amulet-none">Nothing yet. Level up a job or a skill and it shows here.</p>}
-                        {bonuses.map(({name, category, max}) => (
+                        {bonuses.map(({name, category, max, gain}) => (
                             <div key={name} className="amulet-bonus"
                                 style={{"--cat": headerRowColors[category as keyof typeof headerRowColors]} as CSSProperties}>
                                 <span aria-hidden="true" className="amulet-swatch"></span>
                                 <span className="amulet-bonus-name">{name}</span>
                                 <span className="amulet-bonus-max">max {format(max)}</span>
-                                <strong className="amulet-bonus-gain">{"×" + (max < 1000 ? (1 + max / 10).toFixed(1) : format(1 + max / 10))}</strong>
+                                <strong className="amulet-bonus-gain">{"×" + (max < 1000 ? gain.toFixed(1) : format(gain))}</strong>
                             </div>
                         ))}
                     </div>

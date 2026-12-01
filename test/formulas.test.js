@@ -91,6 +91,15 @@ test("a log curve's divisor shrinks the log, and leaving it out divides by 1", a
     assert.equal(skill.getEffect(), 1.5) // 1 + log10(100) / 4
 })
 
+test("a max level multiplies xp by 1 + maxLevel / 10 while nothing boosts the bonus", async () => {
+    const game = await loadGame()
+    const beggar = game.task("Beggar")
+    beggar.maxLevel = 50
+    assert.equal(beggar.getMaxLevelMultiplier(), 6)
+    assert.equal(game.api.getMaxLevelMultiplier(50), 6)
+    assert.equal(beggar.getXpGain(), 60)
+})
+
 test("lifespan is 70 years, extended by Immortality and Super immortality", async () => {
     const game = await loadGame()
     assert.equal(game.api.daysToYears(game.api.getLifespan()), 70)

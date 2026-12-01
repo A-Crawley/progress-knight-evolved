@@ -12,7 +12,8 @@
 // boosts: what a skill or item multiplies by its effect. (A property's effect
 //   is always happiness, so properties don't list boosts.)
 //   stat: "xp", "income", "expense", "happiness", "lifespan", "gameSpeed"
-//     or "evilGain"
+//     "evilGain" or "maxLevelBonus" (scales the max level's share of the xp
+//     multiplier, 1 + maxLevel / 10)
 //   of: which tasks or items it applies to (xp, income and expense only):
 //     "all", "jobs", "skills", "items", a category name, or a task id
 //

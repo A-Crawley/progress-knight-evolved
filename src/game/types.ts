@@ -2,7 +2,7 @@
 
 // What a skill or item multiplies by its effect
 export type TargetedStat = "xp" | "income" | "expense"
-export type GlobalStat = "happiness" | "lifespan" | "gameSpeed" | "evilGain"
+export type GlobalStat = "happiness" | "lifespan" | "gameSpeed" | "evilGain" | "maxLevelBonus"
 export type Stat = TargetedStat | GlobalStat
 
 // xp, income and expense boosts say what they apply to ("all", "jobs",

@@ -1,6 +1,6 @@
 import { itemCategories } from "./data.ts"
 import { gameData } from "./state.ts"
-import { getBaseLog, applyMultipliers, applySpeed, daysToYears } from "./rules.ts"
+import { getBaseLog, applyMultipliers, applySpeed, daysToYears, getMaxLevelMultiplier } from "./rules.ts"
 import type { JobDefinition, SkillDefinition, ItemDefinition } from "./types.ts"
 
 // Fields are declared, not initialised here, so the objects are built
@@ -35,8 +35,7 @@ export class Task {
     }
 
     getMaxLevelMultiplier(): number {
-        const maxLevelMultiplier = 1 + this.maxLevel / 10
-        return maxLevelMultiplier
+        return getMaxLevelMultiplier(this.maxLevel)
     }
 
     getXpGain(): number {
