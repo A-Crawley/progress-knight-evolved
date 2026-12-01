@@ -26,3 +26,25 @@ test("a watched life plays exactly like an unwatched one", async () => {
     const plain = await loadBot()
     assert.deepEqual(watched.bot.playLife(2000, () => {}), plain.bot.playLife(2000))
 })
+
+test("a life's report has every Dark magic level and the best job pay", async () => {
+    const {game, bot} = await loadBot()
+    const {skills} = await import("../src/game/data.ts")
+    const report = bot.playLife(2000)
+    const darkMagic = skills.filter(skill => skill.category == "Dark magic").map(skill => skill.id)
+    assert.ok(darkMagic.length > 0)
+    assert.deepEqual(Object.keys(report.darkMagic).sort(), [...darkMagic].sort())
+    assert.ok(Object.values(report.darkMagic).every(level => level == 0), "no evil yet, so no Dark magic")
+    assert.equal(typeof report.bestJob, "string")
+    assert.ok(report.bestPay > 0)
+    assert.ok(game.gameData.taskData[report.bestJob], "the best job is a real job")
+})
+
+test("the best job pays at least as much as the job being worked", async () => {
+    const {game, bot} = await loadBot()
+    // The last onStep sees the life as the report does, before the rebirth
+    let worked = 0
+    const report = bot.playLife(2000, () => { worked = game.gameData.currentJob.getIncome() })
+    assert.ok(worked > 0)
+    assert.ok(report.bestPay >= worked)
+})

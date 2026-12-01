@@ -1,6 +1,7 @@
 // Plays the bot (strategy.ts) from a new game, life after life, and reports
-// how far each life got: lifespan, the age it reached, and the real time it
-// would take a player, with and without time warping.
+// how far each life got: lifespan, the age it reached, the real time it
+// would take a player (with and without time warping), the best job pay and
+// the Arcane and Dark magic levels.
 //
 //   npm run bot -- [--lives 40] [--minutes 10] [--evil 500] [--out lives.jsonl]
 //
@@ -37,9 +38,17 @@ function row(report) {
         ("reached " + report.age.toFixed(1)).padEnd(14),
         hours(report.seconds).padStart(7) + " (" + hours(report.secondsWithoutWarping) + " unwarped)",
         report.job,
+        "best pay " + report.bestPay.toExponential(2) + " (" + report.bestJob + ")",
         "mana " + report.manaControl + (report.chairman ? " chairman " + report.chairman : "")
             + (report.superImmortality ? " super " + report.superImmortality : ""),
+        darkMagic(report.darkMagic),
     ].join("  ")
+}
+
+// Dark magic skills above level 0, as "dark_influence 120 evil_control 80"
+function darkMagic(levels) {
+    return Object.entries(levels).filter(([, level]) => level > 0)
+        .map(([id, level]) => id + " " + level).join(" ")
 }
 
 initGameData()
