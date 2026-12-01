@@ -145,7 +145,8 @@ export function exportSave(): string {
 //            the count of each new reset, the most of each currency ever
 //            held, and the prestige shop offers owned. Lives can also end in
 //            "pact", "unmake" or "apotheosis". Later, still in version 10,
-//            automation.autoPurchase; saves without it load with it off.
+//            automation.autoPurchase (saves without it load with it off)
+//            and each life's souls gained (lives without it gained none).
 // ---------------------------------------------------------------------------
 
 export const SAVE_VERSION = 10
@@ -507,7 +508,10 @@ function readLife(value: unknown): Life | undefined {
     if (!job || !skill) return undefined
     if (!isCount(life.life) || life.life < 1 || !isCount(life.age) || !isCount(life.peakCoins) || !isCount(life.evil)) return undefined
     if (!lifeEnds.includes(life.end as LifeEnd)) return undefined
-    return {life: life.life, end: life.end as LifeEnd, age: life.age, job, skill, peakCoins: life.peakCoins, evil: life.evil}
+    // Souls gained came later in save version 10; lives without them gained none
+    const souls = life.souls === undefined ? 0 : life.souls
+    if (!isCount(souls)) return undefined
+    return {life: life.life, end: life.end as LifeEnd, age: life.age, job, skill, peakCoins: life.peakCoins, evil: life.evil, souls}
 }
 
 function readBest(value: unknown): Life["job"] | undefined {

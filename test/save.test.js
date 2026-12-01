@@ -384,7 +384,9 @@ test("the prestige layers, the shops and the new life ends are saved and loaded"
     game.api.saveGameData()
     const before = savedState(game)
     assert.deepEqual(Array.from(before.lives, entry => entry.end), ["pact", "unmake"])
-    assert.deepEqual(before.mostHeld, { evil: 120, souls: 5, echoes: 4, divinity: 2 })
+    // The Tithe took 50 evil, so the Pact gained √(70 / 10) × 3 = 7 souls
+    assert.deepEqual(before.mostHeld, { evil: 120, souls: 7, echoes: 4, divinity: 2 })
+    assert.equal(before.lives[0].souls, 7)
     assert.deepEqual(before.ownedOffers, [], "the Pact took the Tithe and Unmake the Contract")
 
     game.gameData.souls = 5
@@ -399,7 +401,8 @@ test("the prestige layers, the shops and the new life ends are saved and loaded"
     assert.deepEqual([after.pactCount, after.unmakeCount, after.apotheosisCount], [1, 1, 0])
     assert.deepEqual(after.ownedOffers, ["test_contract_souls"])
     assert.equal(reloaded.api.ownsOffer("test_contract_souls"), true)
-    assert.equal(reloaded.api.getSoulGain(), 3, "an owned offer's boost works after loading")
+    reloaded.gameData.evil = 1000
+    assert.equal(reloaded.api.getSoulGain(), 30, "an owned offer's boost works after loading")
 })
 
 test("bad prestige values in a save are ignored", async () => {
@@ -448,4 +451,14 @@ test("the auto-purchase setting is saved, and version 10 saves from before it lo
         assert.equal(other.gameData.automation.autoPromote, false)
         assert.equal(other.errors.length, 0, other.errors.join("\n"))
     }
+})
+
+test("past lives from before souls were recorded load with none, and bad souls drop the life", async () => {
+    const save = JSON.parse(v5Raw)
+    save.version = 10
+    const old = life({ life: 1 })
+    delete old.souls
+    save.lives = [old, life({ life: 2, end: "pact", souls: 16 }), life({ life: 3, souls: -1 }), life({ life: 4, souls: "many" })]
+    const game = await loadGame({ localStorage: { gameDataSave: JSON.stringify(save) } })
+    assert.deepEqual(Array.from(game.gameData.lives, entry => [entry.life, entry.souls]), [[1, 0], [2, 16]])
 })

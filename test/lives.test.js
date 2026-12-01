@@ -19,7 +19,7 @@ test("touching the eye records the life that ends", async () => {
     assert.deepEqual(JSON.parse(JSON.stringify(gameData.lives)), [{
         life: 1, end: "rebirth", age: 66,
         job: { id: "beggar", level: 30 }, skill: { id: "strength", level: 40 },
-        peakCoins: 5000, evil: 0,
+        peakCoins: 5000, evil: 0, souls: 0,
     }])
     assert.equal(gameData.lifePeakCoins, 0, "the next life starts its own peak")
     assert.equal(gameData.rebirthOneCount, 1)

@@ -27,6 +27,7 @@ export interface Life {
     skill: LifeBest
     peakCoins: number
     evil: number // the evil gained, 0 unless the life ended in evil
+    souls: number // the souls gained, 0 unless the life ended in the Pact
 }
 
 // Past lives kept; older ones are dropped
