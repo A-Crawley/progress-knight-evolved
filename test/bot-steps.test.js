@@ -61,3 +61,20 @@ test("once auto-purchase is available the bot switches it on and leaves items to
         assert.equal(game.gameData.currentProperty.name, available ? "Tent" : "Homeless", available ? "auto-purchase's 95%" : "the bot's own 90%")
     }
 })
+
+test("the bot signs a ready Pact, then waits for lifespan to level off before the next", async () => {
+    const {game, bot} = await loadBot()
+    const ready = () => {
+        game.gameData.evil = 2840
+        for (const name of ["Pact evil", "Pact age"]) game.gameData.requirements[name].completed = true
+    }
+    ready()
+    const first = bot.playLife(1)
+    assert.equal(first.ended, "pact")
+    assert.equal(first.soulsAfter, 16)
+    assert.equal(game.gameData.pactCount, 1)
+
+    ready()
+    const second = bot.playLife(1)
+    assert.notEqual(second.ended, "pact", "a lifespan that hasn't levelled off yet: rebuild first")
+})

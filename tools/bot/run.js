@@ -36,6 +36,7 @@ function row(report) {
         String(report.life).padStart(4),
         report.ended.padEnd(7),
         ("evil " + report.evil.toFixed(1)).padEnd(14),
+        ("souls " + report.soulsAfter).padEnd(10),
         ("lifespan " + report.lifespan.toFixed(1)).padEnd(15),
         ("reached " + report.age.toFixed(1)).padEnd(14),
         hours(report.seconds).padStart(7) + " (" + hours(report.secondsWithoutWarping) + " unwarped)",
