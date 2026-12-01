@@ -336,3 +336,19 @@ test("only the last 50 saved lives are loaded", async () => {
     assert.equal(game.gameData.lives.length, 50)
     assert.equal(game.gameData.lives[0].life, 11)
 })
+
+test("saves from before the later Dark magic skills load with them unlearnt", async () => {
+    const later = ["life_drain", "forbidden_lore", "hex_of_haste", "lingering_memories", "undying"]
+    const fromV4 = await loadGame({ localStorage: { gameDataSave: v4Raw } })
+    for (const id of later) assert.deepEqual(savedState(fromV4).tasks[id], { level: 0, maxLevel: 0, xp: 0 }, id)
+
+    // A save in today's version written before they existed
+    const game = await loadGame()
+    game.api.gameData.evil = 3000
+    game.task("Dark influence").level = 40
+    const save = savedState(game)
+    for (const id of later) delete save.tasks[id]
+    const reloaded = await loadGame({ localStorage: { gameDataSave: JSON.stringify(save) } })
+    assert.equal(reloaded.task("Dark influence").level, 40)
+    for (const id of later) assert.equal(reloaded.api.getTaskById(id).level, 0, id)
+})

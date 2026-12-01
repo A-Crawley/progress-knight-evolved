@@ -129,10 +129,20 @@ const skillList = [
         tooltip: "Learn to emit a devilish aura which strikes extreme fear into other merchants, forcing them to give you heavy discounts."},
     {id: "demon_training", name: "Demon training", category: "Dark magic", maxXp: 100, effect: 0.01, description: "All xp", boosts: [{stat: "xp", of: "all"}], requires: [{evil: 25}],
         tooltip: "A mere human body is too feeble and weak to withstand evil. Train with forbidden methods to slowly manifest into a demon, capable of absorbing knowledge rapidly."},
+    {id: "life_drain", name: "Life drain", category: "Dark magic", maxXp: 100, effect: 0.01, description: "Longer lifespan", effectCurve: {type: "log", base: 10, divisor: 12}, boosts: [{stat: "lifespan"}], requires: [{evil: 50}],
+        tooltip: "Siphon the years from those around you and weave them into your own, holding old age at bay a little longer."},
     {id: "blood_meditation", name: "Blood meditation", category: "Dark magic", maxXp: 100, effect: 0.01, description: "Evil gain", boosts: [{stat: "evilGain"}], requires: [{evil: 75}],
         tooltip: "Grow and culture the evil within you through the sacrifice of other living beings, drastically increasing evil gain."},
+    {id: "forbidden_lore", name: "Forbidden lore", category: "Dark magic", maxXp: 100, effect: 0.01, description: "Magic and T.A.A. xp", boosts: [{stat: "xp", of: "Magic"}, {stat: "xp", of: "The Arcane Association"}], requires: [{evil: 150}],
+        tooltip: "Study the tomes the Arcane Association keeps locked away. What they teach of magic, they were right to hide."},
+    {id: "hex_of_haste", name: "Hex of haste", category: "Dark magic", maxXp: 100, effect: 0.01, description: "Gamespeed", effectCurve: {type: "log", base: 10, divisor: 8}, boosts: [{stat: "gameSpeed"}], requires: [{evil: 250}],
+        tooltip: "Lay a curse upon time itself, so that the days hurry past at your command."},
     {id: "demons_wealth", name: "Demon's wealth", category: "Dark magic", maxXp: 100, effect: 0.002, description: "Job pay", boosts: [{stat: "income", of: "jobs"}], requires: [{evil: 500}],
         tooltip: "Through the means of dark magic, multiply the raw matter of the coins you receive from your job."},
+    {id: "lingering_memories", name: "Lingering memories", category: "Dark magic", maxXp: 100, effect: 0.0005, description: "Max level bonus", boosts: [{stat: "maxLevelBonus"}], requires: [{evil: 1000}],
+        tooltip: "Bind the memories of your past lives to your soul, so that what you once mastered returns all the faster."},
+    {id: "undying", name: "Undying", category: "Dark magic", maxXp: 100, effect: 0.01, description: "Longer lifespan", effectCurve: {type: "log", base: 10, divisor: 8}, boosts: [{stat: "lifespan"}], requires: [{evil: 2500}],
+        tooltip: "Offer your mortality to the evil within. Death will still come for you, but it will have to wait."},
 ] as const satisfies readonly SkillDefinition[]
 export const skills: readonly SkillDefinition[] = skillList
 
