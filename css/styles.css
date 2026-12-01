@@ -973,6 +973,10 @@ th {
     color: var(--pk-stat-happiness);
 }
 
+.stat-soul {
+    color: var(--pk-stat-soul);
+}
+
 .stat-evil {
     color: var(--pk-stat-evil);
 }
@@ -1778,6 +1782,90 @@ table.w3-bordered tr.next-tr {
     color: var(--pk-stat-evil);
 }
 
+.amulet-kicker-soul {
+    color: var(--pk-stat-soul);
+}
+
+.amulet-soul-line {
+    fill: none;
+    stroke: var(--pk-stat-soul);
+}
+
+.amulet-soul-fill {
+    fill: var(--pk-stat-soul);
+}
+
+/* The Pact's card spans the row, in two columns from tablet width */
+.amulet-wide {
+    grid-column: 1 / -1;
+}
+
+.amulet-pact {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--pk-space-6);
+}
+
+@media (min-width: 768px) {
+    .amulet-pact {
+        grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr);
+    }
+}
+
+.amulet-pact-main,
+.amulet-pact-side {
+    display: flex;
+    flex-direction: column;
+    gap: var(--pk-space-4);
+}
+
+.amulet-ledger {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+    gap: var(--pk-space-4);
+}
+
+.amulet-ledger ul {
+    display: flex;
+    flex-direction: column;
+    gap: var(--pk-space-2);
+    margin: var(--pk-space-2) 0 0;
+    padding-left: var(--pk-space-4);
+}
+
+.amulet-gain {
+    display: flex;
+    align-items: baseline;
+    gap: var(--pk-space-2);
+    color: var(--pk-stat-soul);
+}
+
+.amulet-gain strong {
+    font-size: 36px;
+    font-weight: 700;
+    line-height: 1;
+}
+
+.amulet-gain span {
+    font-size: var(--pk-text-lg);
+    font-weight: 600;
+}
+
+.amulet-pact-note {
+    margin: 0;
+    font-size: var(--pk-text-xs);
+    color: var(--pk-text-muted);
+}
+
+/* Glimpsed: the emblem faded, as on the locked Rebirth II card */
+.amulet-dim .amulet-emblem {
+    opacity: 0.45;
+}
+
+.amulet .amulet-dim h2 {
+    color: var(--pk-text-secondary);
+}
+
 .amulet-emblem {
     display: block;
     flex-shrink: 0;
@@ -1966,6 +2054,14 @@ table.w3-bordered tr.next-tr {
     background-color: var(--pk-stat-evil);
 }
 
+.amulet-track-soul > div {
+    background-color: var(--pk-stat-soul);
+}
+
+.amulet-reward-soul strong {
+    color: var(--pk-stat-soul);
+}
+
 .amulet-hint {
     display: flex;
     flex-direction: column;
@@ -2015,7 +2111,8 @@ table.w3-bordered tr.next-tr {
     transform-origin: center;
 }
 
-.amulet-turn {
+.amulet-turn,
+.amulet-turn-back {
     transform-box: view-box;
     transform-origin: 28px 28px;
 }
@@ -2104,6 +2201,7 @@ table.w3-bordered tr.next-tr {
     .amulet-ember { animation: amulet-ember 4.8s linear infinite; }
     .amulet-throb { animation: amulet-throb 2.4s ease-in-out infinite; }
     .amulet-turn { animation: amulet-turn 40s linear infinite; }
+    .amulet-turn-back { animation: amulet-turn 60s linear infinite reverse; }
     .amulet-sneer { animation: amulet-sneer 6s ease-in-out infinite; }
     .evil-glow { animation: evil-glow 3.6s ease-in-out infinite; }
     /* A new current job or skill fades in (see QuickTask in Sidebar.tsx) */

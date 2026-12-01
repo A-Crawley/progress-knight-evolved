@@ -30,6 +30,7 @@ function describeAction(action: PlayerAction): string {
         case "setSkillSkipped": return (action.skipped ? "skips " : "unskips ") + action.name
         case "rebirthOne": return "touched the eye (rebirth)"
         case "rebirthTwo": return "embraced evil (rebirth)"
+        case "signPact": return "signed the pact (rebirth)"
         case "importSave": return "imported a save"
         case "hardReset": return "hard reset"
     }

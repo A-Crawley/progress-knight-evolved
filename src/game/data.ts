@@ -204,6 +204,10 @@ const unlockList = [
     {id: "rebirth_note_2", name: "Rebirth note 2", requires: [{age: 65}]},
     {id: "rebirth_note_3", name: "Rebirth note 3", requires: [{age: 200}]},
     {id: "evil_info", name: "Evil info", requires: [{evil: 1}]},
+    // The Pact's gate: both in the same life (engine.ts, isPactReady). A
+    // requirement holds one kind of condition, so the gate is two unlocks.
+    {id: "pact_evil", name: "Pact evil", requires: [{evil: 2500}]},
+    {id: "pact_age", name: "Pact age", requires: [{age: 300}]},
     // With the shop, when the first property can be bought
     {id: "happiness_info", name: "Happiness info", permanent: true, requires: [{coins: 750}]},
     {id: "time_warping_info", name: "Time warping info", requires: [{task: "mage", level: 10}]},

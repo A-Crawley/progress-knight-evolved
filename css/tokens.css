@@ -89,6 +89,8 @@ body {
     --pk-info: #006cb7;
     --pk-stat-happiness: #1f68bc;
     --pk-stat-evil: #af3b43;
+    /* Souls: hue 150 in OKLCH, away from the platinum coin (decision P14) */
+    --pk-stat-soul: #2f7d45;
     --pk-stat-time: #8a48a2;
 
     /* Progress bars: the task buttons. Fills are the colour at about 28%

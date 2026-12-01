@@ -33,9 +33,8 @@ test("a requirement can't mix a currency with another kind", async () => {
     assert.throws(() => game.api.createRequirement({id: "test", name: "Test", requires: [{souls: 1}, {evil: 1}]}), /mixes/)
 })
 
-test("soul and echo gain start at 1 while nothing boosts them", async () => {
+test("echo gain starts at 1 while nothing boosts it", async () => {
     const game = await loadEngine()
-    assert.equal(game.api.getSoulGain(), 1)
     assert.equal(game.api.getEchoGain(), 1)
 })
 
@@ -74,7 +73,7 @@ test("signing the Pact clears evil and everything below it, and gains souls", as
     game.api.signPact()
 
     const { gameData } = game
-    assert.deepEqual(heldOf(gameData), {evil: 0, souls: 41, echoes: 9, divinity: 2})
+    assert.deepEqual(heldOf(gameData), {evil: 0, souls: 55, echoes: 9, divinity: 2}, "√(2500 / 10) = 15.8, so 15 souls")
     assert.equal(gameData.pactCount, 1)
     assert.equal(gameData.coins, 0)
     assert.equal(game.api.daysToYears(gameData.days), 14)
@@ -117,4 +116,74 @@ test("every kind of reset ends a life in the history, and the life number counts
     assert.equal(game.gameData.lives[0].age, 300)
     assert.equal(game.gameData.lives[0].evil, 0, "only Rebirth II records evil gained")
     assert.equal(game.api.getLifeNumber(), 6)
+})
+
+test("the Pact is ready once a life holds 2,500 evil and reaches 300, both in the same life", async () => {
+    const game = await loadEngine()
+    const { gameData } = game
+    // What a game step does for unlocks; a step would also stop the age at
+    // the lifespan, which is 70 here
+    const step = () => ["Pact evil", "Pact age"].forEach(name => gameData.requirements[name].isCompleted())
+    gameData.evil = 2499
+    gameData.days = 365 * 299
+    step()
+    assert.equal(game.api.isPactReady(), false)
+
+    gameData.evil = 2500
+    step()
+    assert.equal(game.api.isPactReady(), false, "age 299")
+
+    gameData.days = 365 * 300
+    step()
+    assert.equal(game.api.isPactReady(), true)
+
+    gameData.evil = 100 // spent, e.g. on Tithes
+    step()
+    assert.equal(game.api.isPactReady(), true, "stays ready for the rest of the life")
+
+    game.api.rebirthOne()
+    step()
+    assert.equal(game.api.isPactReady(), false, "each life has to reach it again")
+})
+
+test("signing gains √(evil / 10) souls, rounded down", async () => {
+    const game = await loadEngine()
+    for (const [evil, souls] of [[0, 0], [9, 0], [10, 1], [2500, 15], [2559, 15], [2560, 16], [10000, 31]]) {
+        game.gameData.evil = evil
+        assert.equal(game.api.getSoulGain(), souls, evil + " evil")
+    }
+})
+
+test("the next soul comes at the evil where the gain first goes up", async () => {
+    const game = await loadEngine()
+    for (const [evil, next] of [[2500, 2560], [2840, 2890], [0, 10]]) {
+        game.gameData.evil = evil
+        assert.equal(game.api.getNextSoulEvil(), next, evil + " evil")
+        game.gameData.evil = next - 1
+        const before = game.api.getSoulGain()
+        game.gameData.evil = next
+        assert.equal(game.api.getSoulGain(), before + 1)
+    }
+})
+
+test("souls multiply evil gain by 1 + souls / 10", async () => {
+    const game = await loadEngine()
+    const base = game.api.getEvilGain()
+    game.gameData.souls = 7
+    assert.equal(game.api.getEvilGain(), base * 1.7)
+    game.gameData.souls = 20
+    game.gameData.days = 365 * 250
+    game.api.rebirthTwo()
+    assert.equal(game.gameData.evil, base * 3, "Rebirth II gains it")
+})
+
+test("a life that ends in the Pact records the souls it gained", async () => {
+    const game = await loadEngine()
+    Object.assign(game.gameData, {evil: 2840, days: 365 * 312, souls: 4})
+    game.api.signPact()
+    const [life] = game.gameData.lives
+    assert.deepEqual([life.end, life.age, life.souls, life.evil], ["pact", 312, 16, 0])
+    assert.equal(game.gameData.souls, 20)
+    game.api.rebirthOne()
+    assert.equal(game.gameData.lives[1].souls, 0, "other endings gain none")
 })

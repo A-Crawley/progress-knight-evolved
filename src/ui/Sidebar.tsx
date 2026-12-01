@@ -76,6 +76,10 @@ function getStats() {
         happinessNote: getHappinessNote(),
         evil: gameData.evil.toFixed(1),
         glows: gameData.evil > 0,
+        // Souls appear once there are any, and say what they do
+        soulsShown: gameData.souls > 0,
+        souls: format(gameData.souls),
+        soulsNote: "On evil gain ×" + Number((1 + gameData.souls / 10).toFixed(1)),
         timeWarping: "×" + timeWarping.getEffect().toFixed(2),
         warping: gameData.timeWarpingEnabled,
         autoPromote: gameData.automation.autoPromote,
@@ -89,7 +93,7 @@ function Stats() {
     const glows = stats.glows
     return (
         // Out of sight until something in it has been unlocked
-        <section className={classNames("card card-stats", !(stats.happinessShown || stats.evilShown || stats.timeWarpingShown || stats.automationShown) && "hidden")}>
+        <section className={classNames("card card-stats", !(stats.happinessShown || stats.evilShown || stats.soulsShown || stats.timeWarpingShown || stats.automationShown) && "hidden")}>
             <div id="happinessInfo" className={classNames("stat", !stats.happinessShown && "hidden")}>
                 <span className="stat-line"><span className="stat-value" id="happinessDisplay">{stats.happiness}</span> <span className="stat-name stat-happiness">happiness</span></span>
                 <span className="card-note">{stats.happinessNote}</span>
@@ -98,6 +102,10 @@ function Stats() {
                 {/* Once there is some evil, it smoulders (fx-anim: the effects setting can turn it off) */}
                 <span className="stat-line"><span className={classNames("stat-value", glows && "evil-glow fx-anim")} id="evilDisplay">{stats.evil}</span> <span className={classNames("stat-name stat-evil", glows && "evil-glow fx-anim")}>evil</span></span>
                 <span className="card-note">On dark magic XP</span>
+            </div>
+            <div id="soulInfo" className={classNames("stat", !stats.soulsShown && "hidden")}>
+                <span className="stat-line"><span className="stat-value" id="soulDisplay">{stats.souls}</span> <span className="stat-name stat-soul">souls</span></span>
+                <span className="card-note">{stats.soulsNote}</span>
             </div>
             <div id="timeWarping" className={classNames("stat", !stats.timeWarpingShown && "hidden")}>
                 <span className="stat-line"><span className="stat-value" id="timeWarpingDisplay">{stats.timeWarping}</span> <span className="stat-name stat-time">time warping</span></span>

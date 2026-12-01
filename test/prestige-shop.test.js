@@ -114,8 +114,9 @@ test("signing the Pact gains the souls its boosts give", async () => {
     const game = await loadShops()
     game.gameData.souls = 5
     game.api.buyOffer("test_contract_souls")
+    game.gameData.evil = 1000
     game.api.signPact()
-    assert.equal(game.gameData.souls, 3)
+    assert.equal(game.gameData.souls, 30, "√(1000 / 10) × 3")
 })
 
 test("offers that don't fit the shops are rejected", async () => {

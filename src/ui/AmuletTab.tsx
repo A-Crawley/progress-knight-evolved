@@ -1,8 +1,8 @@
-// The Amulet tab: notes revealed as the player ages, and the two rebirths.
+// The Amulet tab: notes revealed as the player ages, and the rebirths.
 
 import type { CSSProperties } from "react"
 import { headerRowColors, jobBaseData, namesById, skills } from "../game/data.ts"
-import { getEvilGain, getTaskById, isUnlocked } from "../game/engine.ts"
+import { getEvilGain, getTaskById, isPactReady, isUnlocked } from "../game/engine.ts"
 import { rebirthOne, rebirthTwo } from "./actions.ts"
 import { daysToYears, getLifespan, getMaxLevelMultiplier } from "../game/rules.ts"
 import type { Skill } from "../game/classes.ts"
@@ -12,6 +12,7 @@ import { sameData, shallowEqual, useGameValue } from "./gameStore.ts"
 import { classNames } from "./classNames.ts"
 import { format } from "./format.ts"
 import { PastLives } from "./PastLives.tsx"
+import { PactCard } from "./PactCard.tsx"
 
 // The age that Rebirth II waits for (the "rebirth_note_3" unlock in data.ts)
 const EVIL_AGE = 200
@@ -45,11 +46,13 @@ function getView() {
             .slice(0, 4),
         rebirths: gameData.rebirthOneCount,
         evilGain: getEvilGain().toFixed(1),
+        // A ready Pact takes the gold button
+        pactReady: isPactReady(),
     }
 }
 
 export function AmuletTab() {
-    const {note1, eyeReady, evilReady, teaserShown, bonuses, rebirths, evilGain} = useGameValue(getView, sameData)
+    const {note1, eyeReady, evilReady, teaserShown, bonuses, rebirths, evilGain, pactReady} = useGameValue(getView, sameData)
 
     return (
         <div className="amulet">
@@ -107,7 +110,7 @@ export function AmuletTab() {
                             </div>
                         ))}
                     </div>
-                    <button type="button" id="rebirthOneButton" className="amulet-cta"
+                    <button type="button" id="rebirthOneButton" className={pactReady ? "quiet-button" : "amulet-cta"}
                         onClick={rebirthOne}>Touch the eye</button>
                     <p className="amulet-fine">
                         Resets coins, age, levels and items · {rebirths} {rebirths == 1 ? "rebirth" : "rebirths"} so far
@@ -143,6 +146,8 @@ export function AmuletTab() {
 
                 {/* Kept back until magic has been glimpsed, as it talks about it */}
                 <EvilTeaser hidden={evilReady || !teaserShown} />
+
+                <PactCard />
             </div>
             <PastLives />
         </div>

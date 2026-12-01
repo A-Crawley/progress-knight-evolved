@@ -14,11 +14,13 @@
 //   to Elite knight. Only with Elite knight reached in this life, the Arcane
 //   Association: each Arcane job up to the level the next one needs, and
 //   otherwise whichever unlocked job pays most right now.
-// - At the end of a life, embrace evil if it reached 200, else touch the eye.
+// - At the end of a life, sign the Pact if it's ready (2,500 evil at 300),
+//   the first time and then whenever lifespan has levelled off; else embrace
+//   evil if it reached 200, the same way; else touch the eye.
 
 import { itemCategories, jobs, namesById, skills } from "../../src/game/data.ts"
 import { gameData } from "../../src/game/state.ts"
-import { getIncome, isAutoPurchaseAvailable, isUnlocked, rebirthOne, rebirthTwo, setAutoPurchase, update } from "../../src/game/engine.ts"
+import { getIncome, getLifeNumber, isAutoPurchaseAvailable, isPactReady, isUnlocked, rebirthOne, rebirthTwo, setAutoPurchase, signPact, update } from "../../src/game/engine.ts"
 import { applyStatBoosts, getLifespan, isAlive, updateSpeed } from "../../src/game/rules.ts"
 import type { Job, Skill } from "../../src/game/classes.ts"
 import type { JobDefinition } from "../../src/game/types.ts"
@@ -162,6 +164,7 @@ export interface LifeReport {
     warping: number // the time warping speed at the end
     evil: number // held while this life was lived
     evilAfter: number // held once this life had ended
+    soulsAfter: number
     immortality: number
     superImmortality: number
     timeWarping: number
@@ -174,7 +177,7 @@ export interface LifeReport {
     // The unlocked job that paid most per day at the end, worked or not
     bestJob: string
     bestPay: number
-    ended: "evil" | "rebirth"
+    ended: "pact" | "evil" | "rebirth"
 }
 
 function darkMagicLevels(): Record<string, number> {
@@ -194,10 +197,21 @@ const REBUILD_GAIN = 0.01
 // The lifespan of the last life, for rebuild lives to compare against
 let lastLifespan = 0
 
+function levelledOff(lifespan: number): boolean {
+    return lifespan < lastLifespan * (1 + REBUILD_GAIN)
+}
+
 function shouldEmbraceEvil(lifespan: number): boolean {
     if (!isUnlocked("rebirth_note_3")) return false
     if (gameData.evil == 0) return true
-    return lifespan < lastLifespan * (1 + REBUILD_GAIN)
+    return levelledOff(lifespan)
+}
+
+// The Pact, like evil: at once the first time, then only once rebuilding
+// has levelled off
+function shouldSignPact(lifespan: number): boolean {
+    if (!isPactReady()) return false
+    return gameData.pactCount == 0 || levelledOff(lifespan)
 }
 
 // Plays the life being lived to its end, then ends it: in evil if it reached
@@ -207,7 +221,7 @@ function shouldEmbraceEvil(lifespan: number): boolean {
 // unlocks with it); it mustn't change the game.
 export function playLife(maxSteps = Infinity, onStep?: () => void): LifeReport {
     gameData.timeWarpingEnabled = true
-    const life = gameData.rebirthOneCount + gameData.rebirthTwoCount + 1
+    const life = getLifeNumber()
     const evil = gameData.evil
     let steps = 0
     while (isAlive() && steps < maxSteps) {
@@ -218,8 +232,8 @@ export function playLife(maxSteps = Infinity, onStep?: () => void): LifeReport {
     const age = gameData.days / 365
     const lifespan = getLifespan() / 365
     const best = bestPaid()
-    const ended = shouldEmbraceEvil(lifespan) ? "evil" : "rebirth"
-    lastLifespan = ended == "evil" ? 0 : lifespan
+    const ended = shouldSignPact(lifespan) ? "pact" : shouldEmbraceEvil(lifespan) ? "evil" : "rebirth"
+    lastLifespan = ended == "rebirth" ? lifespan : 0
     const report: LifeReport = {
         life,
         lifespan,
@@ -242,9 +256,12 @@ export function playLife(maxSteps = Infinity, onStep?: () => void): LifeReport {
         bestPay: best.getIncome(),
         ended,
         evilAfter: evil,
+        soulsAfter: gameData.souls,
     }
-    if (ended == "evil") rebirthTwo()
+    if (ended == "pact") signPact()
+    else if (ended == "evil") rebirthTwo()
     else rebirthOne()
     report.evilAfter = gameData.evil
+    report.soulsAfter = gameData.souls
     return report
 }

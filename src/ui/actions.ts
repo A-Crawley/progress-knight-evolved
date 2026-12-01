@@ -5,7 +5,7 @@
 // observeActions lets dev tools (the playthrough recorder, src/dev/) see each
 // action as it happens. Nothing observes them in the game itself.
 
-import { rebirthOne as engineRebirthOne, rebirthTwo as engineRebirthTwo,
+import { rebirthOne as engineRebirthOne, rebirthTwo as engineRebirthTwo, signPact as engineSignPact,
     setAutoLearn as engineSetAutoLearn, setAutoPromote as engineSetAutoPromote, setAutoPurchase as engineSetAutoPurchase, setMisc, setPause, setProperty,
     setSkillSkipped as engineSetSkillSkipped, setTask, setTimeWarping } from "../game/engine.ts"
 import { clearSave, importSave as engineImportSave } from "../game/save.ts"
@@ -24,6 +24,7 @@ export type PlayerAction =
     | {type: "setSkillSkipped", name: string, skipped: boolean}
     | {type: "rebirthOne"}
     | {type: "rebirthTwo"}
+    | {type: "signPact"}
     | {type: "importSave"}
     | {type: "hardReset"}
 
@@ -88,6 +89,10 @@ export function rebirthOne(): void {
 
 export function rebirthTwo(): void {
     act({type: "rebirthTwo"}, engineRebirthTwo)
+}
+
+export function signPact(): void {
+    act({type: "signPact"}, engineSignPact)
 }
 
 // Imports a save and reloads the page; returns why not if it can't

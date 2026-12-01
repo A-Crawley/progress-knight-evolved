@@ -99,13 +99,31 @@ function getEvil() {
     return gameData.evil
 }
 
+// Souls multiply the evil gained, 1 + souls / 10
 export function getEvilGain() {
-    return applyStatBoosts("evilGain", 1)
+    return applyStatBoosts("evilGain", 1) * (1 + gameData.souls / 10)
 }
 
-// What signing the Pact gains
-export function getSoulGain() {
-    return applyStatBoosts("soulGain", 1)
+// What signing the Pact gains: the square root of a tenth of the evil held,
+// times whatever boosts soulGain, rounded down. 15 souls at the gate.
+export function getSoulGain(evil = gameData.evil) {
+    return Math.floor(Math.sqrt(evil / 10) * applyStatBoosts("soulGain", 1))
+}
+
+// The evil to hold for signing to gain this many souls, with soulGain as
+// boosted now
+export function getSoulEvil(souls: number): number {
+    return Math.ceil((souls / applyStatBoosts("soulGain", 1)) ** 2 * 10)
+}
+
+// The evil where the next soul comes, beyond what signing now gains
+export function getNextSoulEvil(): number {
+    return getSoulEvil(getSoulGain() + 1)
+}
+
+// The Pact's gate: 2,500 evil held and age 300, both reached in this life
+export function isPactReady(): boolean {
+    return isUnlocked("pact_evil") && isUnlocked("pact_age")
 }
 
 // What unmaking time gains
@@ -431,7 +449,7 @@ export function getLifeNumber(): number {
 }
 
 // Writes the life that is ending into the history, before the reset
-function recordLife(end: LifeEnd, evil: number): void {
+function recordLife(end: LifeEnd, gained: {evil?: number, souls?: number} = {}): void {
     gameData.lives.push({
         life: getLifeNumber(),
         end: end,
@@ -439,7 +457,8 @@ function recordLife(end: LifeEnd, evil: number): void {
         job: getBestOfLife(Job),
         skill: getBestOfLife(Skill),
         peakCoins: getLifePeakCoins(),
-        evil: evil,
+        evil: gained.evil ?? 0,
+        souls: gained.souls ?? 0,
     })
     if (gameData.lives.length > MAX_LIVES) gameData.lives.splice(0, gameData.lives.length - MAX_LIVES)
 }
@@ -448,7 +467,7 @@ function recordLife(end: LifeEnd, evil: number): void {
 // every layer below it, then adds what it gains.
 
 export function rebirthOne() {
-    recordLife("rebirth", 0)
+    recordLife("rebirth")
     gameData.rebirthOneCount += 1
 
     resetLife()
@@ -456,7 +475,7 @@ export function rebirthOne() {
 
 export function rebirthTwo() {
     const evilGain = getEvilGain()
-    recordLife("evil", evilGain)
+    recordLife("evil", {evil: evilGain})
     gameData.rebirthTwoCount += 1
 
     resetEvilLayer()
@@ -469,7 +488,7 @@ export function rebirthTwo() {
 
 export function signPact() {
     const soulGain = getSoulGain()
-    recordLife("pact", 0)
+    recordLife("pact", {souls: soulGain})
     gameData.pactCount += 1
 
     resetPactLayer()
@@ -479,7 +498,7 @@ export function signPact() {
 
 export function unmakeTime() {
     const echoGain = getEchoGain()
-    recordLife("unmake", 0)
+    recordLife("unmake")
     gameData.unmakeCount += 1
 
     resetUnmakeLayer()
@@ -488,7 +507,7 @@ export function unmakeTime() {
 }
 
 export function apotheosis() {
-    recordLife("apotheosis", 0)
+    recordLife("apotheosis")
     gameData.apotheosisCount += 1
 
     resetApotheosisLayer()
