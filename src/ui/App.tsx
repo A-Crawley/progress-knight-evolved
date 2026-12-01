@@ -10,16 +10,20 @@ import { PhoneHeader } from "./PhoneHeader.tsx"
 import { TaskTable } from "./TaskTable.tsx"
 import { ShopTable } from "./ShopTable.tsx"
 import { AmuletTab } from "./AmuletTab.tsx"
+import { PrestigeTab, getOpenShops } from "./PrestigeTab.tsx"
 import { SettingsTab } from "./SettingsTab.tsx"
 import { classNames } from "./classNames.ts"
 
-export type TabName = "jobs" | "skills" | "shop" | "rebirth" | "settings"
+export type TabName = "jobs" | "skills" | "shop" | "rebirth" | "prestige" | "settings"
 
-const tabs: {name: TabName, label: string, id?: string, unlock?: string, end?: boolean}[] = [
+// unlock: the unlock (data.ts) that shows the tab; shown: what shows it instead
+const tabs: {name: TabName, label: string, id?: string, unlock?: string, shown?: () => boolean, end?: boolean}[] = [
     {name: "jobs", label: "Jobs", id: "jobTabButton"},
     {name: "skills", label: "Skills"},
     {name: "shop", label: "Shop", id: "shopTabButton", unlock: "shop"},
     {name: "rebirth", label: "Amulet", id: "rebirthTabButton", unlock: "rebirth_tab"},
+    // Once a prestige shop's first offer opens
+    {name: "prestige", label: "Prestige", id: "prestigeTabButton", shown: () => getOpenShops().length > 0},
     {name: "settings", label: "Settings", end: true},
 ]
 
@@ -42,7 +46,7 @@ function useSidebarOpen() {
 
 // The tabs unlocked so far, as their names: "jobs skills shop"
 function getUnlockedTabs(): string {
-    return tabs.filter(tab => !tab.unlock || isUnlocked(tab.unlock)).map(tab => tab.name).join(" ")
+    return tabs.filter(tab => tab.shown ? tab.shown() : !tab.unlock || isUnlocked(tab.unlock)).map(tab => tab.name).join(" ")
 }
 
 // The page renders only when a tab is picked, a tab unlocks or a life ends;
@@ -90,6 +94,8 @@ export function App() {
                             <Tab name="shop" selected={selectedTab}><ShopTable /></Tab>
                             {" "}
                             <Tab name="rebirth" selected={selectedTab}><AmuletTab /></Tab>
+                            {" "}
+                            <Tab name="prestige" selected={selectedTab}><PrestigeTab /></Tab>
                             {" "}
                             <Tab name="settings" selected={selectedTab}><SettingsTab /></Tab>
                             {" "}

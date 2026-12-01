@@ -78,3 +78,15 @@ test("rendering again with nothing changed doesn't touch the page", async () => 
     assert.ok(observer.takeRecords().length > 0, "values that changed are still written")
     observer.disconnect()
 })
+
+test("the Prestige tab button appears once a shop's first offer opens, after the Amulet", async () => {
+    const game = await renderComponent("App.tsx", "App")
+    const button = tabButton("Prestige")
+    assert.ok(button.classList.contains("hidden"))
+    game.gameData.rebirthTwoCount = 5 // Bound memories opens
+    game.rerender()
+    assert.ok(!button.classList.contains("hidden"))
+    assert.equal(button.previousElementSibling.textContent, "Amulet")
+    fireEvent.click(button)
+    assert.equal(tab("prestige").style.display, "block")
+})

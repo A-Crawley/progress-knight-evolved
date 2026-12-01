@@ -31,6 +31,8 @@ function describeAction(action: PlayerAction): string {
         case "rebirthOne": return "touched the eye (rebirth)"
         case "rebirthTwo": return "embraced evil (rebirth)"
         case "signPact": return "signed the pact (rebirth)"
+        case "buyOffer": return "bought " + action.id
+        case "setBoundCategories": return "bound " + (action.categories.join(", ") || "nothing")
         case "importSave": return "imported a save"
         case "hardReset": return "hard reset"
     }

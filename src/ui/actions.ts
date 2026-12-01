@@ -7,8 +7,9 @@
 
 import { rebirthOne as engineRebirthOne, rebirthTwo as engineRebirthTwo, signPact as engineSignPact,
     setAutoLearn as engineSetAutoLearn, setAutoPromote as engineSetAutoPromote, setAutoPurchase as engineSetAutoPurchase, setMisc, setPause, setProperty,
-    setSkillSkipped as engineSetSkillSkipped, setTask, setTimeWarping } from "../game/engine.ts"
+    setSkillSkipped as engineSetSkillSkipped, setBoundCategories as engineSetBoundCategories, setTask, setTimeWarping } from "../game/engine.ts"
 import { clearSave, importSave as engineImportSave } from "../game/save.ts"
+import { buyOffer as engineBuyOffer } from "../game/prestige.ts"
 import { requestRender } from "./gameStore.ts"
 
 // One player action and what it acted on
@@ -25,6 +26,8 @@ export type PlayerAction =
     | {type: "rebirthOne"}
     | {type: "rebirthTwo"}
     | {type: "signPact"}
+    | {type: "buyOffer", id: string}
+    | {type: "setBoundCategories", categories: string[]}
     | {type: "importSave"}
     | {type: "hardReset"}
 
@@ -93,6 +96,14 @@ export function rebirthTwo(): void {
 
 export function signPact(): void {
     act({type: "signPact"}, engineSignPact)
+}
+
+export function buyOffer(id: string): void {
+    act({type: "buyOffer", id}, () => engineBuyOffer(id))
+}
+
+export function setBoundCategories(categories: string[]): void {
+    act({type: "setBoundCategories", categories}, () => engineSetBoundCategories(categories))
 }
 
 // Imports a save and reloads the page; returns why not if it can't
