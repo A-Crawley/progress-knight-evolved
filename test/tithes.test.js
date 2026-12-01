@@ -97,3 +97,40 @@ test("Tithes are bought with evil and lost at the Pact, not before", async () =>
     game.api.signPact()
     assert.deepEqual([...game.gameData.ownedOffers], [])
 })
+
+test("a bound category keeps its max levels through Embrace evil; the rest lose theirs", async () => {
+    const game = await loadEngine()
+    own(game, "bound_memories")
+    game.api.setBoundCategories(["Military"])
+    game.api.getTaskById("squire").maxLevel = 40
+    game.api.getTaskById("squire").level = 50
+    game.api.getTaskById("beggar").maxLevel = 30
+    game.api.rebirthTwo()
+    assert.equal(game.api.getTaskById("squire").maxLevel, 50, "raised by the life, then kept")
+    assert.equal(game.api.getTaskById("beggar").maxLevel, 0)
+})
+
+test("each binding Tithe owned allows one more bound category", async () => {
+    const game = await loadEngine()
+    game.api.setBoundCategories(["Magic"])
+    assert.deepEqual(game.gameData.boundCategories, [], "no binding owned")
+    own(game, "bound_memories")
+    game.api.setBoundCategories(["Magic", "Dark magic", "Military"])
+    assert.deepEqual(game.gameData.boundCategories, ["Magic"])
+    own(game, "second_binding")
+    own(game, "third_binding")
+    game.api.setBoundCategories(["Magic", "Magic", "Nonsense", "Dark magic", "Military", "Combat"])
+    assert.deepEqual(game.gameData.boundCategories, ["Magic", "Dark magic", "Military"])
+    assert.equal(game.api.getBindingCount(), 3)
+})
+
+test("the Pact takes the bindings, and the bound categories' max levels with them", async () => {
+    const game = await loadEngine()
+    own(game, "bound_memories")
+    game.api.setBoundCategories(["Magic"])
+    game.api.getTaskById("mana_control").maxLevel = 900
+    game.api.signPact()
+    assert.equal(game.api.getTaskById("mana_control").maxLevel, 0)
+    assert.deepEqual(game.gameData.boundCategories, [])
+    assert.equal(game.api.getBindingCount(), 0)
+})

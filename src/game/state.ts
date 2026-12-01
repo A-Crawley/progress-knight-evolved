@@ -61,6 +61,10 @@ export interface GameData {
     // The prestige shop offers owned (ids, see prestige.ts)
     ownedOffers: Set<string>
 
+    // Job or skill categories whose max levels survive Embrace evil, one per
+    // binding Tithe owned (engine.ts, getBoundCategories)
+    boundCategories: string[]
+
     lives: Life[] // finished lives, newest last
     lifePeakCoins: number // the most coins held in this life so far
 
@@ -106,6 +110,8 @@ export const gameData: GameData = {
     apotheosisCount: 0,
     mostHeld: {evil: 0, souls: 0, echoes: 0, divinity: 0},
     ownedOffers: new Set<string>(),
+    // Saved since save version 11
+    boundCategories: [],
 
     // Saved since save version 5
     lives: [],

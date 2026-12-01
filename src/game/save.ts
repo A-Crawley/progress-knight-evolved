@@ -5,7 +5,7 @@ import { gameData, MAX_LIVES } from "./state.ts"
 import { lifeEnds, currencies } from "./state.ts"
 import type { Life, LifeEnd, Currency } from "./state.ts"
 import { Job, Skill } from "./classes.ts"
-import { getTaskById, getItemById, initGameData, setAutoPromote, setAutoLearn, setAutoPurchase, setSkillSkipped } from "./engine.ts"
+import { getTaskById, getItemById, initGameData, setAutoPromote, setAutoLearn, setAutoPurchase, setBoundCategories, setSkillSkipped } from "./engine.ts"
 import { getOffer } from "./prestige.ts"
 
 // When the game was last saved successfully, for the Settings tab. It isn't
@@ -114,6 +114,7 @@ function startNewGame(): void {
         apotheosisCount: 0,
         mostHeld: {evil: 0, souls: 0, echoes: 0, divinity: 0},
         ownedOffers: new Set<string>(),
+        boundCategories: [],
         lives: [],
         lifePeakCoins: 0,
         automation: {autoPromote: false, autoLearn: false, autoPurchase: false, skippedSkills: new Set<string>()},
@@ -147,9 +148,10 @@ export function exportSave(): string {
 //            "pact", "unmake" or "apotheosis". Later, still in version 10,
 //            automation.autoPurchase (saves without it load with it off)
 //            and each life's souls gained (lives without it gained none).
+//   11     - adds the categories bound by Bound memories and the bindings
 // ---------------------------------------------------------------------------
 
-export const SAVE_VERSION = 10
+export const SAVE_VERSION = 11
 
 // What each version of a save looks like, as the game wrote it. A save read
 // from storage or imported by the player is only checked as far as
@@ -229,9 +231,13 @@ export interface SaveV10 extends Omit<SaveV5, "version" | "automation"> {
     mostHeld: Record<Currency, number>
     ownedOffers: string[] // offer ids (prestige.ts)
 }
-type AnySave = LegacySave | SaveV2 | SaveV3 | SaveV4 | SaveV5 | SaveV10
+export interface SaveV11 extends Omit<SaveV10, "version"> {
+    version: 11
+    boundCategories: string[] // category names
+}
+type AnySave = LegacySave | SaveV2 | SaveV3 | SaveV4 | SaveV5 | SaveV10 | SaveV11
 
-export function serializeGameData(): SaveV10 {
+export function serializeGameData(): SaveV11 {
     const tasks: Record<string, SavedTask> = {}
     for (const name in gameData.taskData) {
         const task = gameData.taskData[name]
@@ -274,12 +280,13 @@ export function serializeGameData(): SaveV10 {
         apotheosisCount: gameData.apotheosisCount,
         mostHeld: {...gameData.mostHeld},
         ownedOffers: Array.from(gameData.ownedOffers),
+        boundCategories: [...gameData.boundCategories],
     }
 }
 
 // Converts any supported save into the current format. Throws if the save
 // can't be understood.
-export function migrateSave(input: unknown): SaveV10 {
+export function migrateSave(input: unknown): SaveV11 {
     if (input === null || typeof input !== "object" || Array.isArray(input)) {
         throw new Error("Save is not an object")
     }
@@ -292,6 +299,7 @@ export function migrateSave(input: unknown): SaveV10 {
     if (save.version === 3) save = migrateV3ToV4(save)
     if (save.version === 4) save = migrateV4ToV5(save)
     if (save.version === 5) save = migrateV5ToV10(save)
+    if (save.version === 10) save = migrateV10ToV11(save)
 
     if (save.version > SAVE_VERSION) {
         throw new Error("Save is from a newer version of the game")
@@ -400,7 +408,12 @@ function migrateV5ToV10(save: SaveV5): SaveV10 {
     })
 }
 
-function validateSave(save: SaveV10): void {
+// Version 10 had no bindings
+function migrateV10ToV11(save: SaveV10): SaveV11 {
+    return Object.assign({}, save, {version: 11 as const, boundCategories: []})
+}
+
+function validateSave(save: SaveV11): void {
     for (const key of ["coins", "days"] as const) {
         if (!isFiniteNumber(save[key])) throw new Error("Save has an invalid " + key)
     }
@@ -416,7 +429,7 @@ function isFiniteNumber(value: unknown): value is number {
 // Applies a current-format save on top of freshly initialised gameData.
 // Anything the save doesn't have, or that no longer exists in the game,
 // keeps its default value.
-function applySaveData(save: SaveV10): void {
+function applySaveData(save: SaveV11): void {
     for (const key of ["coins", "days", "evil", "rebirthOneCount", "rebirthTwoCount"] as const) {
         const value: unknown = save[key]
         if (isFiniteNumber(value)) gameData[key] = value
@@ -483,6 +496,10 @@ function applySaveData(save: SaveV10): void {
         for (const id of save.ownedOffers) {
             if (typeof id === "string" && getOffer(id)) gameData.ownedOffers.add(id)
         }
+    }
+    // After the offers, as the bindings owned say how many count
+    if (Array.isArray(save.boundCategories)) {
+        setBoundCategories(save.boundCategories.filter((category): category is string => typeof category === "string"))
     }
 
     const automation = save.automation
