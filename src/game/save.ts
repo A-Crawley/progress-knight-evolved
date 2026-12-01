@@ -5,7 +5,7 @@ import { gameData, MAX_LIVES } from "./state.ts"
 import { lifeEnds, currencies } from "./state.ts"
 import type { Life, LifeEnd, Currency } from "./state.ts"
 import { Job, Skill } from "./classes.ts"
-import { getTaskById, getItemById, initGameData, setAutoPromote, setAutoLearn, setSkillSkipped } from "./engine.ts"
+import { getTaskById, getItemById, initGameData, setAutoPromote, setAutoLearn, setAutoPurchase, setSkillSkipped } from "./engine.ts"
 import { getOffer } from "./prestige.ts"
 
 // When the game was last saved successfully, for the Settings tab. It isn't
@@ -144,7 +144,8 @@ export function exportSave(): string {
 //   10     - adds the prestige layers above evil: souls, echoes, divinity,
 //            the count of each new reset, the most of each currency ever
 //            held, and the prestige shop offers owned. Lives can also end in
-//            "pact", "unmake" or "apotheosis".
+//            "pact", "unmake" or "apotheosis". Later, still in version 10,
+//            automation.autoPurchase; saves without it load with it off.
 // ---------------------------------------------------------------------------
 
 export const SAVE_VERSION = 10
@@ -213,8 +214,11 @@ export interface SaveV5 extends Omit<SaveV4, "version"> {
     lives: Life[] // jobs and skills by id, so renamed tasks still resolve
     lifePeakCoins: number
 }
-export interface SaveV10 extends Omit<SaveV5, "version"> {
+export interface SaveV10 extends Omit<SaveV5, "version" | "automation"> {
     version: 10
+    automation: SaveV5["automation"] & {
+        autoPurchase?: boolean // missing in version 10 saves written before it
+    }
     souls: number
     echoes: number
     divinity: number
@@ -256,6 +260,7 @@ export function serializeGameData(): SaveV10 {
         automation: {
             autoPromote: gameData.automation.autoPromote,
             autoLearn: gameData.automation.autoLearn,
+            autoPurchase: gameData.automation.autoPurchase,
             skippedSkills: Array.from(gameData.automation.skippedSkills),
         },
         lives: gameData.lives.map(life => ({...life, job: {...life.job}, skill: {...life.skill}})),
@@ -483,6 +488,7 @@ function applySaveData(save: SaveV10): void {
     if (automation && typeof automation === "object") {
         if (typeof automation.autoPromote === "boolean") setAutoPromote(automation.autoPromote)
         if (typeof automation.autoLearn === "boolean") setAutoLearn(automation.autoLearn)
+        if (typeof automation.autoPurchase === "boolean") setAutoPurchase(automation.autoPurchase)
         if (Array.isArray(automation.skippedSkills)) {
             for (const id of automation.skippedSkills) {
                 if (getTaskById(id) instanceof Skill) setSkillSkipped(namesById[id], true)
