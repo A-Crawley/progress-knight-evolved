@@ -973,6 +973,10 @@ th {
     color: var(--pk-stat-happiness);
 }
 
+.stat-soul {
+    color: var(--pk-stat-soul);
+}
+
 .stat-evil {
     color: var(--pk-stat-evil);
 }

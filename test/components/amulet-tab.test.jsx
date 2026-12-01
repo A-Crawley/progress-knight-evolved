@@ -187,3 +187,12 @@ test("a ready Pact shows its gain, takes the gold button and signs", async () =>
     assert.equal(shown("pactTeaser"), true)
     assert.ok(document.getElementById("rebirthOneButton").classList.contains("amulet-cta"))
 })
+
+test("a life that ended in the Pact shows the souls it gained", async () => {
+    const game = await renderComponent("AmuletTab.tsx", "AmuletTab")
+    Object.assign(game.gameData, { evil: 2840, days: 365 * 312 })
+    game.engine.signPact()
+    game.gameData.requirements["Rebirth tab"].completed = true
+    game.rerender()
+    assert.equal(pastRows()[0].at(-1), "Age 312 · signed the pact (+16 souls)")
+})

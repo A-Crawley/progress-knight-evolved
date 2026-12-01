@@ -166,3 +166,12 @@ test("under auto-learn the skill row has no fill, and its line says auto-learn",
     assert.ok(!rows[1].classList.contains("auto-learning"), "the fill comes back without auto-learn")
 })
 
+
+test("souls appear once there are any, with what they do to evil gain", async () => {
+    const game = await renderComponent("Sidebar.tsx", "Sidebar")
+    assert.ok(isHidden("soulInfo"))
+    game.gameData.souls = 16
+    game.rerender()
+    assert.ok(!isHidden("soulInfo"))
+    assert.equal(text("soulInfo"), "16 soulsOn evil gain ×2.6")
+})
