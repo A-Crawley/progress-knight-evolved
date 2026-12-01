@@ -72,6 +72,15 @@ function topOf(category: string): Job | null {
     return top
 }
 
+// The unlocked job that pays most per day right now
+function bestPaid(): Job {
+    let best = gameData.currentJob
+    for (const job of jobs) {
+        if (unlocked(job.name) && task(job).getIncome() > best.getIncome()) best = task(job)
+    }
+    return best
+}
+
 export function chooseJob(): void {
     if (!unlocked("Elite knight")) {
         gameData.currentJob = topOf("Military") ?? topOf("Common work") ?? gameData.currentJob
@@ -88,11 +97,7 @@ export function chooseJob(): void {
             return
         }
     }
-    let best = gameData.currentJob
-    for (const job of jobs) {
-        if (unlocked(job.name) && task(job).getIncome() > best.getIncome()) best = task(job)
-    }
-    gameData.currentJob = best
+    gameData.currentJob = bestPaid()
 }
 
 // Chairman needs Mana control 2000 and Master wizard 10. Levelled evenly
@@ -136,14 +141,28 @@ export interface LifeReport {
     secondsWithoutWarping: number
     warping: number // the time warping speed at the end
     evil: number // held while this life was lived
+    evilAfter: number // held once this life had ended
     immortality: number
     superImmortality: number
     timeWarping: number
     manaControl: number
     masterWizard: number
     chairman: number
+    // Every Dark magic skill's level, by id
+    darkMagic: Record<string, number>
     job: string
+    // The unlocked job that paid most per day at the end, worked or not
+    bestJob: string
+    bestPay: number
     ended: "evil" | "rebirth"
+}
+
+function darkMagicLevels(): Record<string, number> {
+    const levels: Record<string, number> = {}
+    for (const skill of skills) {
+        if (skill.category == "Dark magic") levels[skill.id] = levelOf(skill.id)
+    }
+    return levels
 }
 
 // Embracing evil resets every max level, so after the first time a life
@@ -178,6 +197,7 @@ export function playLife(maxSteps = Infinity, onStep?: () => void): LifeReport {
     }
     const age = gameData.days / 365
     const lifespan = getLifespan() / 365
+    const best = bestPaid()
     const ended = shouldEmbraceEvil(lifespan) ? "evil" : "rebirth"
     lastLifespan = ended == "evil" ? 0 : lifespan
     const report: LifeReport = {
@@ -196,10 +216,15 @@ export function playLife(maxSteps = Infinity, onStep?: () => void): LifeReport {
         manaControl: levelOf("mana_control"),
         masterWizard: levelOf("master_wizard"),
         chairman: levelOf("chairman"),
+        darkMagic: darkMagicLevels(),
         job: gameData.currentJob.name,
+        bestJob: best.name,
+        bestPay: best.getIncome(),
         ended,
+        evilAfter: evil,
     }
     if (ended == "evil") rebirthTwo()
     else rebirthOne()
+    report.evilAfter = gameData.evil
     return report
 }

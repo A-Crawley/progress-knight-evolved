@@ -22,5 +22,7 @@ test("a good player reaches Immortality, then 200 and evil, within ten lives", {
     assert.equal(evil.ended, "evil", "a life reaches 200 and embraces evil")
     assert.ok(evil.age >= 200)
     assert.equal(game.gameData.evil > 0, true)
+    assert.equal(evil.evilAfter, game.gameData.evil, "the report holds the evil the life earned")
+    assert.ok(lives.slice(0, -1).every(life => life.evilAfter == 0))
     assert.ok(lives.slice(0, -1).every(life => life.ended == "rebirth"))
 })
