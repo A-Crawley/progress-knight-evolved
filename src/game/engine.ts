@@ -4,13 +4,14 @@
 // also run without a browser. ui.js shows this state on the page.
 
 import { jobs, skills, items, unlocks, startingItems, namesById, idsByName, jobBaseData, jobCategories, skillBaseData, itemBaseData } from "./data.ts"
-import { gameData, MAX_LIVES } from "./state.ts"
-import type { LifeBest, LifeEnd } from "./state.ts"
+import { gameData, MAX_LIVES, currencies } from "./state.ts"
+import type { LifeBest, LifeEnd, Currency } from "./state.ts"
+import { boostingOffers, getOfferEffect, clearShop } from "./prestige.ts"
 import { updateSpeed, getSourceEffect, applyStatBoosts, applySpeed, daysToYears, getLifespan } from "./rules.ts"
-import { Job, Skill, Item, TaskRequirement, CoinRequirement, AgeRequirement, EvilRequirement } from "./classes.ts"
+import { Job, Skill, Item, TaskRequirement, CoinRequirement, AgeRequirement, CurrencyRequirement } from "./classes.ts"
 import type { Requirement } from "./classes.ts"
-import type { AnyDefinition, JobDefinition, SkillDefinition, ItemDefinition, TargetedStat,
-    TaskRequirementSpec, CoinRequirementSpec, AgeRequirementSpec, EvilRequirementSpec } from "./types.ts"
+import type { AnyDefinition, Boost, JobDefinition, SkillDefinition, ItemDefinition, TargetedStat,
+    TaskRequirementSpec, CoinRequirementSpec, AgeRequirementSpec } from "./types.ts"
 
 export let skillWithLowestMaxXp: Skill | null = null
 
@@ -68,18 +69,22 @@ function boostApplies(target: string, entity: Job | Skill | Item): boolean {
     return entity.baseData.category == target || entity.baseData.id == target
 }
 
-// Effect functions of every skill and item that boosts stat for entity
+// Effect functions of every skill, item and prestige offer that boosts stat
+// for entity. An offer's effect is 1 until it is owned.
 function getBoostEffects(stat: TargetedStat, entity: Job | Skill | Item): (() => number)[] {
+    // Only xp, income and expense boosts can match stat, and they always
+    // have a target (types.ts)
+    const matches = (boost: Boost, scope: string) =>
+        boost.stat == stat && getBoostScope(boost.of as string) == scope && boostApplies(boost.of as string, entity)
     const effects: (() => number)[] = []
     for (const scope of boostScopes) {
         for (const source of [...skills, ...items]) {
             for (const boost of source.boosts || []) {
-                // Only xp, income and expense boosts can match stat, and they always
-                // have a target (types.ts)
-                if (boost.stat == stat && getBoostScope(boost.of as string) == scope && boostApplies(boost.of as string, entity)) {
-                    effects.push(getSourceEffect(source))
-                }
+                if (matches(boost, scope)) effects.push(getSourceEffect(source))
             }
+        }
+        for (const offer of boostingOffers) {
+            if (matches(offer.effect.boost as Boost, scope)) effects.push(getOfferEffect(offer))
         }
     }
     return effects
@@ -96,6 +101,23 @@ function getEvil() {
 
 export function getEvilGain() {
     return applyStatBoosts("evilGain", 1)
+}
+
+// What signing the Pact gains
+export function getSoulGain() {
+    return applyStatBoosts("soulGain", 1)
+}
+
+// What unmaking time gains
+export function getEchoGain() {
+    return applyStatBoosts("echoGain", 1)
+}
+
+// Raises the most of each currency ever held to what is held now
+function updateMostHeld(): void {
+    for (const currency of currencies) {
+        if (gameData[currency] > gameData.mostHeld[currency]) gameData.mostHeld[currency] = gameData[currency]
+    }
 }
 
 function applyExpenses() {
@@ -322,7 +344,10 @@ export function createRequirement(definition: AnyDefinition): Requirement {
     }
     if (types.has("coins")) return new CoinRequirement((specs as readonly CoinRequirementSpec[]).map(spec => ({requirement: spec.coins})))
     if (types.has("age")) return new AgeRequirement((specs as readonly AgeRequirementSpec[]).map(spec => ({requirement: spec.age})))
-    if (types.has("evil")) return new EvilRequirement((specs as readonly EvilRequirementSpec[]).map(spec => ({requirement: spec.evil})))
+    for (const currency of currencies) {
+        if (!types.has(currency)) continue
+        return new CurrencyRequirement(currency, specs.map(spec => ({requirement: (spec as Partial<Record<Currency, number>>)[currency] as number})))
+    }
     throw new Error(definition.name + " has an unknown kind of requirement")
 }
 
@@ -359,10 +384,15 @@ export function getLifePeakCoins(): number {
     return Math.max(gameData.lifePeakCoins, gameData.coins)
 }
 
+// The life being lived, 1-based: every reset of any kind starts a new one
+export function getLifeNumber(): number {
+    return gameData.rebirthOneCount + gameData.rebirthTwoCount + gameData.pactCount + gameData.unmakeCount + gameData.apotheosisCount + 1
+}
+
 // Writes the life that is ending into the history, before the reset
 function recordLife(end: LifeEnd, evil: number): void {
     gameData.lives.push({
-        life: gameData.rebirthOneCount + gameData.rebirthTwoCount + 1,
+        life: getLifeNumber(),
         end: end,
         age: daysToYears(gameData.days),
         job: getBestOfLife(Job),
@@ -373,28 +403,64 @@ function recordLife(end: LifeEnd, evil: number): void {
     if (gameData.lives.length > MAX_LIVES) gameData.lives.splice(0, gameData.lives.length - MAX_LIVES)
 }
 
+// Each reset records the life that ends, counts itself, clears its layer and
+// every layer below it, then adds what it gains.
+
 export function rebirthOne() {
     recordLife("rebirth", 0)
     gameData.rebirthOneCount += 1
 
-    rebirthReset()
+    resetLife()
 }
 
 export function rebirthTwo() {
     const evilGain = getEvilGain()
     recordLife("evil", evilGain)
     gameData.rebirthTwoCount += 1
+
+    resetEvilLayer()
     gameData.evil += evilGain
-
-    rebirthReset()
-
-    for (const taskName in gameData.taskData) {
-        const task = gameData.taskData[taskName]
-        task.maxLevel = 0
-    }    
+    updateMostHeld()
 }
 
-function rebirthReset() {
+// The resets above Rebirth II. Nothing in the game calls them yet: the
+// Pact opens in P4, and the layers after it later still.
+
+export function signPact() {
+    const soulGain = getSoulGain()
+    recordLife("pact", 0)
+    gameData.pactCount += 1
+
+    resetPactLayer()
+    gameData.souls += soulGain
+    updateMostHeld()
+}
+
+export function unmakeTime() {
+    const echoGain = getEchoGain()
+    recordLife("unmake", 0)
+    gameData.unmakeCount += 1
+
+    resetUnmakeLayer()
+    gameData.echoes += echoGain
+    updateMostHeld()
+}
+
+export function apotheosis() {
+    recordLife("apotheosis", 0)
+    gameData.apotheosisCount += 1
+
+    resetApotheosisLayer()
+    gameData.divinity += 1
+    updateMostHeld()
+}
+
+// Layers, lowest first. Each one calls the layer below it, then clears what
+// is its own, so a higher layer can rely on the lower ones being done.
+
+// The life: coins, age, levels (their max levels kept), what is being done
+// and every unlock that isn't permanent
+function resetLife() {
     gameData.coins = 0
     gameData.lifePeakCoins = 0
     gameData.days = 365 * 14
@@ -418,6 +484,37 @@ function rebirthReset() {
     }
 }
 
+// Rebirth II's layer: the max levels the lives below it raised
+function resetEvilLayer() {
+    resetLife()
+
+    for (const taskName in gameData.taskData) {
+        gameData.taskData[taskName].maxLevel = 0
+    }
+}
+
+// The Pact's layer: evil and the Tithes bought with it
+function resetPactLayer() {
+    resetEvilLayer()
+    gameData.evil = 0
+    clearShop("tithes")
+}
+
+// Unmaking time's layer: souls and the Contracts bought with them
+function resetUnmakeLayer() {
+    resetPactLayer()
+    gameData.souls = 0
+    clearShop("contracts")
+}
+
+// Apotheosis's layer: echoes and the Vessels bought with them. Laws, bought
+// with divinity, are never lost.
+function resetApotheosisLayer() {
+    resetUnmakeLayer()
+    gameData.echoes = 0
+    clearShop("vessels")
+}
+
 // Whether an unlock (by id, see data.ts) has been reached. Only reads the
 // state; game steps record unlocks as they are reached.
 export function isUnlocked(unlockId: string): boolean {
@@ -439,6 +536,7 @@ export function update() {
     updateRequirements()
     // Only watches the coins; it changes nothing the game uses
     gameData.lifePeakCoins = getLifePeakCoins()
+    updateMostHeld()
 }
 
 // The game always advances in fixed steps of 1 / updateSpeed seconds, however

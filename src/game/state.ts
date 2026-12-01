@@ -2,11 +2,17 @@
 
 import type { Job, Skill, Item, Requirement } from "./classes.ts"
 
-// How a life ended: by touching the eye (Rebirth I) or embracing evil (Rebirth II)
-export type LifeEnd = "rebirth" | "evil"
+// How a life ended: by touching the eye (Rebirth I), embracing evil (Rebirth
+// II), signing the Pact, unmaking time or apotheosis
+export type LifeEnd = "rebirth" | "evil" | "pact" | "unmake" | "apotheosis"
+export const lifeEnds: readonly LifeEnd[] = ["rebirth", "evil", "pact", "unmake", "apotheosis"]
 
 // The highest level a job or skill reached in a life. The id is kept rather
 // than the name so a renamed task still resolves (unknown ids show as such).
+// The currencies the prestige layers gain, lowest layer first
+export type Currency = "evil" | "souls" | "echoes" | "divinity"
+export const currencies: readonly Currency[] = ["evil", "souls", "echoes", "divinity"]
+
 export interface LifeBest {
     id: string
     level: number
@@ -14,7 +20,7 @@ export interface LifeBest {
 
 // One finished life
 export interface Life {
-    life: number // 1-based across the whole save
+    life: number // 1-based across the whole save, counting every kind of reset
     end: LifeEnd
     age: number // years
     job: LifeBest
@@ -38,6 +44,21 @@ export interface GameData {
 
     rebirthOneCount: number
     rebirthTwoCount: number
+
+    // The prestige layers above evil, and how often each was reset
+    souls: number
+    echoes: number
+    divinity: number
+    pactCount: number
+    unmakeCount: number
+    apotheosisCount: number
+
+    // The most of each prestige currency ever held. Never cleared; prestige
+    // shop offers can open on it (prestige.ts).
+    mostHeld: Record<Currency, number>
+
+    // The prestige shop offers owned (ids, see prestige.ts)
+    ownedOffers: Set<string>
 
     lives: Life[] // finished lives, newest last
     lifePeakCoins: number // the most coins held in this life so far
@@ -73,6 +94,15 @@ export const gameData: GameData = {
 
     rebirthOneCount: 0,
     rebirthTwoCount: 0,
+
+    souls: 0,
+    echoes: 0,
+    divinity: 0,
+    pactCount: 0,
+    unmakeCount: 0,
+    apotheosisCount: 0,
+    mostHeld: {evil: 0, souls: 0, echoes: 0, divinity: 0},
+    ownedOffers: new Set<string>(),
 
     // Saved since save version 5
     lives: [],

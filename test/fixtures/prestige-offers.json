@@ -1,0 +1,8 @@
+[
+    {"id": "test_tithe_xp", "layer": "tithes", "cost": 10, "opensAt": {"resets": 0}, "effect": {"boost": {"stat": "xp", "of": "all"}, "multiplier": 2}},
+    {"id": "test_tithe_feature", "layer": "tithes", "cost": 50, "opensAt": {"held": 100}, "effect": {"feature": true}},
+    {"id": "test_contract_souls", "layer": "contracts", "cost": 5, "opensAt": {"resets": 0}, "effect": {"boost": {"stat": "soulGain"}, "multiplier": 3}},
+    {"id": "test_contract_late", "layer": "contracts", "cost": 5, "opensAt": {"resets": 2}, "effect": {"feature": true}},
+    {"id": "test_vessel_income", "layer": "vessels", "cost": 1, "opensAt": {"resets": 0}, "effect": {"boost": {"stat": "income", "of": "beggar"}, "multiplier": 5}},
+    {"id": "test_law_speed", "layer": "laws", "cost": 1, "opensAt": {"resets": 0}, "effect": {"boost": {"stat": "gameSpeed"}, "multiplier": 2}}
+]

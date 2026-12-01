@@ -2,7 +2,7 @@
 
 // What a skill or item multiplies by its effect
 export type TargetedStat = "xp" | "income" | "expense"
-export type GlobalStat = "happiness" | "lifespan" | "gameSpeed" | "evilGain" | "maxLevelBonus"
+export type GlobalStat = "happiness" | "lifespan" | "gameSpeed" | "evilGain" | "soulGain" | "echoGain" | "maxLevelBonus"
 export type Stat = TargetedStat | GlobalStat
 
 // xp, income and expense boosts say what they apply to ("all", "jobs",
@@ -13,11 +13,18 @@ export type Boost =
 
 // One condition for unlocking something. A definition's conditions are all
 // of the same kind.
-export type TaskRequirementSpec = {readonly task: string, readonly level: number, readonly coins?: never, readonly age?: never, readonly evil?: never}
-export type CoinRequirementSpec = {readonly coins: number, readonly task?: never, readonly level?: never, readonly age?: never, readonly evil?: never}
-export type AgeRequirementSpec = {readonly age: number, readonly task?: never, readonly level?: never, readonly coins?: never, readonly evil?: never}
-export type EvilRequirementSpec = {readonly evil: number, readonly task?: never, readonly level?: never, readonly coins?: never, readonly age?: never}
+// Each spec rules out the other kinds' keys, so a mix fails the typecheck.
+type SpecKey = "task" | "level" | "coins" | "age" | "evil" | "souls" | "echoes" | "divinity"
+type None<Keys extends SpecKey> = {readonly [Key in Keys]?: never}
+export type TaskRequirementSpec = {readonly task: string, readonly level: number} & None<Exclude<SpecKey, "task" | "level">>
+export type CoinRequirementSpec = {readonly coins: number} & None<Exclude<SpecKey, "coins">>
+export type AgeRequirementSpec = {readonly age: number} & None<Exclude<SpecKey, "age">>
+export type EvilRequirementSpec = {readonly evil: number} & None<Exclude<SpecKey, "evil">>
+export type SoulsRequirementSpec = {readonly souls: number} & None<Exclude<SpecKey, "souls">>
+export type EchoesRequirementSpec = {readonly echoes: number} & None<Exclude<SpecKey, "echoes">>
+export type DivinityRequirementSpec = {readonly divinity: number} & None<Exclude<SpecKey, "divinity">>
 export type RequirementSpec = TaskRequirementSpec | CoinRequirementSpec | AgeRequirementSpec | EvilRequirementSpec
+    | SoulsRequirementSpec | EchoesRequirementSpec | DivinityRequirementSpec
 
 // Replaces a skill's default effect of 1 + effect * level
 export type EffectCurve =
@@ -71,3 +78,26 @@ export interface UnlockDefinition extends Definition {
 
 // Anything with its own unlock requirement
 export type AnyDefinition = JobDefinition | SkillDefinition | ItemDefinition | UnlockDefinition
+
+// The four prestige shops, one per layer above Rebirth I, each paid in its
+// layer's currency: Tithes (evil), Contracts (souls), Vessels (echoes) and
+// Laws (divinity). See prestige.ts.
+export type PrestigeShop = "tithes" | "contracts" | "vessels" | "laws"
+
+// What an owned offer does: multiplies a stat like a skill's boost, or
+// switches on a feature the game checks for by the offer's id (ownsOffer)
+export type OfferEffect =
+    | {readonly boost: Boost, readonly multiplier: number, readonly feature?: never}
+    | {readonly feature: true, readonly boost?: never, readonly multiplier?: never}
+
+// When an offer is shown: once the shop's reset has happened this many times,
+// or once the most of the shop's currency ever held reaches this much
+export type OfferOpening = {readonly resets: number, readonly held?: never} | {readonly held: number, readonly resets?: never}
+
+export interface OfferDefinition {
+    readonly id: string
+    readonly layer: PrestigeShop
+    readonly cost: number // in the shop's currency
+    readonly opensAt: OfferOpening
+    readonly effect: OfferEffect
+}

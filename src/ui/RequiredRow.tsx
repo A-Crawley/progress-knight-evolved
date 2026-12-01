@@ -4,6 +4,7 @@
 import { Fragment, memo } from "react"
 import { unlocks } from "../game/data.ts"
 import { gameData } from "../game/state.ts"
+import type { Currency } from "../game/state.ts"
 import type { Job, Skill, Item, Requirement, TaskCondition } from "../game/classes.ts"
 import { daysToYears } from "../game/rules.ts"
 import { isUnlocked } from "../game/engine.ts"
@@ -47,6 +48,8 @@ interface Need {
     need: number
 }
 
+const currencyLabels: Record<Currency, string> = {evil: "Evil", souls: "Souls", echoes: "Echoes", divinity: "Divinity"}
+
 function needsOf(requirement: Requirement): Need[] {
     const kind = requirement.type
     return requirement.requirements.map(condition => {
@@ -54,7 +57,9 @@ function needsOf(requirement: Requirement): Need[] {
             const task = (condition as TaskCondition).task
             return {kind, label: task, have: gameData.taskData[task].level, need: condition.requirement}
         }
-        if (kind == "evil") return {kind, label: "Evil", have: gameData.evil, need: condition.requirement}
+        if (kind == "evil" || kind == "souls" || kind == "echoes" || kind == "divinity") {
+            return {kind, label: currencyLabels[kind], have: gameData[kind], need: condition.requirement}
+        }
         if (kind == "age") return {kind, label: "Age", have: Math.floor(daysToYears(gameData.days)), need: condition.requirement}
         return {kind, label: "Coins", have: gameData.coins, need: condition.requirement}
     })
