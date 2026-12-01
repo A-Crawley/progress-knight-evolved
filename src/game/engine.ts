@@ -6,10 +6,11 @@
 import { jobs, skills, items, unlocks, startingItems, namesById, idsByName, jobBaseData, jobCategories, skillBaseData, itemBaseData } from "./data.ts"
 import { gameData, MAX_LIVES, currencies } from "./state.ts"
 import type { LifeBest, LifeEnd, Currency } from "./state.ts"
+import { boostingOffers, getOfferEffect, clearShop } from "./prestige.ts"
 import { updateSpeed, getSourceEffect, applyStatBoosts, applySpeed, daysToYears, getLifespan } from "./rules.ts"
 import { Job, Skill, Item, TaskRequirement, CoinRequirement, AgeRequirement, CurrencyRequirement } from "./classes.ts"
 import type { Requirement } from "./classes.ts"
-import type { AnyDefinition, JobDefinition, SkillDefinition, ItemDefinition, TargetedStat,
+import type { AnyDefinition, Boost, JobDefinition, SkillDefinition, ItemDefinition, TargetedStat,
     TaskRequirementSpec, CoinRequirementSpec, AgeRequirementSpec } from "./types.ts"
 
 export let skillWithLowestMaxXp: Skill | null = null
@@ -68,18 +69,22 @@ function boostApplies(target: string, entity: Job | Skill | Item): boolean {
     return entity.baseData.category == target || entity.baseData.id == target
 }
 
-// Effect functions of every skill and item that boosts stat for entity
+// Effect functions of every skill, item and prestige offer that boosts stat
+// for entity. An offer's effect is 1 until it is owned.
 function getBoostEffects(stat: TargetedStat, entity: Job | Skill | Item): (() => number)[] {
+    // Only xp, income and expense boosts can match stat, and they always
+    // have a target (types.ts)
+    const matches = (boost: Boost, scope: string) =>
+        boost.stat == stat && getBoostScope(boost.of as string) == scope && boostApplies(boost.of as string, entity)
     const effects: (() => number)[] = []
     for (const scope of boostScopes) {
         for (const source of [...skills, ...items]) {
             for (const boost of source.boosts || []) {
-                // Only xp, income and expense boosts can match stat, and they always
-                // have a target (types.ts)
-                if (boost.stat == stat && getBoostScope(boost.of as string) == scope && boostApplies(boost.of as string, entity)) {
-                    effects.push(getSourceEffect(source))
-                }
+                if (matches(boost, scope)) effects.push(getSourceEffect(source))
             }
+        }
+        for (const offer of boostingOffers) {
+            if (matches(offer.effect.boost as Boost, scope)) effects.push(getOfferEffect(offer))
         }
     }
     return effects
@@ -488,22 +493,26 @@ function resetEvilLayer() {
     }
 }
 
-// The Pact's layer: evil
+// The Pact's layer: evil and the Tithes bought with it
 function resetPactLayer() {
     resetEvilLayer()
     gameData.evil = 0
+    clearShop("tithes")
 }
 
-// Unmaking time's layer: souls
+// Unmaking time's layer: souls and the Contracts bought with them
 function resetUnmakeLayer() {
     resetPactLayer()
     gameData.souls = 0
+    clearShop("contracts")
 }
 
-// Apotheosis's layer: echoes
+// Apotheosis's layer: echoes and the Vessels bought with them. Laws, bought
+// with divinity, are never lost.
 function resetApotheosisLayer() {
     resetUnmakeLayer()
     gameData.echoes = 0
+    clearShop("vessels")
 }
 
 // Whether an unlock (by id, see data.ts) has been reached. Only reads the

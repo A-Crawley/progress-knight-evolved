@@ -24,7 +24,7 @@
 // they refer to are checked against the ids that exist (see the end of
 // this file), so a typo fails npm run typecheck.
 
-import type { JobDefinition, SkillDefinition, ItemDefinition, UnlockDefinition } from "./types.ts"
+import type { JobDefinition, SkillDefinition, ItemDefinition, UnlockDefinition, OfferDefinition } from "./types.ts"
 
 function definitionsByName<T extends {name: string}>(definitions: readonly T[]): Record<string, T> {
     const byName: Record<string, T> = {}
@@ -211,6 +211,10 @@ const unlockList = [
     {id: "quick_task_display", name: "Quick task display", permanent: true, requires: [{age: 20}]},
 ] as const satisfies readonly UnlockDefinition[]
 export const unlocks: readonly UnlockDefinition[] = unlockList
+
+// The prestige shops' offers (prestige.ts), each shop's in the order they
+// open. None yet: the Pact's Contracts arrive in P4.
+export const prestigeOffers: readonly OfferDefinition[] = []
 
 // What a new life starts with (ids)
 export const startingItems: {readonly job: JobId, readonly skill: SkillId, readonly property: PropertyId} = {job: "beggar", skill: "concentration", property: "homeless"}

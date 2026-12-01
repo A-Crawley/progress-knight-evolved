@@ -57,6 +57,9 @@ export interface GameData {
     // shop offers can open on it (prestige.ts).
     mostHeld: Record<Currency, number>
 
+    // The prestige shop offers owned (ids, see prestige.ts)
+    ownedOffers: Set<string>
+
     lives: Life[] // finished lives, newest last
     lifePeakCoins: number // the most coins held in this life so far
 
@@ -99,6 +102,7 @@ export const gameData: GameData = {
     unmakeCount: 0,
     apotheosisCount: 0,
     mostHeld: {evil: 0, souls: 0, echoes: 0, divinity: 0},
+    ownedOffers: new Set<string>(),
 
     // Saved since save version 5
     lives: [],

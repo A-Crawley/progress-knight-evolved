@@ -78,3 +78,26 @@ export interface UnlockDefinition extends Definition {
 
 // Anything with its own unlock requirement
 export type AnyDefinition = JobDefinition | SkillDefinition | ItemDefinition | UnlockDefinition
+
+// The four prestige shops, one per layer above Rebirth I, each paid in its
+// layer's currency: Tithes (evil), Contracts (souls), Vessels (echoes) and
+// Laws (divinity). See prestige.ts.
+export type PrestigeShop = "tithes" | "contracts" | "vessels" | "laws"
+
+// What an owned offer does: multiplies a stat like a skill's boost, or
+// switches on a feature the game checks for by the offer's id (ownsOffer)
+export type OfferEffect =
+    | {readonly boost: Boost, readonly multiplier: number, readonly feature?: never}
+    | {readonly feature: true, readonly boost?: never, readonly multiplier?: never}
+
+// When an offer is shown: once the shop's reset has happened this many times,
+// or once the most of the shop's currency ever held reaches this much
+export type OfferOpening = {readonly resets: number, readonly held?: never} | {readonly held: number, readonly resets?: never}
+
+export interface OfferDefinition {
+    readonly id: string
+    readonly layer: PrestigeShop
+    readonly cost: number // in the shop's currency
+    readonly opensAt: OfferOpening
+    readonly effect: OfferEffect
+}

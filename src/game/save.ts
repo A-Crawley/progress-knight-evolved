@@ -112,6 +112,7 @@ function startNewGame(): void {
         unmakeCount: 0,
         apotheosisCount: 0,
         mostHeld: {evil: 0, souls: 0, echoes: 0, divinity: 0},
+        ownedOffers: new Set<string>(),
         lives: [],
         lifePeakCoins: 0,
         automation: {autoPromote: false, autoLearn: false, skippedSkills: new Set<string>()},
