@@ -3299,11 +3299,13 @@ button.item-button .closes-hint {
     bottom: 0;
 }
 
-.chronicle-era-later {
+/* Only the band behind the reach chart: the chips share chronicle-era-later
+   for their colour and must not pick up the band's edge or wash */
+.chronicle-era.chronicle-era-later {
     border-left: 1px solid color-mix(in srgb, var(--pk-era) 50%, transparent);
 }
 
-.chronicle-era-later::before {
+.chronicle-era.chronicle-era-later::before {
     content: "";
     position: absolute;
     top: 40px;
