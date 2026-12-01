@@ -91,3 +91,23 @@ test("the footnote gives the upkeep discount, and leaves it out when there is no
     game.rerender()
     assert.match(note(), /^Upkeep includes your Bargaining discount \(×0\.82\)\. Running/)
 })
+
+test("the auto-purchase switch is hidden until auto-purchase is available, then buys", async () => {
+    const game = await renderComponent("ShopTable.tsx", "ShopTable")
+    assert.equal(document.getElementById("autoPurchase"), null)
+
+    game.gameData.ownedOffers.add("auto_purchase")
+    game.rerender()
+    const toggle = document.getElementById("autoPurchase")
+    assert.equal(toggle.checked, false)
+    assert.equal(text(document.querySelector(".auto-purchase-toggle")), "Auto-purchase")
+    assert.equal(text(document.querySelector(".auto-purchase-hint")), "Buys the best property and items you can afford · keeps 5% of income spare")
+
+    game.task("Beggar").level = 1000 // enough income for a Tent
+    fireEvent.click(toggle)
+    assert.equal(game.gameData.automation.autoPurchase, true)
+    game.ticks(1)
+    assert.equal(document.getElementById("autoPurchase").checked, true)
+    assert.ok(inUse("Tent") && tick("Tent"))
+    assert.ok(game.engine.getExpense() <= game.engine.getIncome() * 0.95)
+})

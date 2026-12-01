@@ -216,7 +216,7 @@ test("a version 3 save loads to the same state, with automation switched off", a
     const fromLegacy = await loadGame({ localStorage: { gameDataSave: legacyRaw } })
     const fromV3 = await loadGame({ localStorage: { gameDataSave: v3Raw } })
     assert.deepEqual(savedState(fromV3), savedState(fromLegacy))
-    assert.deepEqual(savedState(fromV3).automation, { autoPromote: false, autoLearn: false, skippedSkills: [] })
+    assert.deepEqual(savedState(fromV3).automation, { autoPromote: false, autoLearn: false, autoPurchase: false, skippedSkills: [] })
 })
 
 test("automation settings are saved and loaded", async () => {
@@ -429,5 +429,23 @@ test("saves marked with the removed versions 6 to 9 aren't loaded", async () => 
     for (const version of [6, 7, 8, 9]) {
         const save = { ...JSON.parse(v5Raw), version }
         assert.match(importText(game, Buffer.from(JSON.stringify(save)).toString("base64")), new RegExp("Unknown save version " + version))
+    }
+})
+
+test("the auto-purchase setting is saved, and version 10 saves from before it load with it off", async () => {
+    const game = await loadGame()
+    game.api.setAutoPurchase(true)
+    game.api.saveGameData()
+    assert.equal(savedState(game).automation.autoPurchase, true)
+    const reloaded = await loadGame({ localStorage: { gameDataSave: game.window.localStorage.getItem("gameDataSave") } })
+    assert.equal(reloaded.gameData.automation.autoPurchase, true)
+
+    for (const autoPurchase of [undefined, "yes", 1, null]) {
+        const save = savedState(game)
+        save.automation.autoPurchase = autoPurchase
+        const other = await loadGame({ localStorage: { gameDataSave: JSON.stringify(save) } })
+        assert.equal(other.gameData.automation.autoPurchase, false, String(autoPurchase))
+        assert.equal(other.gameData.automation.autoPromote, false)
+        assert.equal(other.errors.length, 0, other.errors.join("\n"))
     }
 })

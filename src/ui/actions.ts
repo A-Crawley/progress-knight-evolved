@@ -6,7 +6,7 @@
 // action as it happens. Nothing observes them in the game itself.
 
 import { rebirthOne as engineRebirthOne, rebirthTwo as engineRebirthTwo,
-    setAutoLearn as engineSetAutoLearn, setAutoPromote as engineSetAutoPromote, setMisc, setPause, setProperty,
+    setAutoLearn as engineSetAutoLearn, setAutoPromote as engineSetAutoPromote, setAutoPurchase as engineSetAutoPurchase, setMisc, setPause, setProperty,
     setSkillSkipped as engineSetSkillSkipped, setTask, setTimeWarping } from "../game/engine.ts"
 import { clearSave, importSave as engineImportSave } from "../game/save.ts"
 import { requestRender } from "./gameStore.ts"
@@ -20,6 +20,7 @@ export type PlayerAction =
     | {type: "toggleTimeWarp"}
     | {type: "setAutoPromote", enabled: boolean}
     | {type: "setAutoLearn", enabled: boolean}
+    | {type: "setAutoPurchase", enabled: boolean}
     | {type: "setSkillSkipped", name: string, skipped: boolean}
     | {type: "rebirthOne"}
     | {type: "rebirthTwo"}
@@ -71,6 +72,10 @@ export function setAutoPromote(enabled: boolean): void {
 
 export function setAutoLearn(enabled: boolean): void {
     act({type: "setAutoLearn", enabled}, () => engineSetAutoLearn(enabled))
+}
+
+export function setAutoPurchase(enabled: boolean): void {
+    act({type: "setAutoPurchase", enabled}, () => engineSetAutoPurchase(enabled))
 }
 
 export function setSkillSkipped(name: string, skipped: boolean): void {

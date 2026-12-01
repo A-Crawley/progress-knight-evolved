@@ -6,7 +6,8 @@
 // The route, which is what gets past Immortality's wall (Apprentice mage 10
 // needs Mana control 400, out of reach on a Merchant's happiness):
 //
-// - Spend up to 90% of income on the best property, then misc items.
+// - Spend up to 90% of income on the best property, then misc items. Once
+//   shop auto-purchase is available, switch it on and leave items to it.
 // - Level skills evenly, by weight: always the unlocked skill with the
 //   lowest level / weight (SKILL_WEIGHTS, 1 for most).
 // - Jobs: the best Common job until Squire opens, then up the Military line
@@ -17,7 +18,7 @@
 
 import { itemCategories, jobs, namesById, skills } from "../../src/game/data.ts"
 import { gameData } from "../../src/game/state.ts"
-import { getIncome, isUnlocked, rebirthOne, rebirthTwo, update } from "../../src/game/engine.ts"
+import { getIncome, isAutoPurchaseAvailable, isUnlocked, rebirthOne, rebirthTwo, setAutoPurchase, update } from "../../src/game/engine.ts"
 import { applyStatBoosts, getLifespan, isAlive, updateSpeed } from "../../src/game/rules.ts"
 import type { Job, Skill } from "../../src/game/classes.ts"
 import type { JobDefinition } from "../../src/game/types.ts"
@@ -142,7 +143,8 @@ export function chooseSkill(): void {
 
 // One game step, choosing first when it's time to
 export function step(steps: number): void {
-    if (steps % SHOP_EVERY == 0) shop()
+    if (isAutoPurchaseAvailable()) setAutoPurchase(true)
+    else if (steps % SHOP_EVERY == 0) shop()
     if (steps % CHOOSE_EVERY == 0) {
         chooseJob()
         chooseSkill()
