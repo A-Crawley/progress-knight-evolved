@@ -43,7 +43,6 @@ test("nothing of the game being played is left after loading", async () => {
     const freshState = state(save)
 
     game.gameData.automation.skippedSkills.add("concentration")
-    game.gameData.eraBannersDismissed.push("guilds")
     game.gameData.taskData["Beggar"].level = 10
     game.fastTicks(5)
     game.api.rebirthOne()
@@ -51,7 +50,6 @@ test("nothing of the game being played is left after loading", async () => {
 
     save.loadSaveText(fresh)
     assert.deepEqual(state(save), freshState)
-    assert.equal(game.gameData.lastClosing, null)
 })
 
 test("an old format loads, upgraded as any save is", async () => {

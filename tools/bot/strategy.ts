@@ -19,8 +19,7 @@ import { gameData } from "../../src/game/state.ts"
 import { getIncome, isUnlocked, rebirthOne, rebirthTwo, update } from "../../src/game/engine.ts"
 import { applyStatBoosts, getLifespan, isAlive, updateSpeed } from "../../src/game/rules.ts"
 import type { Job, Skill } from "../../src/game/classes.ts"
-import type { JobDefinition, ItemDefinition } from "../../src/game/types.ts"
-import { isOpen } from "../../src/game/eras.ts"
+import type { JobDefinition } from "../../src/game/types.ts"
 
 // Share of income spent on property and misc items
 const BUDGET = 0.9
@@ -31,12 +30,8 @@ const CHOOSE_EVERY = 20
 
 const ARCANE = "The Arcane Association"
 
-// Unlocked, and for a job or item open in the year the life is in (eras):
-// what a player could pick
 function unlocked(name: string): boolean {
-    if (!gameData.requirements[name].isCompleted()) return false
-    const entity = gameData.taskData[name] ?? gameData.itemData[name]
-    return isOpen(entity.baseData as JobDefinition | ItemDefinition)
+    return gameData.requirements[name].isCompleted()
 }
 
 function task(definition: JobDefinition): Job {
@@ -136,7 +131,6 @@ export interface LifeReport {
     life: number
     lifespan: number // years
     age: number // years, at the end
-    year: number // the year the life reached
     steps: number
     seconds: number // real time, with time warping as the bot played
     secondsWithoutWarping: number
@@ -190,7 +184,6 @@ export function playLife(maxSteps = Infinity, onStep?: () => void): LifeReport {
         life,
         lifespan,
         age,
-        year: Math.floor(1200 + age - 14),
         steps,
         seconds: steps / updateSpeed,
         // The game runs 4 days a second before time warping

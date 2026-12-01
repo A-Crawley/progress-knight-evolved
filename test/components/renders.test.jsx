@@ -84,7 +84,7 @@ test("a game step renders only what shows a changed value", async () => {
     // Of the rows, only the current job's and skill's XP moved
     const rows = rendered.filter(name => name.startsWith("TaskRow:") || name.startsWith("ItemRow:"))
     assert.ok(rows.every(row => row == "TaskRow:" + job || row == "TaskRow:" + skill), "rows: " + rows.join(", "))
-    for (const quiet of ["TaskTable", "TaskHeaderRow", "ShopTable", "AmuletTab", "SettingsTab", "Chronicle", "PastLives", "Sidebar"]) {
+    for (const quiet of ["TaskTable", "TaskHeaderRow", "ShopTable", "AmuletTab", "SettingsTab", "PastLives", "Sidebar"]) {
         assert.ok(!rendered.some(name => name.split(":")[0] == quiet), quiet + " rendered: " + rendered.join(", "))
     }
 })

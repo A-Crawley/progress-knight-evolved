@@ -7,7 +7,7 @@
 // since the last steps, it then slides from the share it read then to this
 // one. So a bar runs one sample behind the game, at the speed the game really
 // moved, and it never moves backwards. When the share drops (a level up, a
-// new season, a rebirth) the bar wraps: it starts again from empty and slides
+// rebirth) the bar wraps: it starts again from empty and slides
 // up to the new share.
 
 import { useLayoutEffect, useRef } from "react"

@@ -48,11 +48,10 @@ export interface Change {
 
 // Why something changed without the player doing it:
 // - autoPromote: auto-promote moved to the next job
-// - closing: an era closed the job or a misc item in use
 // - autoLearn: auto-learn moved to the skill the skill timer picked
 // - bankrupt: the coins ran out, so the property and misc items went
 // - unknown: none of these (a bug in the recorder, or a new kind of change)
-export type AutoCause = "autoPromote" | "closing" | "autoLearn" | "bankrupt" | "unknown"
+export type AutoCause = "autoPromote" | "autoLearn" | "bankrupt" | "unknown"
 
 // The state of the game at a moment, for heartbeats
 export interface Snapshot extends Choices {

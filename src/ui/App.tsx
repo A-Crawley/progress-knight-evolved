@@ -1,7 +1,6 @@
 // The whole page: the header, the sidebar, the tab bar and the selected tab.
 
 import { memo, useEffect, useState } from "react"
-import { flushSync } from "react-dom"
 import type { ReactNode } from "react"
 import { isUnlocked } from "../game/engine.ts"
 import { gameData } from "../game/state.ts"
@@ -10,12 +9,10 @@ import { Sidebar } from "./Sidebar.tsx"
 import { Header } from "./Header.tsx"
 import { PhoneHeader } from "./PhoneHeader.tsx"
 import { TaskTable } from "./TaskTable.tsx"
-import { EraBanner } from "./EraBanner.tsx"
 import { ShopTable } from "./ShopTable.tsx"
 import { AmuletTab } from "./AmuletTab.tsx"
 import { SettingsTab } from "./SettingsTab.tsx"
 import { classNames } from "./classNames.ts"
-import { getPreferences } from "./preferences.ts"
 
 export type TabName = "jobs" | "skills" | "shop" | "rebirth" | "settings"
 
@@ -44,17 +41,6 @@ function useSidebarOpen() {
     return [open, setOpen] as const
 }
 
-// The height of the headers that stay on screen as the page scrolls (the
-// compact header on phones), so whatever is scrolled to isn't hidden under them
-function getStickyHeight(): number {
-    let height = 0
-    for (const header of document.querySelectorAll<HTMLElement>(".site-header, .phone-header")) {
-        const position = getComputedStyle(header).position
-        if ((position == "sticky" || position == "fixed") && header.offsetParent !== null) height += header.offsetHeight
-    }
-    return height
-}
-
 // The tabs unlocked so far, as their names: "jobs skills shop"
 function getUnlockedTabs(): string {
     return tabs.filter(tab => !tab.unlock || isUnlocked(tab.unlock)).map(tab => tab.name).join(" ")
@@ -65,17 +51,6 @@ function getUnlockedTabs(): string {
 export function App() {
     const [selectedTab, setSelectedTab] = useState<TabName>("jobs")
     const [sidebarOpen, setSidebarOpen] = useSidebarOpen()
-
-    // The Almanac's link: the Settings tab, scrolled to the Chronicle, whose
-    // heading takes the focus. The tab is shown first, so it can scroll.
-    const openChronicle = () => {
-        flushSync(() => setSelectedTab("settings"))
-        const heading = document.getElementById("chronicleLabel")
-        if (!heading) return
-        scrollTo({top: heading.getBoundingClientRect().top + scrollY - getStickyHeight() - 16,
-            behavior: getPreferences().reducedMotion ? "auto" : "smooth"})
-        heading.focus({preventScroll: true})
-    }
 
     // After a rebirth the page goes back to the Jobs tab
     const rebirths = useGameValue(() => gameData.rebirthOneCount + gameData.rebirthTwoCount)
@@ -96,7 +71,7 @@ export function App() {
                     {" "}
                     <details className="sidebar-details" open={sidebarOpen} onToggle={event => setSidebarOpen(event.currentTarget.open)}>
                         <summary>Details</summary>
-                        <Sidebar onOpenChronicle={openChronicle} />
+                        <Sidebar />
                     </details>
                     {" "}
                     <div className="main">
@@ -109,7 +84,7 @@ export function App() {
                         {" "}
                         <div className="panel tab-panel">
                             {" "}
-                            <Tab name="jobs" selected={selectedTab}><EraBanner /><TaskTable kind="jobs" /></Tab>
+                            <Tab name="jobs" selected={selectedTab}><TaskTable kind="jobs" /></Tab>
                             {" "}
                             <Tab name="skills" selected={selectedTab}><TaskTable kind="skills" /></Tab>
                             {" "}

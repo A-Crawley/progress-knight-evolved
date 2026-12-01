@@ -87,25 +87,9 @@ body {
     --pk-gain: #257d24;
     --pk-loss: #af3c3a;
     --pk-info: #006cb7;
-    --pk-on-info: #ffffff;
     --pk-stat-happiness: #1f68bc;
     --pk-stat-evil: #af3b43;
     --pk-stat-time: #8a48a2;
-
-    /* Seasons of the world calendar, each always shown with its name */
-    --pk-season-summer: #626d00;
-    --pk-season-winter: #46628a;
-    /* The seasons as strips over the raised background (the Chronicle) */
-    --pk-stripe-summer: color-mix(in srgb, var(--pk-season-summer) 55%, var(--pk-raised));
-    --pk-stripe-winter: color-mix(in srgb, var(--pk-season-winter) 55%, var(--pk-raised));
-    /* Eras: a later era's name, banner and its part of the Chronicle */
-    --pk-era: #17766a;
-    --pk-on-era: #ffffff;
-    --pk-era-soft: color-mix(in srgb, var(--pk-era) 14%, transparent);
-    --pk-era-wash: color-mix(in srgb, var(--pk-era) 8%, transparent);
-    --pk-era-bar: color-mix(in srgb, var(--pk-era) 60%, var(--pk-raised));
-    /* An event's mark over the strips */
-    --pk-event-lane: color-mix(in srgb, var(--pk-text) 55%, transparent);
 
     /* Progress bars: the task buttons. Fills are the colour at about 28%
        over the track, so dark text stays readable */
@@ -124,7 +108,6 @@ body {
     --pk-cat-combat: #a54b00;
     --pk-cat-magic: #824ba9;
     --pk-cat-dark-magic: #8d1828;
-    --pk-cat-letters: #6a5a1e;
     --pk-cat-properties: #00758d;
     --pk-cat-misc: #ac3a5a;
 

@@ -3,17 +3,14 @@
 // Nothing here touches the page (no document or window), so the game can
 // also run without a browser. ui.js shows this state on the page.
 
-import { jobs, skills, items, unlocks, events, startingItems, namesById, idsByName, jobBaseData, jobCategories, skillBaseData, itemBaseData } from "./data.ts"
+import { jobs, skills, items, unlocks, startingItems, namesById, idsByName, jobBaseData, jobCategories, skillBaseData, itemBaseData } from "./data.ts"
 import { gameData, MAX_LIVES } from "./state.ts"
 import type { LifeBest, LifeEnd } from "./state.ts"
 import { updateSpeed, getSourceEffect, applyStatBoosts, applySpeed, daysToYears, getLifespan } from "./rules.ts"
-import { getEventEffect } from "./events.ts"
-import { getWorldDay } from "./calendar.ts"
-import { isClosed, isOpen, checkEraFields } from "./eras.ts"
-import { Job, Skill, Item, TaskRequirement, CoinRequirement, AgeRequirement, EvilRequirement, YearRequirement } from "./classes.ts"
+import { Job, Skill, Item, TaskRequirement, CoinRequirement, AgeRequirement, EvilRequirement } from "./classes.ts"
 import type { Requirement } from "./classes.ts"
-import type { AnyDefinition, Boost, JobDefinition, SkillDefinition, ItemDefinition, TargetedStat,
-    TaskRequirementSpec, CoinRequirementSpec, AgeRequirementSpec, EvilRequirementSpec, YearRequirementSpec } from "./types.ts"
+import type { AnyDefinition, JobDefinition, SkillDefinition, ItemDefinition, TargetedStat,
+    TaskRequirementSpec, CoinRequirementSpec, AgeRequirementSpec, EvilRequirementSpec } from "./types.ts"
 
 export let skillWithLowestMaxXp: Skill | null = null
 
@@ -33,7 +30,7 @@ export function getItemById(id: string | undefined): Item | undefined {
 // Wires up every xp, income and expense multiplier from the boosts declared
 // in data.ts. Multipliers are applied from the broadest to the most specific
 // ("all", then "jobs"/"skills"/"items", then a category or a single task),
-// each group in definition order with skills before items, then events.
+// each group in definition order with skills before items.
 function addMultipliers() {
     for (const taskName in gameData.taskData) {
         const task = gameData.taskData[taskName]
@@ -46,7 +43,6 @@ function addMultipliers() {
         if (task instanceof Job) {
             task.incomeMultipliers = [task.getLevelMultiplier.bind(task)]
             task.incomeMultipliers.push(...getBoostEffects("income", task))
-            if (getPredecessor(task)) task.xpMultipliers.push(() => getInheritedXpMultiplier(task))
         }
     }
 
@@ -72,24 +68,16 @@ function boostApplies(target: string, entity: Job | Skill | Item): boolean {
     return entity.baseData.category == target || entity.baseData.id == target
 }
 
-// Effect functions of every skill, item and event that boosts stat for
-// entity. An event's is 1 while the event isn't running.
+// Effect functions of every skill and item that boosts stat for entity
 function getBoostEffects(stat: TargetedStat, entity: Job | Skill | Item): (() => number)[] {
-    // Only xp, income and expense boosts can match stat, and they always have
-    // a target (types.ts)
-    const matches = (boost: Boost, scope: string) =>
-        boost.stat == stat && getBoostScope(boost.of as string) == scope && boostApplies(boost.of as string, entity)
     const effects: (() => number)[] = []
     for (const scope of boostScopes) {
         for (const source of [...skills, ...items]) {
             for (const boost of source.boosts || []) {
-                if (matches(boost, scope)) effects.push(getSourceEffect(source))
-            }
-        }
-        for (const event of events) {
-            for (const effect of event.effects) {
-                for (const boost of effect.boosts) {
-                    if (matches(boost, scope)) effects.push(getEventEffect(event, effect))
+                // Only xp, income and expense boosts can match stat, and they always
+                // have a target (types.ts)
+                if (boost.stat == stat && getBoostScope(boost.of as string) == scope && boostApplies(boost.of as string, entity)) {
+                    effects.push(getSourceEffect(source))
                 }
             }
         }
@@ -155,86 +143,26 @@ export function setSkillSkipped(skillName: string, skipped: boolean): void {
     skipped ? gameData.automation.skippedSkills.add(id) : gameData.automation.skippedSkills.delete(id)
 }
 
-// Hides an era's banner for the rest of this life
-export function dismissEraBanner(eraId: string): void {
-    if (!gameData.eraBannersDismissed.includes(eraId)) gameData.eraBannersDismissed.push(eraId)
-}
-
-// A job or item that is closed, or whose era hasn't come, can't be started
 export function setTask(taskName: string): void {
     const task = gameData.taskData[taskName]
-    if (task instanceof Job) {
-        if (isOpen(task.baseData)) gameData.currentJob = task
-    } else {
-        gameData.currentSkill = task
-    }
+    task instanceof Job ? gameData.currentJob = task : gameData.currentSkill = task
 }
 
 export function setProperty(propertyName: string): void {
     const property = gameData.itemData[propertyName]
-    if (isOpen(property.baseData)) gameData.currentProperty = property
+    gameData.currentProperty = property
 }
 
-// Switches a misc item on or off. Only an open one can be switched on.
 export function setMisc(miscName: string): void {
     const misc = gameData.itemData[miscName]
     if (gameData.currentMisc.includes(misc)) {
-        removeMisc(misc)
-    } else if (isOpen(misc.baseData)) {
+        for (let i = 0; i < gameData.currentMisc.length; i++) {
+            if (gameData.currentMisc[i] == misc) {
+                gameData.currentMisc.splice(i, 1)
+            }
+        }
+    } else {
         gameData.currentMisc.push(misc)
-    }
-}
-
-function removeMisc(misc: Item): void {
-    for (let i = gameData.currentMisc.length - 1; i >= 0; i--) {
-        if (gameData.currentMisc[i] == misc) gameData.currentMisc.splice(i, 1)
-    }
-}
-
-// The job whose successor this is, if any
-export function getPredecessor(job: Job): Job | undefined {
-    const predecessor = jobs.find(definition => definition.successor == job.baseData.id)
-    return predecessor ? gameData.taskData[predecessor.name] as Job : undefined
-}
-
-// A successor learns faster for the highest level its predecessor ever
-// reached, this life included: 1 + that level / 10
-export function getInheritedXpMultiplier(job: Job): number {
-    const predecessor = getPredecessor(job)
-    if (!predecessor) return 1
-    return 1 + Math.max(predecessor.maxLevel, predecessor.level) / 10
-}
-
-function isUsable(job: Job): boolean {
-    return isOpen(job.baseData) && gameData.requirements[job.name].isCompleted()
-}
-
-// Where you work once your job closes: its successor if that is unlocked,
-// else your highest open job in the category, else the category's first
-export function getJobAfterClosing(job: Job): Job {
-    const successor = getTaskById(job.baseData.successor)
-    if (successor instanceof Job && isUsable(successor)) return successor
-    const category = jobCategories[job.baseData.category]
-    for (let i = category.length - 1; i >= 0; i--) {
-        const candidate = gameData.taskData[category[i]] as Job
-        if (isUsable(candidate)) return candidate
-    }
-    return gameData.taskData[category[0]] as Job
-}
-
-// When an era closes your job or an item in use, move on: the job passes
-// to the one after it (getJobAfterClosing) and the item switches off, so
-// its upkeep stops. Worked out from the date each step, so it also holds
-// after loading a save.
-function applyClosings(): void {
-    const job = gameData.currentJob
-    if (isClosed(job.baseData)) {
-        gameData.currentJob = getJobAfterClosing(job)
-        gameData.lastClosing = {from: job.name, to: gameData.currentJob.name, year: job.baseData.closesIn as number, day: getWorldDay()}
-    }
-    // Also anything not yet open, which only a changed save could hold
-    for (const misc of [...gameData.currentMisc]) {
-        if (!isOpen(misc.baseData)) removeMisc(misc)
     }
 }
 
@@ -301,18 +229,13 @@ function getNextEntity<T>(data: Record<string, T>, categoryType: Record<string, 
     return nextEntity
 }
 
-// Moves to the next job in the category once it's unlocked. A closed job
-// leads on to its successor (or, without one, to the job after it); a job
-// whose era hasn't come stops the promotion.
 export function autoPromote() {
     if (!gameData.automation.autoPromote) return
+    const nextEntity = getNextEntity(gameData.taskData, jobCategories, gameData.currentJob.name)
+    if (nextEntity == null) return
+    const requirement = gameData.requirements[nextEntity.name]
     // The next entity in a job category is a job
-    let next = getNextEntity(gameData.taskData, jobCategories, gameData.currentJob.name) as Job | null
-    while (next && isClosed(next.baseData)) {
-        next = next.baseData.successor ? getTaskById(next.baseData.successor) as Job : getNextEntity(gameData.taskData, jobCategories, next.name) as Job | null
-    }
-    if (next == null || next == gameData.currentJob) return
-    if (isUsable(next)) gameData.currentJob = next
+    if (requirement.isCompleted()) gameData.currentJob = nextEntity as Job
 }
 
 function checkSkillSkipped(skill: Skill): boolean {
@@ -363,6 +286,11 @@ export function autoLearn() {
     gameData.currentSkill = skillWithLowestMaxXp
 }
 
+export function getDay() {
+    const day = Math.floor(gameData.days - daysToYears(gameData.days) * 365)
+    return day
+}
+
 function increaseDays() {
     const increase = applySpeed(1)
     gameData.days += increase
@@ -395,13 +323,11 @@ export function createRequirement(definition: AnyDefinition): Requirement {
     if (types.has("coins")) return new CoinRequirement((specs as readonly CoinRequirementSpec[]).map(spec => ({requirement: spec.coins})))
     if (types.has("age")) return new AgeRequirement((specs as readonly AgeRequirementSpec[]).map(spec => ({requirement: spec.age})))
     if (types.has("evil")) return new EvilRequirement((specs as readonly EvilRequirementSpec[]).map(spec => ({requirement: spec.evil})))
-    if (types.has("year")) return new YearRequirement((specs as readonly YearRequirementSpec[]).map(spec => ({requirement: spec.year})))
     throw new Error(definition.name + " has an unknown kind of requirement")
 }
 
 // Builds the game state for a new game, before any save is applied
 export function initGameData() {
-    checkEraFields()
     createData(gameData.taskData, jobBaseData)
     createData(gameData.taskData, skillBaseData)
     createData(gameData.itemData, itemBaseData) 
@@ -433,25 +359,17 @@ export function getLifePeakCoins(): number {
     return Math.max(gameData.lifePeakCoins, gameData.coins)
 }
 
-// The furthest world day any life has reached, counting today. Kept apart
-// from the lives, since the oldest of those are dropped.
-export function getFurthestDay(): number {
-    return Math.max(gameData.furthestDay, getWorldDay())
-}
-
 // Writes the life that is ending into the history, before the reset
 function recordLife(end: LifeEnd, evil: number): void {
     gameData.lives.push({
         life: gameData.rebirthOneCount + gameData.rebirthTwoCount + 1,
         end: end,
         age: daysToYears(gameData.days),
-        days: gameData.days,
         job: getBestOfLife(Job),
         skill: getBestOfLife(Skill),
         peakCoins: getLifePeakCoins(),
         evil: evil,
     })
-    gameData.furthestDay = getFurthestDay()
     if (gameData.lives.length > MAX_LIVES) gameData.lives.splice(0, gameData.lives.length - MAX_LIVES)
 }
 
@@ -476,7 +394,6 @@ export function rebirthTwo() {
     }    
 }
 
-// The next life wakes at 14 on the wake day, like every life
 function rebirthReset() {
     gameData.coins = 0
     gameData.lifePeakCoins = 0
@@ -486,8 +403,6 @@ function rebirthReset() {
     gameData.currentSkill = getTaskById(startingItems.skill) as Skill
     gameData.currentProperty = getItemById(startingItems.property) as Item
     gameData.currentMisc = []
-    gameData.eraBannersDismissed = []
-    gameData.lastClosing = null
 
     for (const taskName in gameData.taskData) {
         const task = gameData.taskData[taskName]
@@ -516,16 +431,14 @@ export function isLifeOver() {
 
 export function update() {
     increaseDays()
-    applyClosings()
     autoPromote()
     autoLearn()
     doCurrentTask(gameData.currentJob)
     doCurrentTask(gameData.currentSkill)
     applyExpenses()
     updateRequirements()
-    // Only watch the coins and the date; they change nothing the game uses
+    // Only watches the coins; it changes nothing the game uses
     gameData.lifePeakCoins = getLifePeakCoins()
-    gameData.furthestDay = getFurthestDay()
 }
 
 // The game always advances in fixed steps of 1 / updateSpeed seconds, however

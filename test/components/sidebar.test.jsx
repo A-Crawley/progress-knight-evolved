@@ -166,17 +166,3 @@ test("under auto-learn the skill row has no fill, and its line says auto-learn",
     assert.ok(!rows[1].classList.contains("auto-learning"), "the fill comes back without auto-learn")
 })
 
-test("the purse says what an event running does to upkeep", async () => {
-    const game = await renderComponent("Sidebar.tsx", "Sidebar")
-    game.gameData.requirements["Shop"].completed = true
-    game.gameData.requirements["Arcane glimpse"].completed = true
-    game.gameData.days = 365 * 14 + 50
-    game.rerender()
-    assert.equal(document.querySelector(".purse-event"), null)
-    game.gameData.days = 365 * 47 + 183 + 5 // Winter 1233
-    game.rerender()
-    // Arcane Conjunction runs too, but touches neither pay nor upkeep
-    const lines = [...document.querySelectorAll(".purse-event")]
-    assert.deepEqual(lines.map(line => line.textContent), ["×1.25 upkeep from Hard Winter"])
-    assert.equal(lines[0].querySelector("b").style.color, "var(--pk-loss)")
-})

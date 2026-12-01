@@ -9,7 +9,6 @@
 import type { RecordedEvent } from "../recording-types.ts"
 import type { Bot } from "./bot.ts"
 import { readRecording } from "./read.ts"
-import { retimeEraUnlocks } from "../eraUnlocks.ts"
 import { buildTimeline, emptyMinutes, isDecision, segmentKind, MINUTE } from "./timeline.ts"
 import { buildLives } from "./lives.ts"
 import { buildGaps, GAP_MS } from "./gaps.ts"
@@ -46,9 +45,6 @@ export function analyse(text: string, options: AnalyseOptions = {}): Report {
 
 export function analyseEvents(events: RecordedEvent[], problems: string[], options: AnalyseOptions = {}): Report {
     const {bot = null, currentCommit = null, gapMs = GAP_MS} = options
-    // Recordings made before the recorder knew about eras count era jobs
-    // and items as unlocked before the player could see them
-    events = retimeEraUnlocks(events)
     const timeline = buildTimeline(events)
     const lives = buildLives(timeline)
     const gaps = buildGaps(timeline, gapMs)

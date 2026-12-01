@@ -2,7 +2,6 @@
 
 import type { CSSProperties } from "react"
 import { headerRowColors, jobBaseData, namesById, skills } from "../game/data.ts"
-import { nextWakeDay, reachedText } from "../game/history.ts"
 import { getEvilGain, getTaskById, isUnlocked } from "../game/engine.ts"
 import { rebirthOne, rebirthTwo } from "./actions.ts"
 import { daysToYears, getLifespan } from "../game/rules.ts"
@@ -40,13 +39,13 @@ function getView() {
             .filter(bonus => bonus.max > 0)
             .sort((a, b) => b.max - a.max)
             .slice(0, 4),
-        wake: reachedText(nextWakeDay()),
+        rebirths: gameData.rebirthOneCount,
         evilGain: getEvilGain().toFixed(1),
     }
 }
 
 export function AmuletTab() {
-    const {note1, eyeReady, evilReady, teaserShown, bonuses, wake, evilGain} = useGameValue(getView, sameData)
+    const {note1, eyeReady, evilReady, teaserShown, bonuses, rebirths, evilGain} = useGameValue(getView, sameData)
 
     return (
         <div className="amulet">
@@ -107,7 +106,7 @@ export function AmuletTab() {
                     <button type="button" id="rebirthOneButton" className="amulet-cta"
                         onClick={rebirthOne}>Touch the eye</button>
                     <p className="amulet-fine">
-                        Resets coins, age, levels and items · <strong>you’ll wake at 14 in {wake}</strong>
+                        Resets coins, age, levels and items · {rebirths} {rebirths == 1 ? "rebirth" : "rebirths"} so far
                     </p>
                 </section>
 

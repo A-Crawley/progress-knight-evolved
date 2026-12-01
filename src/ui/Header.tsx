@@ -1,25 +1,19 @@
 // The header from tablet width up: the title, how far through its life the
-// character is and the world's date with any events running, the game speed
-// and the pause button. Phones have
+// character is, the game speed and the pause button. Phones have
 // PhoneHeader instead (this one is hidden under 640px).
 
 import { useRef } from "react"
 import { daysToYears, getGameSpeed, getLifespan } from "../game/rules.ts"
-import { isLifeOver } from "../game/engine.ts"
+import { getDay, isLifeOver } from "../game/engine.ts"
 import { togglePause } from "./actions.ts"
-import { formatDate, getWorldDay, toDate } from "../game/calendar.ts"
-import { getActiveEvents } from "../game/events.ts"
-import type { SeasonId } from "../game/data.ts"
 import { gameData } from "../game/state.ts"
 import { sameData, useGameValue } from "./gameStore.ts"
 import { classNames } from "./classNames.ts"
 import { getLifeShare } from "./life.ts"
 import { useFillBar } from "./fillBar.ts"
-import { SeasonIcon } from "./SeasonIcon.tsx"
 
 // Everything the header shows, so it renders only when some of it changes
 function getView() {
-    const date = toDate(getWorldDay())
     const lifeOver = isLifeOver()
     // getGameSpeed() would also clamp the age to the lifespan, and picking
     // values out never changes the game state
@@ -27,9 +21,7 @@ function getView() {
     return {
         age: daysToYears(gameData.days),
         lifespan: daysToYears(getLifespan()),
-        season: date.season.id as SeasonId,
-        date: formatDate(date),
-        events: getActiveEvents().map(running => running.event.name),
+        day: getDay(),
         speed: gameData.paused ? "Paused" : speed > 0 ? Number(speed.toFixed(2)) + " days / sec" : "",
         paused: gameData.paused,
         lifeOver,
@@ -42,7 +34,7 @@ function getLifeBarShare(): number {
 }
 
 export function Header() {
-    const {age, lifespan, season, date, events, speed, paused, lifeOver} = useGameValue(getView, sameData)
+    const {age, lifespan, day, speed, paused, lifeOver} = useGameValue(getView, sameData)
     const lifeFill = useRef<HTMLDivElement>(null)
     useFillBar(lifeFill, getLifeBarShare)
     return (
@@ -54,7 +46,7 @@ export function Header() {
                 </div>
                 <div className="life-block">
                     <div className="life-block-row">
-                        <span className="life-age">Age <b id="ageDisplay">{age}</b> · <span className="life-date"><SeasonIcon season={season} /><span id="dateDisplay">{date}</span></span>{events.map(name => <span key={name}>{" "}<span className="event-chip">{name}</span></span>)}</span>
+                        <span className="life-age">Age <b id="ageDisplay">{age}</b> · Day <b id="dayDisplay">{day}</b></span>
                         <span className="life-left"><b>{Math.max(0, lifespan - age)} years</b> left of <span id="lifespanDisplay">{lifespan}</span></span>
                     </div>
                     <div className="life-bar" role="img" aria-label={"Life progress: age " + age + " of " + lifespan}>

@@ -27,7 +27,6 @@ function describeAction(action: PlayerAction): string {
         case "setAutoPromote": return "auto-promote " + (action.enabled ? "on" : "off")
         case "setAutoLearn": return "auto-learn " + (action.enabled ? "on" : "off")
         case "setSkillSkipped": return (action.skipped ? "skips " : "unskips ") + action.name
-        case "dismissEraBanner": return "dismissed the " + action.eraId + " banner"
         case "rebirthOne": return "touched the eye (rebirth)"
         case "rebirthTwo": return "embraced evil (rebirth)"
         case "importSave": return "imported a save"

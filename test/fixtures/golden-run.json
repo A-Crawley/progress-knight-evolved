@@ -2,9 +2,9 @@
   {
     "ticks": 102199,
     "age": 70,
-    "coins": 1481675,
+    "coins": 1472367,
     "job": "Blacksmith",
-    "skill": "Meditation",
+    "skill": "Bargaining",
     "property": "Wooden hut",
     "misc": [
       "Book"
@@ -27,35 +27,35 @@
         0
       ],
       "Blacksmith": [
-        22,
+        21,
         0
       ],
       "Concentration": [
-        39,
+        38,
         0
       ],
       "Productivity": [
-        39,
+        38,
         0
       ],
       "Bargaining": [
-        39,
+        37,
         0
       ],
       "Meditation": [
-        38,
+        37,
         0
       ],
       "Strength": [
-        38,
+        37,
         0
       ],
       "Battle tactics": [
-        38,
+        37,
         0
       ],
       "Muscle memory": [
-        38,
+        37,
         0
       ]
     }
@@ -63,9 +63,9 @@
   {
     "ticks": 102200,
     "age": 70,
-    "coins": 3520760,
+    "coins": 3481198,
     "job": "Merchant",
-    "skill": "Productivity",
+    "skill": "Muscle memory",
     "property": "Wooden hut",
     "misc": [
       "Book",
@@ -85,44 +85,44 @@
         10
       ],
       "Miner": [
-        23,
+        24,
         28
       ],
       "Blacksmith": [
-        27,
-        22
+        28,
+        21
       ],
       "Merchant": [
-        31,
+        30,
         0
       ],
       "Concentration": [
-        112,
-        39
+        107,
+        38
       ],
       "Productivity": [
-        111,
-        39
+        107,
+        38
       ],
       "Bargaining": [
-        111,
-        39
+        107,
+        37
       ],
       "Meditation": [
-        111,
-        38
+        107,
+        37
       ],
       "Strength": [
-        111,
-        38
+        107,
+        37
       ],
       "Battle tactics": [
-        111,
-        38
+        107,
+        37
       ],
       "Muscle memory": [
-        111,
-        38
+        106,
+        37
       ]
     }
   }

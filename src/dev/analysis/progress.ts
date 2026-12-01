@@ -8,7 +8,6 @@
 
 import { gameData } from "../../game/state.ts"
 import { loadSaveText } from "../../game/save.ts"
-import { reachedUnlocks } from "../eraUnlocks.ts"
 import type { Bot } from "./bot.ts"
 import type { LifeReport, ProgressRow, UnlockTime } from "./types.ts"
 import type { Timeline } from "./timeline.ts"
@@ -26,13 +25,17 @@ export function firstSave(timeline: Timeline): {save: string, steps: number, lif
     return null
 }
 
+function completed(): string[] {
+    return Object.keys(gameData.requirements).filter(name => gameData.requirements[name].completed)
+}
+
 // Plays the bot from a save for this many lives; its unlocks, life by life
 export function botUnlocks(save: string, lives: number, bot: Bot, maxSteps = MAX_BOT_STEPS_PER_LIFE): UnlockTime[][] {
     loadSaveText(save)
     const result: UnlockTime[][] = []
     for (let life = 0; life < lives; life++) {
         const unlocks: UnlockTime[] = []
-        const seen = new Set(reachedUnlocks())
+        const seen = new Set(completed())
         let steps = 0
         let lastDays = gameData.days
         // A new life's starting unlocks come in its first step; they don't count
@@ -40,7 +43,7 @@ export function botUnlocks(save: string, lives: number, bot: Bot, maxSteps = MAX
         bot.playLife(() => {
             if (gameData.days > lastDays) steps++
             lastDays = gameData.days
-            for (const name of reachedUnlocks()) {
+            for (const name of completed()) {
                 if (seen.has(name)) continue
                 seen.add(name)
                 if (!first) unlocks.push({name, steps, days: gameData.days})

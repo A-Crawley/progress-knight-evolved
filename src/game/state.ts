@@ -17,7 +17,6 @@ export interface Life {
     life: number // 1-based across the whole save
     end: LifeEnd
     age: number // years
-    days: number // its age in days at the end, so the date it reached is exact
     job: LifeBest
     skill: LifeBest
     peakCoins: number
@@ -26,15 +25,6 @@ export interface Life {
 
 // Past lives kept; older ones are dropped
 export const MAX_LIVES = 50
-
-// An era closing the job you were working on, and where you moved to
-// (names), on a world day
-export interface JobClosing {
-    from: string
-    to: string
-    year: number
-    day: number
-}
 
 export interface GameData {
     taskData: Record<string, Job | Skill> // by name
@@ -51,10 +41,6 @@ export interface GameData {
 
     lives: Life[] // finished lives, newest last
     lifePeakCoins: number // the most coins held in this life so far
-    furthestDay: number // the furthest world day any life has reached; it never goes down
-
-    eraBannersDismissed: string[] // era ids whose banner this life has dismissed
-    lastClosing: JobClosing | null // in this life; not saved, as it's only shown for a few days
 
     currentJob: Job
     currentSkill: Skill
@@ -91,14 +77,6 @@ export const gameData: GameData = {
     // Saved since save version 5
     lives: [],
     lifePeakCoins: 0,
-
-    // Saved since save version 7
-    furthestDay: 0,
-
-    // Saved since save version 9
-    eraBannersDismissed: [],
-
-    lastClosing: null,
 
     currentJob: notBuiltYet,
     currentSkill: notBuiltYet,

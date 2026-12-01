@@ -1,6 +1,6 @@
-// The cards on the left: purse, the current job and skill, the Almanac,
-// happiness, evil, time warping and automation. Each part picks out what it
-// shows, so it renders only when that changes.
+// The cards on the left: purse, the current job and skill, happiness, evil,
+// time warping and automation. Each part picks out what it shows, so it
+// renders only when that changes.
 
 import { useRef } from "react"
 import type { Job, Skill } from "../game/classes.ts"
@@ -15,47 +15,19 @@ import { Checkbox } from "./Checkbox.tsx"
 import { classNames } from "./classNames.ts"
 import { format, formatCoins } from "./format.ts"
 import { useFillBar } from "./fillBar.ts"
-import { Almanac } from "./Almanac.tsx"
-import { getActiveEvents } from "../game/events.ts"
-import { getWorldDay } from "../game/calendar.ts"
-import { ERA_NEW_DAYS } from "../game/eras.ts"
-import { EraIcon } from "./EraIcon.tsx"
-import { effectColor } from "./eventText.ts"
 
-// onOpenChronicle: shows the Chronicle in the Settings tab
-export function Sidebar({onOpenChronicle = () => {}}: {onOpenChronicle?: () => void}) {
+export function Sidebar() {
     const quickTasksShown = useGameValue(() => isUnlocked("quick_task_display"))
     return (
         <aside className="sidebar">
             <Purse />
             <section id="quickTaskDisplay" className={classNames("card", !quickTasksShown && "hidden")}>
                 <h2 className="card-label">Working on</h2>
-                <ClosingNote />
                 <QuickTask kind="Job" className="job" />
                 <QuickTask kind="Skill" className="skill" />
             </section>
-            <Almanac onOpenChronicle={onOpenChronicle} />
             <Stats />
         </aside>
-    )
-}
-
-// "Merchant closed in 1300 · now Guild merchant", for the first days after
-// an era closes the job you were working on
-function getClosingNote(): {from: string, year: number, to: string} | null {
-    const closing = gameData.lastClosing
-    if (!closing || getWorldDay() - closing.day >= ERA_NEW_DAYS) return null
-    return {from: closing.from, year: closing.year, to: closing.to}
-}
-
-function ClosingNote() {
-    const note = useGameValue(getClosingNote, sameData)
-    if (!note) return null
-    return (
-        <p className="card-note closing-note">
-            <EraIcon />
-            <span>{note.from + " closed in " + note.year + " · now "}<strong>{note.to}</strong></span>
-        </p>
     )
 }
 
@@ -72,20 +44,11 @@ function getPurse() {
         expense: formatCoins(expense),
         job: gameData.currentJob.name,
         upkeep: [gameData.currentProperty, ...gameData.currentMisc].map(item => item.name).join(", "),
-        // What events running do to pay and upkeep: "×1.25 upkeep from Hard Winter"
-        events: getActiveEvents().flatMap(running => running.event.effects
-            .filter(effect => effect.boosts.some(boost => boost.stat == "income" || boost.stat == "expense"))
-            .map(effect => ({
-                key: running.event.id + " " + effect.label,
-                effect: "×" + Number(effect.effect.toFixed(2)),
-                color: effectColor(effect),
-                text: " " + effect.label + " from " + running.event.name,
-            }))),
     }
 }
 
 function Purse() {
-    const {coins, net, sign, income, expense, job, upkeep, events} = useGameValue(getPurse, sameData)
+    const {coins, net, sign, income, expense, job, upkeep} = useGameValue(getPurse, sameData)
     return (
         <section className="card">
             <h2 className="card-label purse-label">Purse</h2>
@@ -96,11 +59,6 @@ function Purse() {
             <div className="card-note-list purse-notes">
                 <span><span id="incomeDisplay"><FormattedCoins parts={income} /></span>earned from {job}</span>
                 <span><span id="expenseDisplay"><FormattedCoins parts={expense} /></span>upkeep · {upkeep}</span>
-                {events.map(event => (
-                    <span key={event.key} className="purse-event">
-                        <b style={{color: event.color}}>{event.effect}</b>{event.text}
-                    </span>
-                ))}
             </div>
         </section>
     )

@@ -11,13 +11,10 @@
 
 import { gameData } from "../game/state.ts"
 import { isLifeOver, observeSteps } from "../game/engine.ts"
-import { isClosed } from "../game/eras.ts"
 import { exportSave } from "../game/save.ts"
-import type { Job } from "../game/classes.ts"
 import { observeActions } from "../ui/actions.ts"
 import type { PlayerAction } from "../ui/actions.ts"
 import { RECORDING_FORMAT } from "./recording-types.ts"
-import { reachedUnlocks } from "./eraUnlocks.ts"
 import type { AutoCause, Change, Choices, EventBody, NoteTag, RecordedEvent, Snapshot, UiInteraction,
     AttentionEvent } from "./recording-types.ts"
 import type { RecordingStore } from "./storage.ts"
@@ -114,19 +111,20 @@ export function diffChoices(before: Choices, after: Choices): Change[] {
     return changes
 }
 
-// Why a step changed a choice. Only automation, era closings and going
-// bankrupt change them in a step (see update() in engine.ts).
+// Why a step changed a choice. Only automation and going bankrupt change
+// them in a step (see update() in engine.ts).
 function autoCause(change: Change, changes: Change[]): AutoCause {
     switch (change.field) {
-        case "job": {
-            const job = gameData.taskData[change.from as string] as Job | undefined
-            return job && isClosed(job.baseData) ? "closing" : "autoPromote"
-        }
+        case "job": return "autoPromote"
         case "skill": return "autoLearn"
         case "property": return "bankrupt"
-        case "misc": return changes.some(other => other.field == "property") ? "bankrupt" : "closing"
+        case "misc": return changes.some(other => other.field == "property") ? "bankrupt" : "unknown"
         default: return "unknown"
     }
+}
+
+function completedUnlocks(): string[] {
+    return Object.keys(gameData.requirements).filter(name => gameData.requirements[name].completed)
 }
 
 export function readSnapshot(): Snapshot {
@@ -311,7 +309,7 @@ export class Recorder {
         for (const change of changes) this.emit({kind: "auto", cause: autoCause(change, changes), change})
         this.choices = choices
 
-        for (const name of reachedUnlocks()) {
+        for (const name of completedUnlocks()) {
             if (this.unlocked.has(name)) continue
             this.unlocked.add(name)
             if (!this.newLife) this.emit({kind: "unlock", name, firstEver: !this.everUnlocked.has(name)})
@@ -329,7 +327,7 @@ export class Recorder {
         this.choices = readChoices()
         this.lastDays = gameData.days
         this.lifeOver = isLifeOver()
-        this.unlocked = new Set(reachedUnlocks())
+        this.unlocked = new Set(completedUnlocks())
     }
 
     private emit(body: EventBody): void {

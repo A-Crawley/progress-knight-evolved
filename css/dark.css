@@ -32,21 +32,9 @@ body.dark {
     --pk-gain: #7fd47a;
     --pk-loss: #ed7379;
     --pk-info: #6fb2f2;
-    --pk-on-info: #1a1408;
     --pk-stat-happiness: #6fb2f2;
     --pk-stat-evil: #ed7379;
     --pk-stat-time: #c37fdc;
-
-    --pk-season-summer: #b8c255;
-    --pk-season-winter: #9db8d9;
-    --pk-stripe-summer: color-mix(in srgb, var(--pk-season-summer) 60%, var(--pk-raised));
-    --pk-stripe-winter: color-mix(in srgb, var(--pk-season-winter) 60%, var(--pk-raised));
-
-    --pk-era: #5fc2b0;
-    --pk-on-era: #0e1a18;
-    --pk-era-soft: color-mix(in srgb, var(--pk-era) 18%, transparent);
-    --pk-era-wash: color-mix(in srgb, var(--pk-era) 10%, transparent);
-    --pk-era-bar: color-mix(in srgb, var(--pk-era) 70%, var(--pk-raised));
 
     /* Fills are the colour at about 40% over the track, so white text stays readable */
     --pk-bar-track: #20242d;
@@ -63,7 +51,6 @@ body.dark {
     --pk-cat-combat: #ee8545;
     --pk-cat-magic: #ba82e4;
     --pk-cat-dark-magic: #d85a62;
-    --pk-cat-letters: #c9b066;
     --pk-cat-properties: #00b0d2;
     --pk-cat-misc: #ea728f;
 

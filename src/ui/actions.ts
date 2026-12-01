@@ -5,7 +5,7 @@
 // observeActions lets dev tools (the playthrough recorder, src/dev/) see each
 // action as it happens. Nothing observes them in the game itself.
 
-import { dismissEraBanner as dismissBanner, rebirthOne as engineRebirthOne, rebirthTwo as engineRebirthTwo,
+import { rebirthOne as engineRebirthOne, rebirthTwo as engineRebirthTwo,
     setAutoLearn as engineSetAutoLearn, setAutoPromote as engineSetAutoPromote, setMisc, setPause, setProperty,
     setSkillSkipped as engineSetSkillSkipped, setTask, setTimeWarping } from "../game/engine.ts"
 import { clearSave, importSave as engineImportSave } from "../game/save.ts"
@@ -21,7 +21,6 @@ export type PlayerAction =
     | {type: "setAutoPromote", enabled: boolean}
     | {type: "setAutoLearn", enabled: boolean}
     | {type: "setSkillSkipped", name: string, skipped: boolean}
-    | {type: "dismissEraBanner", eraId: string}
     | {type: "rebirthOne"}
     | {type: "rebirthTwo"}
     | {type: "importSave"}
@@ -76,10 +75,6 @@ export function setAutoLearn(enabled: boolean): void {
 
 export function setSkillSkipped(name: string, skipped: boolean): void {
     act({type: "setSkillSkipped", name, skipped}, () => engineSetSkillSkipped(name, skipped))
-}
-
-export function dismissEraBanner(eraId: string): void {
-    act({type: "dismissEraBanner", eraId}, () => dismissBanner(eraId))
 }
 
 export function rebirthOne(): void {

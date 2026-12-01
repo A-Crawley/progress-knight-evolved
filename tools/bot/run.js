@@ -1,5 +1,5 @@
 // Plays the bot (strategy.ts) from a new game, life after life, and reports
-// how far each life got: lifespan, the year it reached, and the real time it
+// how far each life got: lifespan, the age it reached, and the real time it
 // would take a player, with and without time warping.
 //
 //   npm run bot -- [--lives 40] [--minutes 10] [--evil 500] [--out lives.jsonl]
@@ -34,7 +34,7 @@ function row(report) {
         report.ended.padEnd(7),
         ("evil " + report.evil.toFixed(1)).padEnd(14),
         ("lifespan " + report.lifespan.toFixed(1)).padEnd(15),
-        ("reached " + report.year).padEnd(12),
+        ("reached " + report.age.toFixed(1)).padEnd(14),
         hours(report.seconds).padStart(7) + " (" + hours(report.secondsWithoutWarping) + " unwarped)",
         report.job,
         "mana " + report.manaControl + (report.chairman ? " chairman " + report.chairman : "")

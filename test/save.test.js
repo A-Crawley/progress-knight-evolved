@@ -11,13 +11,6 @@
 // automation settings were saved).
 // fixtures/v4-save.json is the same state in version 4 (before the history of
 // past lives).
-// fixtures/v5-save.json is the same state in version 5 (before the world
-// date), and fixtures/v5-save-lives.json the same with two past lives.
-// fixtures/v6-save.json is that state with two past lives in version 6, when
-// the date ran on from life to life, and fixtures/v7-save.json the same in
-// version 7, when a life's age was kept in whole years only.
-// fixtures/v8-save.json is that state again in version 8, before the era
-// banners dismissed were saved.
 
 import { test } from "vitest"
 import assert from "node:assert/strict"
@@ -30,11 +23,6 @@ const legacy = JSON.parse(legacyRaw)
 const v2Raw = fs.readFileSync(path.join(import.meta.dirname, "fixtures", "v2-save.json"), "utf8")
 const v3Raw = fs.readFileSync(path.join(import.meta.dirname, "fixtures", "v3-save.json"), "utf8")
 const v4Raw = fs.readFileSync(path.join(import.meta.dirname, "fixtures", "v4-save.json"), "utf8")
-const v5Raw = fs.readFileSync(path.join(import.meta.dirname, "fixtures", "v5-save.json"), "utf8")
-const v5LivesRaw = fs.readFileSync(path.join(import.meta.dirname, "fixtures", "v5-save-lives.json"), "utf8")
-const v6Raw = fs.readFileSync(path.join(import.meta.dirname, "fixtures", "v6-save.json"), "utf8")
-const v7Raw = fs.readFileSync(path.join(import.meta.dirname, "fixtures", "v7-save.json"), "utf8")
-const v8Raw = fs.readFileSync(path.join(import.meta.dirname, "fixtures", "v8-save.json"), "utf8")
 
 function savedState(game) {
     return JSON.parse(JSON.stringify(game.api.serializeGameData()))
@@ -268,19 +256,19 @@ test("importSave and exportSave work with text only, not the page", async () => 
 
 test("older saves start with no past lives and the coins held as the peak", async () => {
     const fromLegacy = await loadGame({ localStorage: { gameDataSave: legacyRaw } })
-    for (const raw of [legacyRaw, v2Raw, v3Raw, v4Raw, v5Raw]) {
+    for (const raw of [legacyRaw, v2Raw, v3Raw, v4Raw]) {
         const game = await loadGame({ localStorage: { gameDataSave: raw } })
         assert.deepEqual(Array.from(game.gameData.lives), [])
         assert.equal(game.gameData.lifePeakCoins, game.gameData.coins)
         assert.deepEqual(savedState(game), savedState(fromLegacy))
     }
     const saved = savedState(fromLegacy)
-    assert.equal(saved.version, fromLegacy.api.SAVE_VERSION)
+    assert.equal(saved.version, 5)
     assert.deepEqual(saved.lives, [])
 })
 
 const life = overrides => ({
-    life: 1, end: "rebirth", age: 66, days: 66 * 365, job: { id: "footman", level: 31 }, skill: { id: "strength", level: 112 },
+    life: 1, end: "rebirth", age: 66, job: { id: "footman", level: 31 }, skill: { id: "strength", level: 112 },
     peakCoins: 81200, evil: 0, ...overrides,
 })
 
@@ -347,139 +335,4 @@ test("only the last 50 saved lives are loaded", async () => {
     const game = await loadGame({ localStorage: { gameDataSave: JSON.stringify(save) } })
     assert.equal(game.gameData.lives.length, 50)
     assert.equal(game.gameData.lives[0].life, 11)
-})
-
-test("version 5 and 6 saves with past lives keep the lives, and this life wakes in 1200", async () => {
-    for (const raw of [v5LivesRaw, v6Raw]) {
-        const game = await loadGame({ localStorage: { gameDataSave: raw } })
-        const [first, second] = game.gameData.lives
-        assert.deepEqual([first.age, second.age], [70, 52])
-        assert.equal(first.job.id, "fisherman", "the rest of each life is kept")
-        assert.equal(game.api.formatDate(game.api.toDate(game.api.getWorldDay())), "Winter 52, 1201", "this life is 15")
-        assert.equal(game.errors.length, 0, game.errors.join("\n"))
-
-        // Life 1 reached 70, in 1256: further than life 2 (52) or this one (15)
-        assert.equal(game.gameData.furthestDay, 56 * 365)
-
-        const saved = savedState(game)
-        assert.equal(saved.version, game.api.SAVE_VERSION)
-        assert.equal(saved.furthestDay, 56 * 365)
-        assert.equal(saved.lifeStartDay, undefined)
-        assert.deepEqual(saved.lives.map(entry => [entry.born, entry.ended]), [[undefined, undefined], [undefined, undefined]])
-    }
-})
-
-test("the old dates on a version 6 save are dropped whatever they hold", async () => {
-    const save = JSON.parse(v6Raw)
-    save.lifeStartDay = "soon"
-    save.lives = [
-        { ...save.lives[0], life: 1, born: undefined, ended: "later" },
-        { ...save.lives[0], life: 2, born: 10, ended: 5 },
-        null,
-    ]
-    const game = await loadGame({ localStorage: { gameDataSave: JSON.stringify(save) } })
-    assert.deepEqual(Array.from(game.gameData.lives, entry => entry.life), [1, 2])
-    assert.equal(game.errors.length, 0, game.errors.join("\n"))
-})
-
-test("older saves with no past lives start the record from this life", async () => {
-    for (const raw of [legacyRaw, v5Raw]) {
-        const game = await loadGame({ localStorage: { gameDataSave: raw } })
-        assert.equal(game.gameData.furthestDay, game.api.getWorldDay())
-        assert.ok(game.gameData.furthestDay > 0)
-    }
-})
-
-test("the record is saved and loaded, and a bad or lower one is ignored", async () => {
-    const game = await loadGame()
-    game.api.gameData.days = 70 * 365
-    game.api.rebirthOne()
-    game.api.saveGameData()
-    const raw = game.window.localStorage.getItem("gameDataSave")
-    assert.equal(JSON.parse(raw).furthestDay, 56 * 365)
-    const reloaded = await loadGame({ localStorage: { gameDataSave: raw } })
-    assert.equal(reloaded.gameData.furthestDay, 56 * 365)
-
-    for (const furthestDay of ["far", -5, null, undefined, 1]) {
-        const save = { ...JSON.parse(raw), days: 30 * 365, furthestDay }
-        const bad = await loadGame({ localStorage: { gameDataSave: JSON.stringify(save) } })
-        assert.equal(Math.floor(bad.gameData.furthestDay), 16 * 365, "the record is at least where this life is: " + furthestDay)
-    }
-})
-
-test("version 5, 6 and 7 saves load the same lives, each from the start of its last year", async () => {
-    const states = []
-    for (const raw of [v5LivesRaw, v6Raw, v7Raw]) {
-        const game = await loadGame({ localStorage: { gameDataSave: raw } })
-        assert.deepEqual(Array.from(game.gameData.lives, entry => entry.days / 365), [70, 52])
-        assert.equal(game.errors.length, 0, game.errors.join("\n"))
-        states.push(savedState(game))
-    }
-    assert.deepEqual(states[1], states[0])
-    assert.deepEqual(states[2], states[0])
-})
-
-test("a version 7 save gives the record's exact day to the oldest life of its age", async () => {
-    const save = JSON.parse(v7Raw)
-    save.furthestDay = 56 * 365 + 200 // Winter 1256, at 70
-    save.lives = [save.lives[0], { ...save.lives[0], life: 2 }, save.lives[1], null]
-    const game = await loadGame({ localStorage: { gameDataSave: JSON.stringify(save) } })
-    assert.deepEqual(Array.from(game.gameData.lives, entry => entry.days - 70 * 365), [200, 0, 52 * 365 - 70 * 365])
-    assert.equal(game.api.reachedText(game.api.endedOn(game.gameData.lives[0])), "Winter 1256")
-    assert.equal(game.api.reachedText(game.api.endedOn(game.gameData.lives[1])), "Summer 1256")
-
-    // A record no kept life's age matches was set by a life since dropped
-    save.furthestDay = 80 * 365
-    const dropped = await loadGame({ localStorage: { gameDataSave: JSON.stringify(save) } })
-    assert.deepEqual(Array.from(dropped.gameData.lives, entry => entry.days / 365), [70, 70, 52])
-})
-
-test("a past life's age in days is saved and loaded, and a bad one falls back to its age", async () => {
-    const game = await loadGame()
-    game.api.gameData.days = 70.5 * 365
-    game.api.rebirthOne()
-    game.api.saveGameData()
-    const raw = game.window.localStorage.getItem("gameDataSave")
-    assert.equal(JSON.parse(raw).lives[0].days, 70.5 * 365)
-    const reloaded = await loadGame({ localStorage: { gameDataSave: raw } })
-    assert.equal(reloaded.gameData.lives[0].days, 70.5 * 365)
-
-    for (const days of ["long", -5, null, undefined, 40 * 365, 71 * 365]) {
-        const save = JSON.parse(raw)
-        save.lives[0].days = days
-        const bad = await loadGame({ localStorage: { gameDataSave: JSON.stringify(save) } })
-        assert.equal(bad.gameData.lives[0].days, 70 * 365, String(days))
-    }
-})
-
-test("a new game, and so a hard reset, starts on Summer 1, 1200", async () => {
-    const game = await loadGame()
-    assert.ok(game.gameData.furthestDay < 1, "with no record")
-    assert.equal(game.api.formatDate(game.api.toDate(game.api.getWorldDay())), "Summer 1, 1200")
-})
-
-test("a version 8 save loads to the same state as version 7, with no era banners dismissed", async () => {
-    const v7 = await loadGame({ localStorage: { gameDataSave: v7Raw } })
-    const v8 = await loadGame({ localStorage: { gameDataSave: v8Raw } })
-    assert.equal(v8.errors.length, 0, v8.errors.join("\n"))
-    assert.deepEqual(Array.from(v8.gameData.eraBannersDismissed), [])
-    assert.deepEqual(savedState(v8), savedState(v7))
-})
-
-test("the era banners dismissed are saved and loaded, and bad values are ignored", async () => {
-    const game = await loadGame()
-    game.api.dismissEraBanner("age_of_fiefs")
-    game.api.saveGameData()
-    const raw = game.window.localStorage.getItem("gameDataSave")
-    assert.deepEqual(JSON.parse(raw).eraBannersDismissed, ["age_of_fiefs"])
-    const reloaded = await loadGame({ localStorage: { gameDataSave: raw } })
-    assert.deepEqual(Array.from(reloaded.gameData.eraBannersDismissed), ["age_of_fiefs"])
-
-    for (const value of ["age_of_fiefs", null, 3, {}, ["nowhere", 7, null], ["age_of_fiefs", "age_of_fiefs", "toString"]]) {
-        const save = { ...JSON.parse(raw), eraBannersDismissed: value }
-        const bad = await loadGame({ localStorage: { gameDataSave: JSON.stringify(save) } })
-        assert.equal(bad.errors.length, 0, bad.errors.join("\n"))
-        const expected = Array.isArray(value) && value.includes("age_of_fiefs") ? ["age_of_fiefs"] : []
-        assert.deepEqual(Array.from(bad.gameData.eraBannersDismissed), expected, JSON.stringify(value))
-    }
 })

@@ -6,9 +6,7 @@ import { unlocks } from "../game/data.ts"
 import { gameData } from "../game/state.ts"
 import type { Job, Skill, Item, Requirement, TaskCondition } from "../game/classes.ts"
 import { daysToYears } from "../game/rules.ts"
-import { getWorldYear } from "../game/calendar.ts"
 import { isUnlocked } from "../game/engine.ts"
-import { isOpen } from "../game/eras.ts"
 import { FormattedCoins } from "./CoinParts.tsx"
 import { sameData, useGameValue } from "./gameStore.ts"
 import { classNames, removeSpaces } from "./classNames.ts"
@@ -17,12 +15,8 @@ import type { CoinPart } from "./format.ts"
 
 type Entity = Job | Skill | Item
 
-// The next thing in the category that hasn't been unlocked, if any. Jobs
-// and items closed by an era, or whose era hasn't come, are passed over:
-// their rows say so themselves.
-function nextLocked(data: Record<string, Entity>, allOfCategory: string[]): Entity | null {
-    const category = allOfCategory.filter(name => !("closesIn" in data[name].baseData || "availableFrom" in data[name].baseData)
-        || isOpen(data[name].baseData as Job["baseData"] | Item["baseData"]))
+// The next thing in the category that hasn't been unlocked, if any
+function nextLocked(data: Record<string, Entity>, category: string[]): Entity | null {
     for (let i = 0; i < category.length; i++) {
         const entityName = category[i]
         if (i >= category.length - 1) break
@@ -62,7 +56,6 @@ function needsOf(requirement: Requirement): Need[] {
         }
         if (kind == "evil") return {kind, label: "Evil", have: gameData.evil, need: condition.requirement}
         if (kind == "age") return {kind, label: "Age", have: Math.floor(daysToYears(gameData.days)), need: condition.requirement}
-        if (kind == "year") return {kind, label: "Year", have: getWorldYear(), need: condition.requirement}
         return {kind, label: "Coins", have: gameData.coins, need: condition.requirement}
     })
 }
@@ -87,8 +80,7 @@ function showNeed(need: Need): ShownNeed {
         label: need.label,
         met: need.have >= need.need,
         progress: Math.round(Math.min(100, Math.max(0, need.have / need.need * 100)) * 10) / 10,
-        // Years read as years (1255 / 1300), not as large numbers (1.3k)
-        text: coins ? null : need.kind == "year" ? need.have + " / " + need.need : format(need.have) + " / " + format(need.need),
+        text: coins ? null : format(need.have) + " / " + format(need.need),
         have: coins ? formatCoins(need.have) : null,
         need: coins ? formatCoins(need.need) : null,
     }
