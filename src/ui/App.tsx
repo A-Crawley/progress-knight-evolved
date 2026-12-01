@@ -2,8 +2,7 @@
 
 import { memo, useEffect, useState } from "react"
 import type { ReactNode } from "react"
-import { isUnlocked } from "../game/engine.ts"
-import { gameData } from "../game/state.ts"
+import { getLifeNumber, isUnlocked } from "../game/engine.ts"
 import { useGameValue } from "./gameStore.ts"
 import { Sidebar } from "./Sidebar.tsx"
 import { Header } from "./Header.tsx"
@@ -52,8 +51,8 @@ export function App() {
     const [selectedTab, setSelectedTab] = useState<TabName>("jobs")
     const [sidebarOpen, setSidebarOpen] = useSidebarOpen()
 
-    // After a rebirth the page goes back to the Jobs tab
-    const rebirths = useGameValue(() => gameData.rebirthOneCount + gameData.rebirthTwoCount)
+    // After a rebirth (or any other reset) the page goes back to the Jobs tab
+    const rebirths = useGameValue(getLifeNumber)
     const unlockedTabs = useGameValue(getUnlockedTabs).split(" ")
     const [shownRebirths, setShownRebirths] = useState(rebirths)
     if (rebirths != shownRebirths) {

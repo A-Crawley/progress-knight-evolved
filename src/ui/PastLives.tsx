@@ -2,10 +2,10 @@
 // being lived. A table from 640px up, compact cards on phones (css/styles.css).
 
 import { memo, useState } from "react"
-import { getBestOfLife, getLifePeakCoins, getTaskById } from "../game/engine.ts"
+import { getBestOfLife, getLifeNumber, getLifePeakCoins, getTaskById } from "../game/engine.ts"
 import { Job, Skill } from "../game/classes.ts"
 import { gameData } from "../game/state.ts"
-import type { Life, LifeBest } from "../game/state.ts"
+import type { Life, LifeBest, LifeEnd } from "../game/state.ts"
 import { sameData, useGameValue } from "./gameStore.ts"
 import { classNames } from "./classNames.ts"
 import { FormattedCoins } from "./CoinParts.tsx"
@@ -21,7 +21,15 @@ function bestText(best: LifeBest): string {
 }
 
 function endedText(life: Life): string {
-    return "Age " + life.age + " · " + (life.end == "evil" ? "embraced evil (+" + life.evil.toFixed(1) + " evil)" : "touched the eye")
+    return "Age " + life.age + " · " + endTexts[life.end](life)
+}
+
+const endTexts: Record<LifeEnd, (life: Life) => string> = {
+    rebirth: () => "touched the eye",
+    evil: life => "embraced evil (+" + life.evil.toFixed(1) + " evil)",
+    pact: () => "signed the Pact",
+    unmake: () => "unmade time",
+    apotheosis: () => "ascended",
 }
 
 interface Row {
@@ -47,7 +55,7 @@ function getRows(showAll: boolean): Row[] {
         ended: endedText(life),
         living: false,
     }))
-    const living = gameData.rebirthOneCount + gameData.rebirthTwoCount + 1
+    const living = getLifeNumber()
     rows.push({
         key: "living",
         life: living,

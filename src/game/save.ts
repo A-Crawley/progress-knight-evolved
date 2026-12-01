@@ -2,6 +2,7 @@
 
 import { namesById, idsByName } from "./data.ts"
 import { gameData, MAX_LIVES } from "./state.ts"
+import { lifeEnds } from "./state.ts"
 import type { Life, LifeEnd } from "./state.ts"
 import { Job, Skill } from "./classes.ts"
 import { getTaskById, getItemById, initGameData, setAutoPromote, setAutoLearn, setSkillSkipped } from "./engine.ts"
@@ -438,7 +439,7 @@ function readLife(value: unknown): Life | undefined {
     const skill = readBest(life.skill)
     if (!job || !skill) return undefined
     if (!isCount(life.life) || life.life < 1 || !isCount(life.age) || !isCount(life.peakCoins) || !isCount(life.evil)) return undefined
-    if (life.end !== "rebirth" && life.end !== "evil") return undefined
+    if (!lifeEnds.includes(life.end as LifeEnd)) return undefined
     return {life: life.life, end: life.end as LifeEnd, age: life.age, job, skill, peakCoins: life.peakCoins, evil: life.evil}
 }
 

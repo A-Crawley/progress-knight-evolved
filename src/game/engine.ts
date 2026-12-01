@@ -379,10 +379,15 @@ export function getLifePeakCoins(): number {
     return Math.max(gameData.lifePeakCoins, gameData.coins)
 }
 
+// The life being lived, 1-based: every reset of any kind starts a new one
+export function getLifeNumber(): number {
+    return gameData.rebirthOneCount + gameData.rebirthTwoCount + gameData.pactCount + gameData.unmakeCount + gameData.apotheosisCount + 1
+}
+
 // Writes the life that is ending into the history, before the reset
 function recordLife(end: LifeEnd, evil: number): void {
     gameData.lives.push({
-        life: gameData.rebirthOneCount + gameData.rebirthTwoCount + 1,
+        life: getLifeNumber(),
         end: end,
         age: daysToYears(gameData.days),
         job: getBestOfLife(Job),
@@ -410,6 +415,38 @@ export function rebirthTwo() {
 
     resetEvilLayer()
     gameData.evil += evilGain
+    updateMostHeld()
+}
+
+// The resets above Rebirth II. Nothing in the game calls them yet: the
+// Pact opens in P4, and the layers after it later still.
+
+export function signPact() {
+    const soulGain = getSoulGain()
+    recordLife("pact", 0)
+    gameData.pactCount += 1
+
+    resetPactLayer()
+    gameData.souls += soulGain
+    updateMostHeld()
+}
+
+export function unmakeTime() {
+    const echoGain = getEchoGain()
+    recordLife("unmake", 0)
+    gameData.unmakeCount += 1
+
+    resetUnmakeLayer()
+    gameData.echoes += echoGain
+    updateMostHeld()
+}
+
+export function apotheosis() {
+    recordLife("apotheosis", 0)
+    gameData.apotheosisCount += 1
+
+    resetApotheosisLayer()
+    gameData.divinity += 1
     updateMostHeld()
 }
 
@@ -449,6 +486,24 @@ function resetEvilLayer() {
     for (const taskName in gameData.taskData) {
         gameData.taskData[taskName].maxLevel = 0
     }
+}
+
+// The Pact's layer: evil
+function resetPactLayer() {
+    resetEvilLayer()
+    gameData.evil = 0
+}
+
+// Unmaking time's layer: souls
+function resetUnmakeLayer() {
+    resetPactLayer()
+    gameData.souls = 0
+}
+
+// Apotheosis's layer: echoes
+function resetApotheosisLayer() {
+    resetUnmakeLayer()
+    gameData.echoes = 0
 }
 
 // Whether an unlock (by id, see data.ts) has been reached. Only reads the

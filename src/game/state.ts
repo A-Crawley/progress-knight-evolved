@@ -2,8 +2,10 @@
 
 import type { Job, Skill, Item, Requirement } from "./classes.ts"
 
-// How a life ended: by touching the eye (Rebirth I) or embracing evil (Rebirth II)
-export type LifeEnd = "rebirth" | "evil"
+// How a life ended: by touching the eye (Rebirth I), embracing evil (Rebirth
+// II), signing the Pact, unmaking time or apotheosis
+export type LifeEnd = "rebirth" | "evil" | "pact" | "unmake" | "apotheosis"
+export const lifeEnds: readonly LifeEnd[] = ["rebirth", "evil", "pact", "unmake", "apotheosis"]
 
 // The highest level a job or skill reached in a life. The id is kept rather
 // than the name so a renamed task still resolves (unknown ids show as such).
@@ -18,7 +20,7 @@ export interface LifeBest {
 
 // One finished life
 export interface Life {
-    life: number // 1-based across the whole save
+    life: number // 1-based across the whole save, counting every kind of reset
     end: LifeEnd
     age: number // years
     job: LifeBest

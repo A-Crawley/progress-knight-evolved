@@ -54,3 +54,67 @@ test("the most of each currency ever held only goes up", async () => {
     game.api.rebirthTwo()
     assert.equal(game.gameData.mostHeld.evil, game.gameData.evil, "Rebirth II's evil counts at once")
 })
+
+// A game deep into every layer: levels, max levels, all four currencies
+async function loadDeepGame() {
+    const game = await loadEngine()
+    Object.assign(game.gameData, {coins: 5000, days: 365 * 300, evil: 2500, souls: 40, echoes: 9, divinity: 2})
+    game.api.getTaskById("beggar").level = 20
+    game.api.getTaskById("beggar").maxLevel = 50
+    game.fastTicks(1)
+    return game
+}
+
+function heldOf(gameData) {
+    return {evil: gameData.evil, souls: gameData.souls, echoes: gameData.echoes, divinity: gameData.divinity}
+}
+
+test("signing the Pact clears evil and everything below it, and gains souls", async () => {
+    const game = await loadDeepGame()
+    game.api.signPact()
+
+    const { gameData } = game
+    assert.deepEqual(heldOf(gameData), {evil: 0, souls: 41, echoes: 9, divinity: 2})
+    assert.equal(gameData.pactCount, 1)
+    assert.equal(gameData.coins, 0)
+    assert.equal(game.api.daysToYears(gameData.days), 14)
+    assert.equal(game.api.getTaskById("beggar").level, 0)
+    assert.equal(game.api.getTaskById("beggar").maxLevel, 0, "max levels go with the evil layer")
+    assert.equal(gameData.mostHeld.evil, 2500, "the most ever held stays")
+})
+
+test("unmaking time also clears souls, and gains echoes", async () => {
+    const game = await loadDeepGame()
+    game.api.unmakeTime()
+    assert.deepEqual(heldOf(game.gameData), {evil: 0, souls: 0, echoes: 10, divinity: 2})
+    assert.equal(game.gameData.unmakeCount, 1)
+    assert.equal(game.api.getTaskById("beggar").maxLevel, 0)
+})
+
+test("apotheosis also clears echoes, and gains 1 divinity", async () => {
+    const game = await loadDeepGame()
+    game.api.apotheosis()
+    assert.deepEqual(heldOf(game.gameData), {evil: 0, souls: 0, echoes: 0, divinity: 3})
+    assert.equal(game.gameData.apotheosisCount, 1)
+    assert.equal(game.gameData.coins, 0)
+})
+
+test("no reset clears the reset counts", async () => {
+    const game = await loadEngine()
+    for (const reset of ["rebirthOne", "rebirthTwo", "signPact", "unmakeTime", "apotheosis"]) game.api[reset]()
+    const { gameData } = game
+    assert.deepEqual([gameData.rebirthOneCount, gameData.rebirthTwoCount, gameData.pactCount, gameData.unmakeCount, gameData.apotheosisCount], [1, 1, 1, 1, 1])
+})
+
+test("every kind of reset ends a life in the history, and the life number counts them all", async () => {
+    const game = await loadEngine()
+    assert.equal(game.api.getLifeNumber(), 1)
+    game.gameData.days = 365 * 300
+    for (const reset of ["signPact", "rebirthOne", "unmakeTime", "rebirthTwo", "apotheosis"]) game.api[reset]()
+
+    assert.deepEqual(Array.from(game.gameData.lives, life => [life.life, life.end]),
+        [[1, "pact"], [2, "rebirth"], [3, "unmake"], [4, "evil"], [5, "apotheosis"]])
+    assert.equal(game.gameData.lives[0].age, 300)
+    assert.equal(game.gameData.lives[0].evil, 0, "only Rebirth II records evil gained")
+    assert.equal(game.api.getLifeNumber(), 6)
+})
