@@ -373,28 +373,31 @@ function recordLife(end: LifeEnd, evil: number): void {
     if (gameData.lives.length > MAX_LIVES) gameData.lives.splice(0, gameData.lives.length - MAX_LIVES)
 }
 
+// Each reset records the life that ends, counts itself, clears its layer and
+// every layer below it, then adds what it gains.
+
 export function rebirthOne() {
     recordLife("rebirth", 0)
     gameData.rebirthOneCount += 1
 
-    rebirthReset()
+    resetLife()
 }
 
 export function rebirthTwo() {
     const evilGain = getEvilGain()
     recordLife("evil", evilGain)
     gameData.rebirthTwoCount += 1
+
+    resetEvilLayer()
     gameData.evil += evilGain
-
-    rebirthReset()
-
-    for (const taskName in gameData.taskData) {
-        const task = gameData.taskData[taskName]
-        task.maxLevel = 0
-    }    
 }
 
-function rebirthReset() {
+// Layers, lowest first. Each one calls the layer below it, then clears what
+// is its own, so a higher layer can rely on the lower ones being done.
+
+// The life: coins, age, levels (their max levels kept), what is being done
+// and every unlock that isn't permanent
+function resetLife() {
     gameData.coins = 0
     gameData.lifePeakCoins = 0
     gameData.days = 365 * 14
@@ -415,6 +418,15 @@ function rebirthReset() {
         const requirement = gameData.requirements[key]
         if (requirement.completed && permanentUnlocks.includes(key)) continue
         requirement.completed = false
+    }
+}
+
+// Rebirth II's layer: the max levels the lives below it raised
+function resetEvilLayer() {
+    resetLife()
+
+    for (const taskName in gameData.taskData) {
+        gameData.taskData[taskName].maxLevel = 0
     }
 }
 
