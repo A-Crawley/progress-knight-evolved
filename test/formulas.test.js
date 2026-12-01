@@ -81,6 +81,16 @@ test("Time warping speeds the game up by 1 + log13(level + 1) when enabled", asy
     assert.equal(game.api.getGameSpeed(), 4)
 })
 
+test("a log curve's divisor shrinks the log, and leaving it out divides by 1", async () => {
+    const game = await loadGame()
+    const skill = game.task("Time warping")
+    skill.level = 99
+    skill.baseData = {...skill.baseData, effectCurve: {type: "log", base: 10}}
+    assert.equal(skill.getEffect(), 3) // 1 + log10(100)
+    skill.baseData = {...skill.baseData, effectCurve: {type: "log", base: 10, divisor: 4}}
+    assert.equal(skill.getEffect(), 1.5) // 1 + log10(100) / 4
+})
+
 test("lifespan is 70 years, extended by Immortality and Super immortality", async () => {
     const game = await loadGame()
     assert.equal(game.api.daysToYears(game.api.getLifespan()), 70)

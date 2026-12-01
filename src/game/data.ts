@@ -5,7 +5,8 @@
 //   requirements refer to other jobs/skills by id.
 // effectCurve (skills, optional): replaces the default effect of
 //   1 + effect * level.
-//   {type: "log", base}: 1 + log_base(level + 1)
+//   {type: "log", base, divisor?}: 1 + log_base(level + 1) / divisor
+//     (divisor 1 if left out)
 //   {type: "logReduction", base, divisor, minimum}:
 //     1 - log_base(level + 1) / divisor, but never below minimum
 // boosts: what a skill or item multiplies by its effect. (A property's effect

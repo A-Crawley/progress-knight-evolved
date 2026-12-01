@@ -86,7 +86,7 @@ export class Skill extends Task {
     getEffect(): number {
         const curve = this.baseData.effectCurve
         if (curve && curve.type == "log") {
-            return 1 + getBaseLog(curve.base, this.level + 1)
+            return 1 + getBaseLog(curve.base, this.level + 1) / (curve.divisor ?? 1)
         }
         if (curve && curve.type == "logReduction") {
             const multiplier = 1 - getBaseLog(curve.base, this.level + 1) / curve.divisor

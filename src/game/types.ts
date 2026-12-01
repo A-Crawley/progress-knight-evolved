@@ -21,7 +21,7 @@ export type RequirementSpec = TaskRequirementSpec | CoinRequirementSpec | AgeReq
 
 // Replaces a skill's default effect of 1 + effect * level
 export type EffectCurve =
-    | {readonly type: "log", readonly base: number}
+    | {readonly type: "log", readonly base: number, readonly divisor?: number}
     | {readonly type: "logReduction", readonly base: number, readonly divisor: number, readonly minimum: number}
 
 interface Definition {

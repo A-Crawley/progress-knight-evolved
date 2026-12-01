@@ -72,6 +72,7 @@ test("effect curves are complete", async () => {
         assert.ok(["log", "logReduction"].includes(curve.type), skill.name)
         assert.ok(curve.base > 1, skill.name + " base")
         if (curve.type == "logReduction") assert.ok(curve.divisor > 0 && curve.minimum > 0, skill.name)
+        if (curve.type == "log" && "divisor" in curve) assert.ok(curve.divisor > 0, skill.name + " divisor")
     }
 })
 
