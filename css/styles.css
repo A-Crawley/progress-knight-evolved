@@ -1607,6 +1607,30 @@ table.w3-bordered tr.next-tr {
     }
 }
 
+/* Shop auto-purchase, above the tables */
+.auto-purchase {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--pk-space-3) var(--pk-space-6);
+    padding: var(--pk-space-4) 0 var(--pk-space-3);
+    margin-bottom: var(--pk-space-4);
+    border-bottom: 1px solid var(--pk-raised);
+}
+
+.auto-purchase-toggle {
+    display: flex;
+    align-items: center;
+    gap: var(--pk-space-3);
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.auto-purchase-hint {
+    color: var(--pk-text-muted);
+}
+
 .shop-note {
     margin: var(--pk-space-5) 0 0;
     font-size: var(--pk-text-xs);

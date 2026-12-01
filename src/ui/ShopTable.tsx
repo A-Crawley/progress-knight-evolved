@@ -4,7 +4,9 @@
 import { Fragment, memo } from "react"
 import type { CSSProperties } from "react"
 import { headerRowColors, itemCategories, tooltips } from "../game/data.ts"
-import { selectProperty, toggleMisc } from "./actions.ts"
+import { selectProperty, setAutoPurchase, toggleMisc } from "./actions.ts"
+import { isAutoPurchaseAvailable } from "../game/engine.ts"
+import { Checkbox } from "./Checkbox.tsx"
 import { gameData } from "../game/state.ts"
 import { sameData, shallowEqual, useGameValue } from "./gameStore.ts"
 import { FormattedCoins } from "./CoinParts.tsx"
@@ -26,6 +28,7 @@ export function ShopTable() {
     const locked = useGameValue(() => Object.keys(itemCategories).map(isCategoryHidden), shallowEqual)
     return (
         <>
+            <AutoPurchase />
             <div className="table-scroll">
                 <table id="itemTable" className="w3-table w3-bordered task-table shop-table">
                     <tbody>
@@ -52,6 +55,21 @@ export function ShopTable() {
                 Upkeep includes your Bargaining discount{discount != 1 && " (×" + discount + ")"}. Running out of coins makes you homeless and sells every item.
             </p>
         </>
+    )
+}
+
+// The auto-purchase switch, once it is available (a Contract, from P4)
+function AutoPurchase() {
+    const {available, enabled} = useGameValue(() => ({available: isAutoPurchaseAvailable(), enabled: gameData.automation.autoPurchase}), shallowEqual)
+    if (!available) return null
+    return (
+        <div className="auto-purchase">
+            <label className="auto-purchase-toggle">
+                <Checkbox className="automation-check" id="autoPurchase" checked={enabled} onToggle={setAutoPurchase} />
+                Auto-purchase
+            </label>
+            <span className="auto-purchase-hint">Buys the best property and items you can afford · keeps 5% of income spare</span>
+        </div>
     )
 }
 
