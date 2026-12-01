@@ -26,6 +26,18 @@ The game is built with [Vite](https://vite.dev/). You need Node.js 22 or later.
 - **Export.** Recordings are kept in the browser (IndexedDB) for that address. Export JSONL in the badge's menu downloads every session, one event per line; the badge reminds you once 3 hours have passed since the last export. Delete clears them.
 - Hot reload is off in record mode: reload the page to pick up a code change.
 
+#### Analysing a recording
+`npm run analyse -- recording.jsonl` compares an exported recording with the bot (`tools/bot/strategy.ts`) and prints a summary. It writes `report.json` into a folder beside the recording (or `--out dir`).
+
+- **Lives:** real minutes active, hidden, paused and dead (the life over, waiting for the rebirth), decisions per active minute, automatic changes, unlocks and notes.
+- **Gaps:** every 2+ minutes without a decision, classed as away, idle or browsing. A gap counts as a *drop-off* only if you were there and automation was off and changed nothing.
+- **Progress against the bot:** the bot plays from the recording's first save for as many lives, and each unlock's time is compared in active steps and game days.
+- **Agreement with the bot:** from the save before each job, skill, property or misc choice, what the bot would have picked; and at each heartbeat, whether it would be doing what you were.
+- Results are grouped by commit, with a warning when the recording was made on other code or with uncommitted changes.
+- `--claude` also writes `digest.md`, a Markdown digest of at most about 15k tokens to paste into a Claude chat. `--no-bot` skips the bot; `--max-bot-steps N` cuts the bot's lives short.
+
+Don't commit real recordings: the tests use a synthetic one, `test/fixtures/recording.jsonl` (see `test/helpers/recording-fixture.js`).
+
 #### How it's organised
 - `src/game/`: the game itself, in TypeScript, with no access to the page.
   - `data.ts`: every job, skill, item and unlock. The format is documented at the top of the file and typed in `types.ts`, so `npm run typecheck` catches a misspelt id, stat or requirement.
@@ -34,7 +46,8 @@ The game is built with [Vite](https://vite.dev/). You need Node.js 22 or later.
   - `save.ts`: saving, loading, import/export and upgrading saves from older versions.
 - `src/ui/`: the page, a React app. The game state stays outside React; `gameStore.ts` tells the components to render it again about 10 times a second and after every player action. Player actions go through `actions.ts`, which calls the engine's functions, and components never change the game state while rendering.
 - `src/main.tsx`: starts the game, the page and the timers. `backgroundTimer.ts` keeps the game running in a background tab.
-- `src/dev/`: the playthrough recorder, loaded only by `npm run dev:record`. It sees the game through `observeActions` (`src/ui/actions.ts`, where every player action goes) and `observeSteps` (`engine.ts`).
+- `src/dev/`: the playthrough recorder, loaded only by `npm run dev:record`. It sees the game through `observeActions` (`src/ui/actions.ts`, where every player action goes) and `observeSteps` (`engine.ts`). `src/dev/analysis/` analyses recordings; it has no Node-only imports, but with a bot it loads saves into the one game state, so in a page it needs a worker or a page of its own.
+- `tools/`: the bot (`npm run bot`) and the playthrough analysis command (`npm run analyse`).
 
 #### Tests
 - `test/*.test.js`: the game logic, saves and the page in jsdom. `golden-run.test.js` plays two whole lives and compares them with a recording (`test/fixtures/golden-run.json`), so any change to game balance fails it.

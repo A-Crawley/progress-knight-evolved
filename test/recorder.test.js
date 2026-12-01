@@ -144,6 +144,16 @@ test("unlocks are logged once, and a rebirth's starting unlocks aren't new ones"
     assert.deepEqual(again.map(event => [event.name, event.firstEver]), [["Farmer", false]])
 })
 
+test("an era's item isn't logged as unlocked before its era opens", () => {
+    record()
+    gameData.coins = 1e6
+    steps(1)
+    const names = eventsOf("unlock").map(event => event.name)
+    assert.ok(names.includes("Dumbbells"), "Dumbbells unlocks")
+    assert.ok(!names.includes("Printed tome"), "Printed tome waits for 1300")
+    assert.ok(!names.includes("Ledger"), "Ledger waits for 1300")
+})
+
 test("active steps count only while the game moves: not while paused or dead", () => {
     record()
     steps(10)

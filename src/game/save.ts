@@ -6,7 +6,7 @@ import { GROWING_UP_DAYS, worldDayAt } from "./calendar.ts"
 import { daysToYears } from "./rules.ts"
 import type { Life, LifeEnd } from "./state.ts"
 import { Job, Skill } from "./classes.ts"
-import { getTaskById, getItemById, setAutoPromote, setAutoLearn, setSkillSkipped } from "./engine.ts"
+import { getTaskById, getItemById, initGameData, setAutoPromote, setAutoLearn, setSkillSkipped } from "./engine.ts"
 
 // When the game was last saved successfully, for the Settings tab. It isn't
 // part of the save.
@@ -75,6 +75,44 @@ export function importSave(text: string): string | undefined {
     }
 
     localStorage.setItem("gameDataSave", JSON.stringify(save))
+}
+
+// Replaces the game being played with the one in an export string, without
+// a page: nothing is read from or written to localStorage. For tools that
+// look back at saved moments (the playthrough analysis, src/dev/analysis/).
+// The game starts from nothing first, so nothing of the old game is left.
+// Throws if the text isn't a save the game can load.
+export function loadSaveText(text: string): void {
+    let data: unknown
+    try {
+        data = JSON.parse(atob(text.trim()))
+    } catch {
+        throw new Error("Not a Progress Knight save")
+    }
+    const save = migrateSave(data)
+    startNewGame()
+    initGameData()
+    applySaveData(save)
+}
+
+// Everything initGameData() doesn't build back to a new game's values (see
+// state.ts)
+function startNewGame(): void {
+    Object.assign(gameData, {
+        coins: 0,
+        days: 365 * 14,
+        evil: 0,
+        paused: false,
+        timeWarpingEnabled: true,
+        rebirthOneCount: 0,
+        rebirthTwoCount: 0,
+        lives: [],
+        lifePeakCoins: 0,
+        furthestDay: 0,
+        eraBannersDismissed: [],
+        lastClosing: null,
+        automation: {autoPromote: false, autoLearn: false, skippedSkills: new Set<string>()},
+    })
 }
 
 // The current game as text the player can copy and import later

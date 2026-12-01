@@ -17,6 +17,7 @@ import type { Job } from "../game/classes.ts"
 import { observeActions } from "../ui/actions.ts"
 import type { PlayerAction } from "../ui/actions.ts"
 import { RECORDING_FORMAT } from "./recording-types.ts"
+import { reachedUnlocks } from "./eraUnlocks.ts"
 import type { AutoCause, Change, Choices, EventBody, NoteTag, RecordedEvent, Snapshot, UiInteraction,
     AttentionEvent } from "./recording-types.ts"
 import type { RecordingStore } from "./storage.ts"
@@ -126,10 +127,6 @@ function autoCause(change: Change, changes: Change[]): AutoCause {
         case "misc": return changes.some(other => other.field == "property") ? "bankrupt" : "closing"
         default: return "unknown"
     }
-}
-
-function completedUnlocks(): string[] {
-    return Object.keys(gameData.requirements).filter(name => gameData.requirements[name].completed)
 }
 
 export function readSnapshot(): Snapshot {
@@ -314,7 +311,7 @@ export class Recorder {
         for (const change of changes) this.emit({kind: "auto", cause: autoCause(change, changes), change})
         this.choices = choices
 
-        for (const name of completedUnlocks()) {
+        for (const name of reachedUnlocks()) {
             if (this.unlocked.has(name)) continue
             this.unlocked.add(name)
             if (!this.newLife) this.emit({kind: "unlock", name, firstEver: !this.everUnlocked.has(name)})
@@ -332,7 +329,7 @@ export class Recorder {
         this.choices = readChoices()
         this.lastDays = gameData.days
         this.lifeOver = isLifeOver()
-        this.unlocked = new Set(completedUnlocks())
+        this.unlocked = new Set(reachedUnlocks())
     }
 
     private emit(body: EventBody): void {
