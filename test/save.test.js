@@ -11,6 +11,8 @@
 // automation settings were saved).
 // fixtures/v4-save.json is the same state in version 4 (before the history of
 // past lives).
+// fixtures/v5-save.json is the same state in version 5 (before the prestige
+// layers above evil).
 
 import { test } from "vitest"
 import assert from "node:assert/strict"
@@ -23,6 +25,8 @@ const legacy = JSON.parse(legacyRaw)
 const v2Raw = fs.readFileSync(path.join(import.meta.dirname, "fixtures", "v2-save.json"), "utf8")
 const v3Raw = fs.readFileSync(path.join(import.meta.dirname, "fixtures", "v3-save.json"), "utf8")
 const v4Raw = fs.readFileSync(path.join(import.meta.dirname, "fixtures", "v4-save.json"), "utf8")
+const v5Raw = fs.readFileSync(path.join(import.meta.dirname, "fixtures", "v5-save.json"), "utf8")
+const OFFERS = JSON.parse(fs.readFileSync(path.join(import.meta.dirname, "fixtures", "prestige-offers.json"), "utf8"))
 
 function savedState(game) {
     return JSON.parse(JSON.stringify(game.api.serializeGameData()))
@@ -256,14 +260,14 @@ test("importSave and exportSave work with text only, not the page", async () => 
 
 test("older saves start with no past lives and the coins held as the peak", async () => {
     const fromLegacy = await loadGame({ localStorage: { gameDataSave: legacyRaw } })
-    for (const raw of [legacyRaw, v2Raw, v3Raw, v4Raw]) {
+    for (const raw of [legacyRaw, v2Raw, v3Raw, v4Raw, v5Raw]) {
         const game = await loadGame({ localStorage: { gameDataSave: raw } })
         assert.deepEqual(Array.from(game.gameData.lives), [])
         assert.equal(game.gameData.lifePeakCoins, game.gameData.coins)
         assert.deepEqual(savedState(game), savedState(fromLegacy))
     }
     const saved = savedState(fromLegacy)
-    assert.equal(saved.version, 5)
+    assert.equal(saved.version, fromLegacy.api.SAVE_VERSION)
     assert.deepEqual(saved.lives, [])
 })
 
@@ -351,4 +355,79 @@ test("saves from before the later Dark magic skills load with them unlearnt", as
     const reloaded = await loadGame({ localStorage: { gameDataSave: JSON.stringify(save) } })
     assert.equal(reloaded.task("Dark influence").level, 40)
     for (const id of later) assert.equal(reloaded.api.getTaskById(id).level, 0, id)
+})
+
+test("older saves start with no prestige layers, and the evil held as the most ever held", async () => {
+    for (const raw of [legacyRaw, v4Raw, v5Raw]) {
+        const game = await loadGame({ localStorage: { gameDataSave: raw } })
+        const saved = savedState(game)
+        assert.equal(saved.version, 10)
+        assert.deepEqual([saved.souls, saved.echoes, saved.divinity], [0, 0, 0])
+        assert.deepEqual([saved.pactCount, saved.unmakeCount, saved.apotheosisCount], [0, 0, 0])
+        assert.deepEqual(saved.mostHeld, { evil: 1, souls: 0, echoes: 0, divinity: 0 })
+        assert.deepEqual(saved.ownedOffers, [])
+        assert.equal(game.gameData.evil, 1, "evil is kept")
+        assert.equal(game.errors.length, 0, game.errors.join("\n"))
+    }
+})
+
+test("the prestige layers, the shops and the new life ends are saved and loaded", async () => {
+    const game = await loadGame({ offers: OFFERS })
+    Object.assign(game.gameData, { evil: 120, souls: 5 })
+    game.fastTicks(1)
+    assert.ok(game.api.buyOffer("test_tithe_feature"))
+    assert.ok(game.api.buyOffer("test_contract_souls"))
+    game.api.signPact()
+    game.api.unmakeTime()
+    Object.assign(game.gameData, { echoes: 4, divinity: 2 })
+    game.fastTicks(1)
+    game.api.saveGameData()
+    const before = savedState(game)
+    assert.deepEqual(Array.from(before.lives, entry => entry.end), ["pact", "unmake"])
+    assert.deepEqual(before.mostHeld, { evil: 120, souls: 5, echoes: 4, divinity: 2 })
+    assert.deepEqual(before.ownedOffers, [], "the Pact took the Tithe and Unmake the Contract")
+
+    game.gameData.souls = 5
+    assert.ok(game.api.buyOffer("test_contract_souls"))
+    game.gameData.paused = true // so the step run on loading changes nothing
+    game.api.saveGameData()
+
+    const reloaded = await loadGame({ offers: OFFERS, localStorage: { gameDataSave: game.window.localStorage.getItem("gameDataSave") } })
+    const after = savedState(reloaded)
+    assert.deepEqual(after, savedState(game))
+    assert.deepEqual([after.souls, after.echoes, after.divinity], [0, 4, 2])
+    assert.deepEqual([after.pactCount, after.unmakeCount, after.apotheosisCount], [1, 1, 0])
+    assert.deepEqual(after.ownedOffers, ["test_contract_souls"])
+    assert.equal(reloaded.api.ownsOffer("test_contract_souls"), true)
+    assert.equal(reloaded.api.getSoulGain(), 3, "an owned offer's boost works after loading")
+})
+
+test("bad prestige values in a save are ignored", async () => {
+    const save = JSON.parse(v5Raw)
+    Object.assign(save, {
+        version: 10, souls: "lots", echoes: -3, divinity: 2, pactCount: 1.5, unmakeCount: NaN, apotheosisCount: Infinity,
+        mostHeld: { evil: "x", souls: 1, echoes: -1, divinity: 1 },
+        ownedOffers: ["test_law_speed", "nope", 5, null, "__proto__", "constructor", "test_law_speed"],
+    })
+    const game = await loadGame({ offers: OFFERS, localStorage: { gameDataSave: JSON.stringify(save) } })
+    const saved = savedState(game)
+    assert.deepEqual([saved.souls, saved.echoes, saved.divinity], [0, 0, 2])
+    assert.deepEqual([saved.pactCount, saved.unmakeCount, saved.apotheosisCount], [1.5, 0, 0], "only finite counts at or above 0")
+    assert.deepEqual(saved.mostHeld, { evil: 1, souls: 1, echoes: 0, divinity: 2 }, "never below what is held")
+    assert.deepEqual(saved.ownedOffers, ["test_law_speed"], "only offers the game has")
+    assert.equal(game.errors.length, 0, game.errors.join("\n"))
+
+    for (const mostHeld of [undefined, null, 7, "x", []]) {
+        const other = await loadGame({ localStorage: { gameDataSave: JSON.stringify({ ...save, mostHeld, ownedOffers: "all" }) } })
+        assert.deepEqual(savedState(other).mostHeld, { evil: 1, souls: 0, echoes: 0, divinity: 2 })
+        assert.deepEqual(savedState(other).ownedOffers, [])
+    }
+})
+
+test("saves marked with the removed versions 6 to 9 aren't loaded", async () => {
+    const game = await loadGame()
+    for (const version of [6, 7, 8, 9]) {
+        const save = { ...JSON.parse(v5Raw), version }
+        assert.match(importText(game, Buffer.from(JSON.stringify(save)).toString("base64")), new RegExp("Unknown save version " + version))
+    }
 })

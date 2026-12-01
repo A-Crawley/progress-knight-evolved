@@ -2,10 +2,11 @@
 
 import { namesById, idsByName } from "./data.ts"
 import { gameData, MAX_LIVES } from "./state.ts"
-import { lifeEnds } from "./state.ts"
-import type { Life, LifeEnd } from "./state.ts"
+import { lifeEnds, currencies } from "./state.ts"
+import type { Life, LifeEnd, Currency } from "./state.ts"
 import { Job, Skill } from "./classes.ts"
 import { getTaskById, getItemById, initGameData, setAutoPromote, setAutoLearn, setSkillSkipped } from "./engine.ts"
+import { getOffer } from "./prestige.ts"
 
 // When the game was last saved successfully, for the Settings tab. It isn't
 // part of the save.
@@ -138,9 +139,15 @@ export function exportSave(): string {
 //   3      - the same, referring to everything by id (see data.ts)
 //   4      - adds automation settings (auto-promote, auto-learn, skipped skills)
 //   5      - adds the history of past lives and the peak purse of this life
+//   6 to 9 - used by the calendar and eras systems, since removed. No save
+//            the game can load has these versions.
+//   10     - adds the prestige layers above evil: souls, echoes, divinity,
+//            the count of each new reset, the most of each currency ever
+//            held, and the prestige shop offers owned. Lives can also end in
+//            "pact", "unmake" or "apotheosis".
 // ---------------------------------------------------------------------------
 
-export const SAVE_VERSION = 5
+export const SAVE_VERSION = 10
 
 // What each version of a save looks like, as the game wrote it. A save read
 // from storage or imported by the player is only checked as far as
@@ -206,9 +213,20 @@ export interface SaveV5 extends Omit<SaveV4, "version"> {
     lives: Life[] // jobs and skills by id, so renamed tasks still resolve
     lifePeakCoins: number
 }
-type AnySave = LegacySave | SaveV2 | SaveV3 | SaveV4 | SaveV5
+export interface SaveV10 extends Omit<SaveV5, "version"> {
+    version: 10
+    souls: number
+    echoes: number
+    divinity: number
+    pactCount: number
+    unmakeCount: number
+    apotheosisCount: number
+    mostHeld: Record<Currency, number>
+    ownedOffers: string[] // offer ids (prestige.ts)
+}
+type AnySave = LegacySave | SaveV2 | SaveV3 | SaveV4 | SaveV5 | SaveV10
 
-export function serializeGameData(): SaveV5 {
+export function serializeGameData(): SaveV10 {
     const tasks: Record<string, SavedTask> = {}
     for (const name in gameData.taskData) {
         const task = gameData.taskData[name]
@@ -242,12 +260,20 @@ export function serializeGameData(): SaveV5 {
         },
         lives: gameData.lives.map(life => ({...life, job: {...life.job}, skill: {...life.skill}})),
         lifePeakCoins: gameData.lifePeakCoins,
+        souls: gameData.souls,
+        echoes: gameData.echoes,
+        divinity: gameData.divinity,
+        pactCount: gameData.pactCount,
+        unmakeCount: gameData.unmakeCount,
+        apotheosisCount: gameData.apotheosisCount,
+        mostHeld: {...gameData.mostHeld},
+        ownedOffers: Array.from(gameData.ownedOffers),
     }
 }
 
 // Converts any supported save into the current format. Throws if the save
 // can't be understood.
-export function migrateSave(input: unknown): SaveV5 {
+export function migrateSave(input: unknown): SaveV10 {
     if (input === null || typeof input !== "object" || Array.isArray(input)) {
         throw new Error("Save is not an object")
     }
@@ -259,6 +285,7 @@ export function migrateSave(input: unknown): SaveV5 {
     if (save.version === 2) save = migrateV2ToV3(save)
     if (save.version === 3) save = migrateV3ToV4(save)
     if (save.version === 4) save = migrateV4ToV5(save)
+    if (save.version === 5) save = migrateV5ToV10(save)
 
     if (save.version > SAVE_VERSION) {
         throw new Error("Save is from a newer version of the game")
@@ -351,7 +378,23 @@ function migrateV4ToV5(save: SaveV4): SaveV5 {
     })
 }
 
-function validateSave(save: SaveV5): void {
+// Version 5 had no layers above evil, so they start empty. The most evil
+// ever held starts from the evil held now.
+function migrateV5ToV10(save: SaveV5): SaveV10 {
+    return Object.assign({}, save, {
+        version: 10 as const,
+        souls: 0,
+        echoes: 0,
+        divinity: 0,
+        pactCount: 0,
+        unmakeCount: 0,
+        apotheosisCount: 0,
+        mostHeld: {evil: isCount(save.evil) ? save.evil : 0, souls: 0, echoes: 0, divinity: 0},
+        ownedOffers: [],
+    })
+}
+
+function validateSave(save: SaveV10): void {
     for (const key of ["coins", "days"] as const) {
         if (!isFiniteNumber(save[key])) throw new Error("Save has an invalid " + key)
     }
@@ -367,7 +410,7 @@ function isFiniteNumber(value: unknown): value is number {
 // Applies a current-format save on top of freshly initialised gameData.
 // Anything the save doesn't have, or that no longer exists in the game,
 // keeps its default value.
-function applySaveData(save: SaveV5): void {
+function applySaveData(save: SaveV10): void {
     for (const key of ["coins", "days", "evil", "rebirthOneCount", "rebirthTwoCount"] as const) {
         const value: unknown = save[key]
         if (isFiniteNumber(value)) gameData[key] = value
@@ -416,6 +459,23 @@ function applySaveData(save: SaveV5): void {
             // A missing id (undefined) names nothing, so finds no requirement
             const requirement = gameData.requirements[namesById[id as string]]
             if (requirement) requirement.completed = true
+        }
+    }
+
+    for (const key of ["souls", "echoes", "divinity", "pactCount", "unmakeCount", "apotheosisCount"] as const) {
+        const value: unknown = save[key]
+        if (isCount(value)) gameData[key] = value
+    }
+    // The most ever held is never below what is held now
+    const mostHeld: unknown = save.mostHeld
+    for (const currency of currencies) {
+        const saved = mostHeld && typeof mostHeld === "object" ? (mostHeld as Record<string, unknown>)[currency] : undefined
+        gameData.mostHeld[currency] = Math.max(isCount(saved) ? saved : 0, gameData[currency])
+    }
+    // Offers the game no longer has are dropped
+    if (Array.isArray(save.ownedOffers)) {
+        for (const id of save.ownedOffers) {
+            if (typeof id === "string" && getOffer(id)) gameData.ownedOffers.add(id)
         }
     }
 
