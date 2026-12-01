@@ -141,6 +141,7 @@ export interface LifeReport {
     secondsWithoutWarping: number
     warping: number // the time warping speed at the end
     evil: number // held while this life was lived
+    evilAfter: number // held once this life had ended
     immortality: number
     superImmortality: number
     timeWarping: number
@@ -220,8 +221,10 @@ export function playLife(maxSteps = Infinity, onStep?: () => void): LifeReport {
         bestJob: best.name,
         bestPay: best.getIncome(),
         ended,
+        evilAfter: evil,
     }
     if (ended == "evil") rebirthTwo()
     else rebirthOne()
+    report.evilAfter = gameData.evil
     return report
 }

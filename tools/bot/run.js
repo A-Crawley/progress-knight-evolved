@@ -1,7 +1,8 @@
 // Plays the bot (strategy.ts) from a new game, life after life, and reports
 // how far each life got: lifespan, the age it reached, the real time it
 // would take a player (with and without time warping), the best job pay and
-// the Arcane and Dark magic levels.
+// the Arcane and Dark magic levels. It ends with a milestone summary: the
+// first life, and the real time, to reach each amount of evil and each age.
 //
 //   npm run bot -- [--lives 40] [--minutes 10] [--evil 500] [--out lives.jsonl]
 //
@@ -12,6 +13,7 @@ import fs from "node:fs"
 import { parseArgs } from "node:util"
 import { initGameData } from "../../src/game/engine.ts"
 import { gameData } from "../../src/game/state.ts"
+import { milestones } from "./milestones.ts"
 import { playLife } from "./strategy.ts"
 
 const {values} = parseArgs({options: {
@@ -51,11 +53,23 @@ function darkMagic(levels) {
         .map(([id, level]) => id + " " + level).join(" ")
 }
 
+function milestoneRow(milestone) {
+    const amount = (milestone.kind == "evil" ? "evil " : "age ") + milestone.amount.toLocaleString("en")
+    const reached = milestone.life == null ? "not reached"
+        : "life " + milestone.life + "  " + hours(milestone.seconds)
+    return "  " + amount.padEnd(12) + reached
+}
+
 initGameData()
 const started = Date.now()
+const reports = []
 for (let i = 0; i < maxLives && Date.now() - started < maxMs && gameData.evil < maxEvil; i++) {
     const report = playLife()
+    reports.push(report)
     console.log(row(report))
     out?.write(JSON.stringify(report) + "\n")
 }
 out?.end()
+
+console.log("\nMilestones (first life, and real time to the end of it)")
+for (const milestone of milestones(reports)) console.log(milestoneRow(milestone))
