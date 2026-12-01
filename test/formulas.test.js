@@ -81,6 +81,25 @@ test("Time warping speeds the game up by 1 + log13(level + 1) when enabled", asy
     assert.equal(game.api.getGameSpeed(), 4)
 })
 
+test("a log curve's divisor shrinks the log, and leaving it out divides by 1", async () => {
+    const game = await loadGame()
+    const skill = game.task("Time warping")
+    skill.level = 99
+    skill.baseData = {...skill.baseData, effectCurve: {type: "log", base: 10}}
+    assert.equal(skill.getEffect(), 3) // 1 + log10(100)
+    skill.baseData = {...skill.baseData, effectCurve: {type: "log", base: 10, divisor: 4}}
+    assert.equal(skill.getEffect(), 1.5) // 1 + log10(100) / 4
+})
+
+test("a max level multiplies xp by 1 + maxLevel / 10 while nothing boosts the bonus", async () => {
+    const game = await loadGame()
+    const beggar = game.task("Beggar")
+    beggar.maxLevel = 50
+    assert.equal(beggar.getMaxLevelMultiplier(), 6)
+    assert.equal(game.api.getMaxLevelMultiplier(50), 6)
+    assert.equal(beggar.getXpGain(), 60)
+})
+
 test("lifespan is 70 years, extended by Immortality and Super immortality", async () => {
     const game = await loadGame()
     assert.equal(game.api.daysToYears(game.api.getLifespan()), 70)
@@ -151,4 +170,52 @@ test("time stops when paused or when lifespan is reached", async () => {
     game.ticks(10)
     assert.equal(game.api.isAlive(), false)
     assert.equal(game.gameData.coins, coins)
+})
+
+test("Life drain and Undying lengthen life on gentle log curves", async () => {
+    const game = await loadGame()
+    game.task("Life drain").level = 99 // 1 + log10(100) / 12
+    assert.equal(game.task("Life drain").getEffect(), 1 + 2 / 12)
+    game.task("Undying").level = 99 // 1 + log10(100) / 8
+    assert.equal(game.task("Undying").getEffect(), 1.25)
+    assert.ok(Math.abs(game.api.getLifespan() - 365 * 70 * (1 + 2 / 12) * 1.25) < 1e-6)
+})
+
+test("at the levels long lives reach, Life drain alone stays under 300 years and Undying passes it", async () => {
+    const game = await loadGame()
+    // Where the bot's long lives settle (npm run bot): Immortality near
+    // 1,500, and the lifespan skills, which it favours, near 2,700
+    game.task("Immortality").level = 1500
+    game.task("Life drain").level = 2700
+    const years = () => game.api.getLifespan() / 365
+    assert.ok(years() > 250 && years() < 300, "Life drain alone: " + years())
+    game.task("Undying").level = 2700
+    assert.ok(years() > 300, "with Undying: " + years())
+})
+
+test("Forbidden lore speeds up Magic and Arcane Association xp, and nothing else", async () => {
+    const game = await loadGame()
+    game.task("Forbidden lore").level = 100 // x2
+    assert.equal(game.task("Immortality").getXpGain(), 20)
+    assert.equal(game.task("Mana control").getXpGain(), 20)
+    assert.equal(game.task("Apprentice mage").getXpGain(), 20)
+    assert.equal(game.task("Concentration").getXpGain(), 10)
+    assert.equal(game.task("Squire").getXpGain(), 10)
+})
+
+test("Hex of haste speeds the game up on a log curve, with Time warping", async () => {
+    const game = await loadGame()
+    game.task("Hex of haste").level = 99 // 1 + log10(100) / 8
+    assert.equal(game.task("Hex of haste").getEffect(), 1.25)
+    assert.equal(game.api.getGameSpeed(), 5)
+    game.api.setTimeWarping()
+    assert.equal(game.api.getGameSpeed(), 4)
+})
+
+test("Lingering memories raises what a max level is worth", async () => {
+    const game = await loadGame()
+    game.task("Beggar").maxLevel = 50
+    game.task("Lingering memories").level = 2000 // x2 on maxLevel / 10
+    assert.equal(game.task("Beggar").getMaxLevelMultiplier(), 11)
+    assert.equal(game.task("Beggar").getXpGain(), 110)
 })

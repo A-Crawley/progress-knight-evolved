@@ -166,3 +166,14 @@ test("isUnlocked says whether an unlock has been reached, by id, without changin
     assert.equal(game.api.isUnlocked("shop"), true)
     assert.equal(game.api.isUnlocked("dark_magic"), false)
 })
+
+test("the five later Dark magic skills each wait for their evil", async () => {
+    const game = await loadGame()
+    const gates = [["Life drain", 50], ["Forbidden lore", 150], ["Hex of haste", 250], ["Lingering memories", 1000], ["Undying", 2500]]
+    for (const [name, evil] of gates) {
+        game.api.gameData.evil = evil - 1
+        assert.equal(isUnlocked(game, name), false, name + " at " + (evil - 1))
+        game.api.gameData.evil = evil
+        assert.equal(isUnlocked(game, name), true, name + " at " + evil)
+    }
+})

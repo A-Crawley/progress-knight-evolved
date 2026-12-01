@@ -2,7 +2,7 @@
 
 // What a skill or item multiplies by its effect
 export type TargetedStat = "xp" | "income" | "expense"
-export type GlobalStat = "happiness" | "lifespan" | "gameSpeed" | "evilGain"
+export type GlobalStat = "happiness" | "lifespan" | "gameSpeed" | "evilGain" | "maxLevelBonus"
 export type Stat = TargetedStat | GlobalStat
 
 // xp, income and expense boosts say what they apply to ("all", "jobs",
@@ -21,7 +21,7 @@ export type RequirementSpec = TaskRequirementSpec | CoinRequirementSpec | AgeReq
 
 // Replaces a skill's default effect of 1 + effect * level
 export type EffectCurve =
-    | {readonly type: "log", readonly base: number}
+    | {readonly type: "log", readonly base: number, readonly divisor?: number}
     | {readonly type: "logReduction", readonly base: number, readonly divisor: number, readonly minimum: number}
 
 interface Definition {
