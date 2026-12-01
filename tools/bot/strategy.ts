@@ -7,7 +7,8 @@
 // needs Mana control 400, out of reach on a Merchant's happiness):
 //
 // - Spend up to 90% of income on the best property, then misc items.
-// - Level every skill evenly: always the unlocked skill with the lowest level.
+// - Level skills evenly, by weight: always the unlocked skill with the
+//   lowest level / weight (SKILL_WEIGHTS, 1 for most).
 // - Jobs: the best Common job until Squire opens, then up the Military line
 //   to Elite knight. Only with Elite knight reached in this life, the Arcane
 //   Association: each Arcane job up to the level the next one needs, and
@@ -108,6 +109,18 @@ function chairmanSkill(): Skill | null {
     return gameData.taskData[namesById["mana_control"]] as Skill
 }
 
+// Skills the bot levels further than the rest: a skill with weight 2 is
+// kept at twice the level of one with weight 1. The lifespan skills and
+// Forbidden lore (which speeds up Immortality) are what get lives past
+// 300. Favouring Dark influence and Demon training instead stalled lives at
+// 70 and 198 years, so every other skill, the Fundamentals included, stays
+// at 1.
+export const SKILL_WEIGHTS: Record<string, number> = {
+    life_drain: 2,
+    undying: 2,
+    forbidden_lore: 2,
+}
+
 export function chooseSkill(): void {
     const focus = chairmanSkill()
     if (focus) {
@@ -115,9 +128,14 @@ export function chooseSkill(): void {
         return
     }
     let lowest: Skill | null = null
+    let lowestShare = Infinity
     for (const skill of skills) {
-        const candidate = gameData.taskData[skill.name] as Skill
-        if (unlocked(skill.name) && (!lowest || candidate.level < lowest.level)) lowest = candidate
+        if (!unlocked(skill.name)) continue
+        const share = levelOf(skill.id) / (SKILL_WEIGHTS[skill.id] ?? 1)
+        if (share < lowestShare) {
+            lowest = gameData.taskData[skill.name] as Skill
+            lowestShare = share
+        }
     }
     if (lowest) gameData.currentSkill = lowest
 }

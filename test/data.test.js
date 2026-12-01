@@ -52,7 +52,7 @@ test("reveals unlocks only reveal categories that exist", async () => {
 })
 
 test("boosts use known stats and only target things that exist", async () => {
-    const stats = new Set(["xp", "income", "expense", "happiness", "lifespan", "gameSpeed", "evilGain"])
+    const stats = new Set(["xp", "income", "expense", "happiness", "lifespan", "gameSpeed", "evilGain", "maxLevelBonus"])
     const targets = new Set(["all", "jobs", "skills", "items",
         ...[...jobs, ...skills, ...items].map(definition => definition.category),
         ...[...jobs, ...skills].map(definition => definition.id)])
@@ -72,6 +72,7 @@ test("effect curves are complete", async () => {
         assert.ok(["log", "logReduction"].includes(curve.type), skill.name)
         assert.ok(curve.base > 1, skill.name + " base")
         if (curve.type == "logReduction") assert.ok(curve.divisor > 0 && curve.minimum > 0, skill.name)
+        if (curve.type == "log" && "divisor" in curve) assert.ok(curve.divisor > 0, skill.name + " divisor")
     }
 })
 

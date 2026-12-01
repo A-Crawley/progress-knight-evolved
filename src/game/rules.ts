@@ -33,7 +33,8 @@ export function getSourceEffect(source: SkillDefinition | ItemDefinition): () =>
 }
 
 // Multiplies value by the effect of every skill and item that boosts a
-// global stat (happiness, lifespan, gameSpeed, evilGain), in definition order
+// global stat (happiness, lifespan, gameSpeed, evilGain, maxLevelBonus), in
+// definition order
 export function applyStatBoosts(stat: GlobalStat, value: number): number {
     for (const source of [...skills, ...items]) {
         for (const boost of source.boosts || []) {
@@ -41,6 +42,12 @@ export function applyStatBoosts(stat: GlobalStat, value: number): number {
         }
     }
     return value
+}
+
+// The xp multiplier a task gets from its max level: 1 + maxLevel / 10, the
+// share past 1 scaled by whatever boosts maxLevelBonus
+export function getMaxLevelMultiplier(maxLevel: number): number {
+    return 1 + maxLevel / 10 * applyStatBoosts("maxLevelBonus", 1)
 }
 
 export function applyMultipliers(value: number, multipliers: (() => number)[]): number {
