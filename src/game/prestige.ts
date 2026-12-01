@@ -1,7 +1,10 @@
 // The prestige shops: Tithes, Contracts, Vessels and Laws. Each sells one-off
-// offers for its layer's currency. An offer is shown once it opens, either
-// after enough of the shop's resets or once enough of its currency has been
-// held, and both of those only ever go up, so an open offer stays open.
+// offers. Tithes and Contracts are paid in their own layer's currency (evil,
+// souls); Vessels and Laws in the currency one layer down (souls, echoes),
+// so earlier currencies keep being spent (plan decision P3). An offer is
+// shown once it opens, either after enough of the shop's own resets or once
+// enough of the currency it's paid in has been held, and both of those only
+// ever go up, so an open offer stays open.
 // A shop's offers are lost when the layer above it resets (engine.ts).
 //
 // Only reads data.ts and state.ts, so rules.ts can use it for offer boosts.
@@ -20,12 +23,13 @@ export const MAX_SHOP_OFFERS = 10
 
 type ResetCount = "rebirthTwoCount" | "pactCount" | "unmakeCount" | "apotheosisCount"
 
-// What each shop is paid in, and the reset its offers count
+// What each shop is paid in (and opens on by the most held), and the reset
+// its offers count: the reset of the shop's own layer
 export const shops: Record<PrestigeShop, {readonly currency: Currency, readonly resets: ResetCount}> = {
     tithes: {currency: "evil", resets: "rebirthTwoCount"},
     contracts: {currency: "souls", resets: "pactCount"},
-    vessels: {currency: "echoes", resets: "unmakeCount"},
-    laws: {currency: "divinity", resets: "apotheosisCount"},
+    vessels: {currency: "souls", resets: "unmakeCount"},
+    laws: {currency: "echoes", resets: "apotheosisCount"},
 }
 
 // Throws unless the offers fit the shops: known shops, unique ids, a cost

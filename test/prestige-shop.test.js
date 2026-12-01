@@ -18,10 +18,10 @@ test("the game ships no offers yet", async () => {
     for (const shop of ["tithes", "contracts", "vessels", "laws"]) assert.deepEqual(game.api.getShopOffers(shop), [])
 })
 
-test("each shop is paid in its layer's currency", async () => {
+test("Tithes and Contracts are paid in their own layer's currency, Vessels and Laws in the one below", async () => {
     const game = await loadShops()
     assert.deepEqual(Object.fromEntries(Object.entries(game.api.shops).map(([shop, {currency}]) => [shop, currency])),
-        {tithes: "evil", contracts: "souls", vessels: "echoes", laws: "divinity"})
+        {tithes: "evil", contracts: "souls", vessels: "souls", laws: "echoes"})
 })
 
 test("an offer that opens at 0 resets is open from the start", async () => {
@@ -80,7 +80,7 @@ test("an offer can't be bought without enough currency, before it opens, or if i
 
 test("a shop's offers are lost when the layer above it resets, and kept below that", async () => {
     const game = await loadShops()
-    Object.assign(game.gameData, {evil: 10, souls: 5, echoes: 1, divinity: 1})
+    Object.assign(game.gameData, {evil: 10, souls: 6, echoes: 1})
     for (const id of ["test_tithe_xp", "test_contract_souls", "test_vessel_income", "test_law_speed"]) assert.ok(game.api.buyOffer(id), id)
     const owned = () => [...game.gameData.ownedOffers].sort()
 
@@ -100,7 +100,7 @@ test("an owned offer's boost works like a skill's, and does nothing until owned"
     const farmer = game.api.getTaskById("farmer")
     const xp = beggar.getXpGain(), income = beggar.getIncome(), farmerIncome = farmer.getIncome(), speed = game.api.getGameSpeed(), souls = game.api.getSoulGain()
 
-    Object.assign(game.gameData, {evil: 10, souls: 5, echoes: 1, divinity: 1})
+    Object.assign(game.gameData, {evil: 10, souls: 6, echoes: 1})
     for (const id of ["test_tithe_xp", "test_contract_souls", "test_vessel_income", "test_law_speed"]) game.api.buyOffer(id)
 
     assert.equal(beggar.getXpGain(), xp * 2)
@@ -133,4 +133,37 @@ test("offers that don't fit the shops are rejected", async () => {
         [tooMany, /more than 10 offers/],
     ]
     for (const [offers, message] of bad) assert.throws(() => game.api.checkOffers(offers), message)
+})
+
+test("a Vessel is bought with souls and a Law with echoes", async () => {
+    const game = await loadShops()
+    Object.assign(game.gameData, {souls: 3, echoes: 2, divinity: 50})
+    assert.ok(game.api.buyOffer("test_vessel_income"))
+    assert.ok(game.api.buyOffer("test_law_speed"))
+    assert.deepEqual([game.gameData.souls, game.gameData.echoes, game.gameData.divinity], [2, 1, 50], "divinity isn't spent")
+
+    const poor = await loadShops()
+    Object.assign(poor.gameData, {souls: 0, echoes: 0, divinity: 50})
+    assert.equal(poor.api.buyOffer("test_vessel_income"), false, "no souls")
+    assert.equal(poor.api.buyOffer("test_law_speed"), false, "no echoes")
+})
+
+test("Vessels and Laws open on the most of their paid currency held, and on their own layer's resets", async () => {
+    const offers = [
+        {id: "vessel_held", layer: "vessels", cost: 1, opensAt: {held: 40}, effect: {feature: true}},
+        {id: "vessel_reset", layer: "vessels", cost: 1, opensAt: {resets: 1}, effect: {feature: true}},
+        {id: "law_held", layer: "laws", cost: 1, opensAt: {held: 5}, effect: {feature: true}},
+        {id: "law_reset", layer: "laws", cost: 1, opensAt: {resets: 1}, effect: {feature: true}},
+    ]
+    const game = await loadEngine({offers})
+    const open = () => ["vessels", "laws"].flatMap(shop => game.api.getOpenOffers(shop).map(offer => offer.id))
+    Object.assign(game.gameData, {souls: 39, echoes: 4, divinity: 500})
+    game.fastTicks(1)
+    assert.deepEqual(open(), [], "just short, and divinity opens nothing")
+    Object.assign(game.gameData, {souls: 40, echoes: 5})
+    game.fastTicks(1)
+    assert.deepEqual(open(), ["vessel_held", "law_held"])
+    game.api.unmakeTime()
+    game.api.apotheosis()
+    assert.deepEqual(open(), ["vessel_held", "vessel_reset", "law_held", "law_reset"])
 })
