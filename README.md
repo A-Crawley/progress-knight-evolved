@@ -17,6 +17,12 @@ The game is built with [Vite](https://vite.dev/). You need Node.js 22 or later.
 - `npm run typecheck`: TypeScript type checking
 - `npm run build`: build the site into `dist/`; `npm run preview` serves the build
 
+#### Running the bot
+`npm run bot -- [--lives 40] [--minutes 10] [--evil 500] [--out lives.jsonl]` plays a scripted good player (`tools/bot/strategy.ts`) from a new game, life after life, until the first limit is hit. It needs Node 23.6 or later.
+
+- **Each life:** how it ended, evil held, lifespan and age reached, real time with and without time warping, the job worked and the best-paid unlocked job, the Arcane levels and every Dark magic skill above level 0. `--out` writes each life's full report as a line of JSON.
+- **Milestones:** at the end, the first life to reach each amount of evil (1 to 10,000) and each age (70 to 500), with the real time up to the end of that life, or "not reached".
+
 #### Recording a playthrough
 `npm run dev:record` runs the game on http://localhost:5180/progress-knight-evolved/ and records how you play, so the play can be compared with the bot's. Only this command includes the recorder: `npm run dev`, the tests and the built site never do. It makes no network requests.
 
