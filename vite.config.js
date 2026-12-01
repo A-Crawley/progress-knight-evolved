@@ -46,7 +46,13 @@ export default defineConfig(({mode}) => {
     return {
         // The game is published at https://a-crawley.github.io/progress-knight-evolved/
         base: "/progress-knight-evolved/",
-        plugins: recording ? [react(), recordBuildInfo()] : [react()],
+        // The build info is provided in every mode, not just record mode.
+        // main.tsx's import of the recorder only runs in record mode, and
+        // the build drops it as dead code, but the dev server's dependency
+        // scan still follows it to this module. Without the plugin the scan
+        // fails, Vite bundles React during the first page load instead, and
+        // that load mixes two copies of React ("Invalid hook call").
+        plugins: [react(), recordBuildInfo()],
         // A hot reload would restart the game under the recorder
         server: recording ? {port: RECORD_PORT, strictPort: true, hmr: false} : undefined,
     }
