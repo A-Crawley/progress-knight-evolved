@@ -78,3 +78,14 @@ test("the bot signs a ready Pact, then waits for lifespan to level off before th
     const second = bot.playLife(1)
     assert.notEqual(second.ended, "pact", "a lifespan that hasn't levelled off yet: rebuild first")
 })
+
+test("the bot buys the open Tithes it can afford, cheapest first, and binds its categories", async () => {
+    const {game, bot} = await loadBot()
+    Object.assign(game.gameData, {rebirthTwoCount: 10, evil: 1600})
+    game.fastTicks(1) // most held 1,600: Borrowed years and Ember of greed open too
+    bot.buyPrestige()
+    // Open: Bound memories 100, Borrowed years 500, Ember of greed 1,000, Second binding 1,500
+    assert.deepEqual([...game.gameData.ownedOffers].sort(), ["borrowed_years", "bound_memories", "ember_of_greed"])
+    assert.ok(game.gameData.evil < 1500 && game.gameData.evil >= 0)
+    assert.deepEqual(game.gameData.boundCategories, ["Magic"], "one binding owned")
+})
