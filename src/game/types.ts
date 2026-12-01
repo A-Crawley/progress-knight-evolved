@@ -2,7 +2,7 @@
 
 // What a skill or item multiplies by its effect
 export type TargetedStat = "xp" | "income" | "expense"
-export type GlobalStat = "happiness" | "lifespan" | "gameSpeed" | "evilGain" | "maxLevelBonus"
+export type GlobalStat = "happiness" | "lifespan" | "gameSpeed" | "evilGain" | "soulGain" | "echoGain" | "maxLevelBonus"
 export type Stat = TargetedStat | GlobalStat
 
 // xp, income and expense boosts say what they apply to ("all", "jobs",
@@ -13,11 +13,18 @@ export type Boost =
 
 // One condition for unlocking something. A definition's conditions are all
 // of the same kind.
-export type TaskRequirementSpec = {readonly task: string, readonly level: number, readonly coins?: never, readonly age?: never, readonly evil?: never}
-export type CoinRequirementSpec = {readonly coins: number, readonly task?: never, readonly level?: never, readonly age?: never, readonly evil?: never}
-export type AgeRequirementSpec = {readonly age: number, readonly task?: never, readonly level?: never, readonly coins?: never, readonly evil?: never}
-export type EvilRequirementSpec = {readonly evil: number, readonly task?: never, readonly level?: never, readonly coins?: never, readonly age?: never}
+// Each spec rules out the other kinds' keys, so a mix fails the typecheck.
+type SpecKey = "task" | "level" | "coins" | "age" | "evil" | "souls" | "echoes" | "divinity"
+type None<Keys extends SpecKey> = {readonly [Key in Keys]?: never}
+export type TaskRequirementSpec = {readonly task: string, readonly level: number} & None<Exclude<SpecKey, "task" | "level">>
+export type CoinRequirementSpec = {readonly coins: number} & None<Exclude<SpecKey, "coins">>
+export type AgeRequirementSpec = {readonly age: number} & None<Exclude<SpecKey, "age">>
+export type EvilRequirementSpec = {readonly evil: number} & None<Exclude<SpecKey, "evil">>
+export type SoulsRequirementSpec = {readonly souls: number} & None<Exclude<SpecKey, "souls">>
+export type EchoesRequirementSpec = {readonly echoes: number} & None<Exclude<SpecKey, "echoes">>
+export type DivinityRequirementSpec = {readonly divinity: number} & None<Exclude<SpecKey, "divinity">>
 export type RequirementSpec = TaskRequirementSpec | CoinRequirementSpec | AgeRequirementSpec | EvilRequirementSpec
+    | SoulsRequirementSpec | EchoesRequirementSpec | DivinityRequirementSpec
 
 // Replaces a skill's default effect of 1 + effect * level
 export type EffectCurve =

@@ -1,5 +1,6 @@
 import { itemCategories } from "./data.ts"
 import { gameData } from "./state.ts"
+import type { Currency } from "./state.ts"
 import { getBaseLog, applyMultipliers, applySpeed, daysToYears, getMaxLevelMultiplier } from "./rules.ts"
 import type { JobDefinition, SkillDefinition, ItemDefinition } from "./types.ts"
 
@@ -144,7 +145,7 @@ export interface TaskCondition extends Condition {
 export abstract class Requirement<C extends Condition = Condition> {
     declare requirements: C[]
     declare completed: boolean
-    declare type: "task" | "coins" | "age" | "evil"
+    declare type: "task" | "coins" | "age" | Currency
 
     constructor(requirements: C[]) {
         this.requirements = requirements
@@ -198,13 +199,16 @@ export class AgeRequirement extends Requirement {
     }
 }
 
-export class EvilRequirement extends Requirement {
-    constructor(requirements: Condition[]) {
+// Holding enough of a prestige currency: evil, souls, echoes or divinity
+export class CurrencyRequirement extends Requirement {
+    declare type: Currency
+
+    constructor(currency: Currency, requirements: Condition[]) {
         super(requirements)
-        this.type = "evil"
+        this.type = currency
     }
 
     getCondition(requirement: Condition): boolean {
-        return gameData.evil >= requirement.requirement
+        return gameData[this.type] >= requirement.requirement
     }
 }

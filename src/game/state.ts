@@ -7,6 +7,10 @@ export type LifeEnd = "rebirth" | "evil"
 
 // The highest level a job or skill reached in a life. The id is kept rather
 // than the name so a renamed task still resolves (unknown ids show as such).
+// The currencies the prestige layers gain, lowest layer first
+export type Currency = "evil" | "souls" | "echoes" | "divinity"
+export const currencies: readonly Currency[] = ["evil", "souls", "echoes", "divinity"]
+
 export interface LifeBest {
     id: string
     level: number
@@ -38,6 +42,18 @@ export interface GameData {
 
     rebirthOneCount: number
     rebirthTwoCount: number
+
+    // The prestige layers above evil, and how often each was reset
+    souls: number
+    echoes: number
+    divinity: number
+    pactCount: number
+    unmakeCount: number
+    apotheosisCount: number
+
+    // The most of each prestige currency ever held. Never cleared; prestige
+    // shop offers can open on it (prestige.ts).
+    mostHeld: Record<Currency, number>
 
     lives: Life[] // finished lives, newest last
     lifePeakCoins: number // the most coins held in this life so far
@@ -73,6 +89,14 @@ export const gameData: GameData = {
 
     rebirthOneCount: 0,
     rebirthTwoCount: 0,
+
+    souls: 0,
+    echoes: 0,
+    divinity: 0,
+    pactCount: 0,
+    unmakeCount: 0,
+    apotheosisCount: 0,
+    mostHeld: {evil: 0, souls: 0, echoes: 0, divinity: 0},
 
     // Saved since save version 5
     lives: [],

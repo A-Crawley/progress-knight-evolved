@@ -4,13 +4,13 @@
 // also run without a browser. ui.js shows this state on the page.
 
 import { jobs, skills, items, unlocks, startingItems, namesById, idsByName, jobBaseData, jobCategories, skillBaseData, itemBaseData } from "./data.ts"
-import { gameData, MAX_LIVES } from "./state.ts"
-import type { LifeBest, LifeEnd } from "./state.ts"
+import { gameData, MAX_LIVES, currencies } from "./state.ts"
+import type { LifeBest, LifeEnd, Currency } from "./state.ts"
 import { updateSpeed, getSourceEffect, applyStatBoosts, applySpeed, daysToYears, getLifespan } from "./rules.ts"
-import { Job, Skill, Item, TaskRequirement, CoinRequirement, AgeRequirement, EvilRequirement } from "./classes.ts"
+import { Job, Skill, Item, TaskRequirement, CoinRequirement, AgeRequirement, CurrencyRequirement } from "./classes.ts"
 import type { Requirement } from "./classes.ts"
 import type { AnyDefinition, JobDefinition, SkillDefinition, ItemDefinition, TargetedStat,
-    TaskRequirementSpec, CoinRequirementSpec, AgeRequirementSpec, EvilRequirementSpec } from "./types.ts"
+    TaskRequirementSpec, CoinRequirementSpec, AgeRequirementSpec } from "./types.ts"
 
 export let skillWithLowestMaxXp: Skill | null = null
 
@@ -96,6 +96,23 @@ function getEvil() {
 
 export function getEvilGain() {
     return applyStatBoosts("evilGain", 1)
+}
+
+// What signing the Pact gains
+export function getSoulGain() {
+    return applyStatBoosts("soulGain", 1)
+}
+
+// What unmaking time gains
+export function getEchoGain() {
+    return applyStatBoosts("echoGain", 1)
+}
+
+// Raises the most of each currency ever held to what is held now
+function updateMostHeld(): void {
+    for (const currency of currencies) {
+        if (gameData[currency] > gameData.mostHeld[currency]) gameData.mostHeld[currency] = gameData[currency]
+    }
 }
 
 function applyExpenses() {
@@ -322,7 +339,10 @@ export function createRequirement(definition: AnyDefinition): Requirement {
     }
     if (types.has("coins")) return new CoinRequirement((specs as readonly CoinRequirementSpec[]).map(spec => ({requirement: spec.coins})))
     if (types.has("age")) return new AgeRequirement((specs as readonly AgeRequirementSpec[]).map(spec => ({requirement: spec.age})))
-    if (types.has("evil")) return new EvilRequirement((specs as readonly EvilRequirementSpec[]).map(spec => ({requirement: spec.evil})))
+    for (const currency of currencies) {
+        if (!types.has(currency)) continue
+        return new CurrencyRequirement(currency, specs.map(spec => ({requirement: (spec as Partial<Record<Currency, number>>)[currency] as number})))
+    }
     throw new Error(definition.name + " has an unknown kind of requirement")
 }
 
@@ -390,6 +410,7 @@ export function rebirthTwo() {
 
     resetEvilLayer()
     gameData.evil += evilGain
+    updateMostHeld()
 }
 
 // Layers, lowest first. Each one calls the layer below it, then clears what
@@ -451,6 +472,7 @@ export function update() {
     updateRequirements()
     // Only watches the coins; it changes nothing the game uses
     gameData.lifePeakCoins = getLifePeakCoins()
+    updateMostHeld()
 }
 
 // The game always advances in fixed steps of 1 / updateSpeed seconds, however

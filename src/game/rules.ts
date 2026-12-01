@@ -33,7 +33,8 @@ export function getSourceEffect(source: SkillDefinition | ItemDefinition): () =>
 }
 
 // Multiplies value by the effect of every skill and item that boosts a
-// global stat (happiness, lifespan, gameSpeed, evilGain, maxLevelBonus), in
+// global stat (happiness, lifespan, gameSpeed, evilGain, soulGain, echoGain,
+// maxLevelBonus), in
 // definition order
 export function applyStatBoosts(stat: GlobalStat, value: number): number {
     for (const source of [...skills, ...items]) {
