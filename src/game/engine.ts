@@ -106,17 +106,19 @@ export function getEvilGain() {
 
 // What signing the Pact gains: the square root of a tenth of the evil held,
 // times whatever boosts soulGain, rounded down. 15 souls at the gate.
-export function getSoulGain() {
-    return Math.floor(Math.sqrt(gameData.evil / 10) * applyStatBoosts("soulGain", 1))
+export function getSoulGain(evil = gameData.evil) {
+    return Math.floor(Math.sqrt(evil / 10) * applyStatBoosts("soulGain", 1))
 }
 
-// The evil to hold for the next soul, beyond what signing now gains: the
-// amount where the gain first reaches one more. Assumes nothing boosts
-// soulGain past what it does now.
+// The evil to hold for signing to gain this many souls, with soulGain as
+// boosted now
+export function getSoulEvil(souls: number): number {
+    return Math.ceil((souls / applyStatBoosts("soulGain", 1)) ** 2 * 10)
+}
+
+// The evil where the next soul comes, beyond what signing now gains
 export function getNextSoulEvil(): number {
-    const boost = applyStatBoosts("soulGain", 1)
-    const next = getSoulGain() + 1
-    return Math.ceil((next / boost) ** 2 * 10)
+    return getSoulEvil(getSoulGain() + 1)
 }
 
 // The Pact's gate: 2,500 evil held and age 300, both reached in this life

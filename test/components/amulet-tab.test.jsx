@@ -141,3 +141,49 @@ test("only the 10 latest past lives show until Show all", async () => {
     fireEvent.click(screen.getByRole("button", { name: "Show recent lives" }))
     assert.equal(pastRows().length, 11)
 })
+
+const shown = id => document.getElementById(id) !== null && !isHidden(id)
+const squash = element => element.textContent.replace(/\s+/g, " ").trim()
+
+test("the Pact is out of sight until evil has been embraced, then glimpsed with its gate", async () => {
+    const game = await renderComponent("AmuletTab.tsx", "AmuletTab")
+    assert.equal(shown("pactTeaser"), false)
+    assert.equal(document.getElementById("pactCard"), null)
+
+    game.gameData.rebirthTwoCount = 1
+    game.gameData.evil = 640
+    game.rerender()
+    assert.equal(shown("pactTeaser"), true)
+    const teaser = document.getElementById("pactTeaser")
+    assert.ok(screen.getByRole("img", { name: "Hold 2,500 evil: 640 of 2,500" }))
+    assert.match(squash(teaser), /Reach age 300/)
+    for (const part of ["Your lifespan is 70, short of 300.", "It unlocks with Chairman 1,000.", "Reward at 2,500 evil", "+15 souls"]) {
+        assert.ok(squash(teaser).includes(part), part)
+    }
+    assert.equal(screen.queryByRole("button", { name: /Sign now/ }), null, "nothing to sign yet")
+})
+
+test("a ready Pact shows its gain, takes the gold button and signs", async () => {
+    const game = await renderComponent("AmuletTab.tsx", "AmuletTab")
+    Object.assign(game.gameData, { rebirthTwoCount: 3, evil: 2840, souls: 7 })
+    for (const name of ["Pact evil", "Pact age", "Rebirth note 2"]) game.gameData.requirements[name].completed = true
+    game.rerender()
+
+    assert.equal(shown("pactTeaser"), false, "the glimpse gives way")
+    assert.equal(text("pactGainDisplay"), "+16")
+    const card = document.getElementById("pactCard")
+    for (const part of ["Next soul at 2,890 evil", "2,840 / 2,890", "You hold 7.", "0 pacts signed so far"]) {
+        assert.ok(squash(card).includes(part), part)
+    }
+    const sign = screen.getByRole("button", { name: "Sign now for 16 souls" })
+    assert.ok(sign.classList.contains("amulet-cta"))
+    assert.ok(document.getElementById("rebirthOneButton").classList.contains("quiet-button"), "Touch the eye steps back")
+
+    fireEvent.click(sign)
+    assert.equal(game.gameData.pactCount, 1)
+    assert.equal(game.gameData.souls, 23)
+    assert.equal(game.gameData.evil, 0)
+    assert.equal(document.getElementById("pactCard"), null, "the next life has to reach the gate again")
+    assert.equal(shown("pactTeaser"), true)
+    assert.ok(document.getElementById("rebirthOneButton").classList.contains("amulet-cta"))
+})

@@ -140,7 +140,7 @@ export function readSnapshot(): Snapshot {
     }
 }
 
-const rebirths: PlayerAction["type"][] = ["rebirthOne", "rebirthTwo"]
+const rebirths: PlayerAction["type"][] = ["rebirthOne", "rebirthTwo", "signPact"]
 
 export class Recorder {
     private readonly store: RecordingStore
