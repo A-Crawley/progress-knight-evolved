@@ -38,8 +38,9 @@ function addMultipliers() {
 
         task.xpMultipliers = [task.getMaxLevelMultiplier.bind(task), getHappiness]
         task.xpMultipliers.push(...getBoostEffects("xp", task))
-        // Dark magic is fuelled by evil
+        // Dark magic is fuelled by evil, and the Infernal arts by souls
         if (task.baseData.category == "Dark magic") task.xpMultipliers.push(getEvil)
+        if (task.baseData.category == "Infernal arts") task.xpMultipliers.push(getSouls)
 
         if (task instanceof Job) {
             task.incomeMultipliers = [task.getLevelMultiplier.bind(task)]
@@ -97,6 +98,10 @@ export function getHappiness() {
 
 function getEvil() {
     return gameData.evil
+}
+
+function getSouls() {
+    return gameData.souls
 }
 
 // Souls multiply the evil gained, 1 + souls / 10

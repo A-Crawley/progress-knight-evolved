@@ -143,6 +143,18 @@ const skillList = [
         tooltip: "Bind the memories of your past lives to your soul, so that what you once mastered returns all the faster."},
     {id: "undying", name: "Undying", category: "Dark magic", maxXp: 100, effect: 0.01, description: "Longer lifespan", effectCurve: {type: "log", base: 10, divisor: 8}, boosts: [{stat: "lifespan"}], requires: [{evil: 2500}],
         tooltip: "Offer your mortality to the evil within. Death will still come for you, but it will have to wait."},
+
+    // Infernal arts: opened by souls, as Dark magic is by evil, and fuelled by
+    // them (engine.ts). Infernal oratory, for the Infernal Court's pay, comes
+    // with the Court (GAME-125).
+    {id: "soul_harvest", name: "Soul harvest", category: "Infernal arts", maxXp: 100, effect: 0.01, description: "Soul gain", boosts: [{stat: "soulGain"}], requires: [{souls: 1}],
+        tooltip: "Learn to reap what the Pact leaves behind, so that every signature yields more souls."},
+    {id: "hellfire_vigour", name: "Hellfire vigour", category: "Infernal arts", maxXp: 100, effect: 0.01, description: "Longer lifespan", effectCurve: {type: "log", base: 10, divisor: 8}, boosts: [{stat: "lifespan"}], requires: [{souls: 10}],
+        tooltip: "Let the fires of the pit burn in your veins. They keep the cold of the grave a while longer."},
+    {id: "abyssal_insight", name: "Abyssal insight", category: "Infernal arts", maxXp: 100, effect: 0.01, description: "All xp", boosts: [{stat: "xp", of: "all"}], requires: [{souls: 25}],
+        tooltip: "Gaze into the abyss and learn what it knows. Everything else becomes easier to learn by comparison."},
+    {id: "pact_craft", name: "Pact craft", category: "Infernal arts", maxXp: 100, effect: 0.01, description: "Evil gain", boosts: [{stat: "evilGain"}], requires: [{souls: 50}],
+        tooltip: "Study the wording of your contracts with the pit, and find the clauses that pay you more evil."},
 ] as const satisfies readonly SkillDefinition[]
 export const skills: readonly SkillDefinition[] = skillList
 
@@ -193,8 +205,11 @@ export const items: readonly ItemDefinition[] = itemList
 const unlockList = [
     {id: "the_arcane_association", name: "The Arcane Association", category: "The Arcane Association", requires: [{task: "concentration", level: 200}, {task: "meditation", level: 200}]},
     {id: "dark_magic", name: "Dark magic", category: "Dark magic", hidesNext: true, requires: [{evil: 1}]},
+    {id: "infernal_arts", name: "Infernal arts", category: "Infernal arts", hidesNext: true, requires: [{souls: 1}]},
     {id: "arcane_glimpse", name: "Arcane glimpse", reveals: ["The Arcane Association", "Magic"], permanent: true, requires: [{task: "concentration", level: 100}, {task: "meditation", level: 100}]},
     {id: "dark_glimpse", name: "Dark glimpse", reveals: ["Dark magic"], permanent: true, requires: [{age: 200}]},
+    // Once the Pact can first be signed
+    {id: "infernal_glimpse", name: "Infernal glimpse", reveals: ["Infernal arts"], permanent: true, requires: [{evil: 2500}]},
     {id: "military_glimpse", name: "Military glimpse", reveals: ["Military"], permanent: true, requires: [{task: "strength", level: 1}]},
     // 100 times the Book's upkeep, the rule the other items follow
     {id: "misc_glimpse", name: "Misc glimpse", reveals: ["Misc"], permanent: true, requires: [{coins: 1000}]},
@@ -275,6 +290,7 @@ export const headerRowColors: Record<Category, string> = {
     "Combat": "var(--pk-cat-combat)",
     "Magic": "var(--pk-cat-magic)",
     "Dark magic": "var(--pk-cat-dark-magic)",
+    "Infernal arts": "var(--pk-cat-infernal-arts)",
     "Properties": "var(--pk-cat-properties)",
     "Misc": "var(--pk-cat-misc)",
 }
