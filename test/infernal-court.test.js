@@ -51,3 +51,43 @@ test("Infernal oratory raises the Court's pay, and no other job's", async () => 
     assert.equal(cultist.getIncome(), court * 2)
     assert.equal(chairman.getIncome(), other)
 })
+
+test("Brimstone keep costs and gives more than the best property before it", async () => {
+    const game = await loadEngine()
+    const properties = game.api.items.filter(item => item.category == "Properties")
+    const keep = properties.find(item => item.id == "brimstone_keep")
+    const before = properties.filter(item => item.id != "brimstone_keep")
+    assert.ok(keep.expense > Math.max(...before.map(item => item.expense)))
+    assert.ok(keep.effect > Math.max(...before.map(item => item.effect)))
+    assert.deepEqual(keep.requires, [{souls: 10}])
+})
+
+test("Soul lantern boosts the Infernal arts and Pact ledger the Court, each gated by souls", async () => {
+    const game = await loadEngine()
+    const lantern = game.api.items.find(item => item.id == "soul_lantern"), ledger = game.api.items.find(item => item.id == "pact_ledger")
+    assert.deepEqual([lantern.boosts[0].of, lantern.requires[0].souls], ["Infernal arts", 1])
+    assert.deepEqual([ledger.boosts[0].of, ledger.requires[0].souls], ["The Infernal Court", 10])
+    const harvest = game.api.getTaskById("soul_harvest"), cultist = game.api.getTaskById("cultist")
+    game.gameData.souls = 10
+    const [xp, pay] = [harvest.getXpGain(), cultist.getIncome()]
+    game.api.setMisc("Soul lantern")
+    game.api.setMisc("Pact ledger")
+    assert.equal(harvest.getXpGain(), xp * 1.5)
+    assert.equal(cultist.getIncome(), pay * 2)
+})
+
+test("auto-purchase buys Brimstone keep and the new items once souls open them", async () => {
+    const game = await loadEngine()
+    game.gameData.ownedOffers.add("auto_purchase")
+    game.api.setAutoPurchase(true)
+    game.gameData.paused = true
+    for (const name of ["Grand palace", "Library"]) game.gameData.requirements[name].completed = true
+    game.gameData.currentJob.getIncome = () => 1e10
+    game.fastTicks(1)
+    assert.equal(game.gameData.currentProperty.name, "Grand palace", "no souls yet")
+    game.gameData.souls = 10
+    game.fastTicks(2) // a step notices the souls, the next buys
+    assert.equal(game.gameData.currentProperty.name, "Brimstone keep")
+    const misc = game.gameData.currentMisc.map(item => item.name)
+    assert.ok(misc.includes("Soul lantern") && misc.includes("Pact ledger"), misc.join(", "))
+})

@@ -188,6 +188,9 @@ const itemList = [
         tooltip: "A very rich and meticulously built structure rimmed with fine metals such as silver. Extremely high expenses to maintain for a lavish lifestyle."},
     {id: "grand_palace", name: "Grand palace", category: "Properties", expense: 5000000, effect: 60, requires: [{coins: 500000000}],
         tooltip: "A grand residence completely composed of gold and silver. Provides the utmost luxurious and comfortable living conditions possible for a ludicrous price."},
+    // Gated by souls: the first property after the Pact
+    {id: "brimstone_keep", name: "Brimstone keep", category: "Properties", expense: 60000000, effect: 150, requires: [{souls: 10}],
+        tooltip: "A fortress of black stone above a vent of the pit itself. The air reeks of sulphur, but the Court's favoured live nowhere finer."},
 
     // Misc
     {id: "book", name: "Book", category: "Misc", expense: 10, effect: 1.5, description: "Skill xp", boosts: [{stat: "xp", of: "skills"}], requires: [{coins: 0}],
@@ -206,6 +209,11 @@ const itemList = [
         tooltip: "A dedicated area which provides many fine stationery and equipment designed for furthering your progress in research."},
     {id: "library", name: "Library", category: "Misc", expense: 10000000, effect: 1.5, description: "Skill xp", boosts: [{stat: "xp", of: "skills"}], requires: [{coins: 1000000000}],
         tooltip: "Stores a collection of books, each containing vast amounts of information from basic life skills to complex magic spells."},
+    // Gated by souls
+    {id: "soul_lantern", name: "Soul lantern", category: "Misc", expense: 20000000, effect: 1.5, description: "Infernal arts xp", boosts: [{stat: "xp", of: "Infernal arts"}], requires: [{souls: 1}],
+        tooltip: "A lamp that burns on a captured soul. In its cold green light, the infernal arts come easier."},
+    {id: "pact_ledger", name: "Pact ledger", category: "Misc", expense: 50000000, effect: 2, description: "Infernal Court pay", boosts: [{stat: "income", of: "The Infernal Court"}], requires: [{souls: 10}],
+        tooltip: "A ledger of every contract signed with the Court, kept by a clerk who never sleeps. Your claims on its treasury are always paid."},
 ] as const satisfies readonly ItemDefinition[]
 export const items: readonly ItemDefinition[] = itemList
 
