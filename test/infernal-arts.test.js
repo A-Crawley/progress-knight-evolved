@@ -5,9 +5,9 @@ import { test } from "vitest"
 import assert from "node:assert/strict"
 import { loadEngine } from "./helpers/engine.js"
 
-const ARTS = [["soul_harvest", 1, "soulGain"], ["hellfire_vigour", 10, "lifespan"], ["abyssal_insight", 25, "xp"], ["pact_craft", 50, "evilGain"]]
+const ARTS = [["soul_harvest", 1, "soulGain"], ["infernal_oratory", 1, "income"], ["hellfire_vigour", 10, "lifespan"], ["abyssal_insight", 25, "xp"], ["pact_craft", 50, "evilGain"]]
 
-test("the Infernal arts are four skills, each waiting for its souls", async () => {
+test("the Infernal arts are five skills, each waiting for its souls", async () => {
     const game = await loadEngine()
     const arts = game.api.skills.filter(skill => skill.category == "Infernal arts")
     assert.deepEqual(arts.map(skill => [skill.id, skill.requires[0].souls, skill.boosts[0].stat]), ARTS)

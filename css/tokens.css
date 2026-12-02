@@ -112,6 +112,9 @@ body {
     --pk-cat-dark-magic: #8d1828;
     /* OKLCH hue 160, by the soul colour and away from the platinum coin (P14) */
     --pk-cat-infernal-arts: #007e4e;
+    /* OKLCH hue 185, clear of the Infernal arts (160), souls (150) and the
+       platinum coin (P14) */
+    --pk-cat-infernal-court: #008274;
     --pk-cat-properties: #00758d;
     --pk-cat-misc: #ac3a5a;
 
