@@ -88,6 +88,17 @@ const jobList = [
         tooltip: "Blessed with unparalleled talent, perform unbelievable feats with magic at will. It is said that a master wizard has enough destructive power to wipe an empire off the map."},
     {id: "chairman", name: "Chairman", category: "The Arcane Association", maxXp: 1000000000000, income: 1000000, requires: [{task: "mana_control", level: 2000}, {task: "master_wizard", level: 10}],
         tooltip: "Spend your days administrating The Arcane Association and investigate the concepts of true immortality. The chairman receives ludicrous amounts of pay daily."},
+
+    // The Infernal Court: opened by the first soul (the_infernal_court unlock),
+    // the tier above the Arcane Association
+    {id: "cultist", name: "Cultist", category: "The Infernal Court", maxXp: 10000000, income: 2500000, requires: [{task: "chairman", level: 100}],
+        tooltip: "Kneel in the ash before the Court and chant the old names. The pit pays its faithful better than any academy ever paid its chairman."},
+    {id: "warlock", name: "Warlock", category: "The Infernal Court", maxXp: 100000000, income: 10000000, requires: [{task: "cultist", level: 10}],
+        tooltip: "Bargain with lesser fiends on the Court's behalf, and keep a share of every deal you strike."},
+    {id: "hellbinder", name: "Hellbinder", category: "The Infernal Court", maxXp: 1000000000, income: 50000000, requires: [{task: "warlock", level: 10}],
+        tooltip: "Chain the demons that would not bargain. The Court rewards those who keep its servants in line."},
+    {id: "duke_of_the_pit", name: "Duke of the Pit", category: "The Infernal Court", maxXp: 10000000000, income: 250000000, requires: [{task: "hellbinder", level: 10}],
+        tooltip: "Take a seat at the Court itself. A whole circle of the pit now answers to you, and pays you tribute."},
 ] as const satisfies readonly JobDefinition[]
 export const jobs: readonly JobDefinition[] = jobList
 
@@ -145,10 +156,11 @@ const skillList = [
         tooltip: "Offer your mortality to the evil within. Death will still come for you, but it will have to wait."},
 
     // Infernal arts: opened by souls, as Dark magic is by evil, and fuelled by
-    // them (engine.ts). Infernal oratory, for the Infernal Court's pay, comes
-    // with the Court (GAME-125).
+    // them (engine.ts)
     {id: "soul_harvest", name: "Soul harvest", category: "Infernal arts", maxXp: 100, effect: 0.01, description: "Soul gain", boosts: [{stat: "soulGain"}], requires: [{souls: 1}],
         tooltip: "Learn to reap what the Pact leaves behind, so that every signature yields more souls."},
+    {id: "infernal_oratory", name: "Infernal oratory", category: "Infernal arts", maxXp: 100, effect: 0.01, description: "Infernal Court pay", boosts: [{stat: "income", of: "The Infernal Court"}], requires: [{souls: 1}],
+        tooltip: "Speak in the tongue of the pit. The Court pays more to those who can argue their worth in it."},
     {id: "hellfire_vigour", name: "Hellfire vigour", category: "Infernal arts", maxXp: 100, effect: 0.01, description: "Longer lifespan", effectCurve: {type: "log", base: 10, divisor: 8}, boosts: [{stat: "lifespan"}], requires: [{souls: 10}],
         tooltip: "Let the fires of the pit burn in your veins. They keep the cold of the grave a while longer."},
     {id: "abyssal_insight", name: "Abyssal insight", category: "Infernal arts", maxXp: 100, effect: 0.01, description: "All xp", boosts: [{stat: "xp", of: "all"}], requires: [{souls: 25}],
@@ -176,6 +188,9 @@ const itemList = [
         tooltip: "A very rich and meticulously built structure rimmed with fine metals such as silver. Extremely high expenses to maintain for a lavish lifestyle."},
     {id: "grand_palace", name: "Grand palace", category: "Properties", expense: 5000000, effect: 60, requires: [{coins: 500000000}],
         tooltip: "A grand residence completely composed of gold and silver. Provides the utmost luxurious and comfortable living conditions possible for a ludicrous price."},
+    // Gated by souls: the first property after the Pact
+    {id: "brimstone_keep", name: "Brimstone keep", category: "Properties", expense: 60000000, effect: 150, requires: [{souls: 10}],
+        tooltip: "A fortress of black stone above a vent of the pit itself. The air reeks of sulphur, but the Court's favoured live nowhere finer."},
 
     // Misc
     {id: "book", name: "Book", category: "Misc", expense: 10, effect: 1.5, description: "Skill xp", boosts: [{stat: "xp", of: "skills"}], requires: [{coins: 0}],
@@ -194,6 +209,11 @@ const itemList = [
         tooltip: "A dedicated area which provides many fine stationery and equipment designed for furthering your progress in research."},
     {id: "library", name: "Library", category: "Misc", expense: 10000000, effect: 1.5, description: "Skill xp", boosts: [{stat: "xp", of: "skills"}], requires: [{coins: 1000000000}],
         tooltip: "Stores a collection of books, each containing vast amounts of information from basic life skills to complex magic spells."},
+    // Gated by souls
+    {id: "soul_lantern", name: "Soul lantern", category: "Misc", expense: 20000000, effect: 1.5, description: "Infernal arts xp", boosts: [{stat: "xp", of: "Infernal arts"}], requires: [{souls: 1}],
+        tooltip: "A lamp that burns on a captured soul. In its cold green light, the infernal arts come easier."},
+    {id: "pact_ledger", name: "Pact ledger", category: "Misc", expense: 50000000, effect: 2, description: "Infernal Court pay", boosts: [{stat: "income", of: "The Infernal Court"}], requires: [{souls: 10}],
+        tooltip: "A ledger of every contract signed with the Court, kept by a clerk who never sleeps. Your claims on its treasury are always paid."},
 ] as const satisfies readonly ItemDefinition[]
 export const items: readonly ItemDefinition[] = itemList
 
@@ -206,10 +226,11 @@ const unlockList = [
     {id: "the_arcane_association", name: "The Arcane Association", category: "The Arcane Association", requires: [{task: "concentration", level: 200}, {task: "meditation", level: 200}]},
     {id: "dark_magic", name: "Dark magic", category: "Dark magic", hidesNext: true, requires: [{evil: 1}]},
     {id: "infernal_arts", name: "Infernal arts", category: "Infernal arts", hidesNext: true, requires: [{souls: 1}]},
+    {id: "the_infernal_court", name: "The Infernal Court", category: "The Infernal Court", requires: [{souls: 1}]},
     {id: "arcane_glimpse", name: "Arcane glimpse", reveals: ["The Arcane Association", "Magic"], permanent: true, requires: [{task: "concentration", level: 100}, {task: "meditation", level: 100}]},
     {id: "dark_glimpse", name: "Dark glimpse", reveals: ["Dark magic"], permanent: true, requires: [{age: 200}]},
     // Once the Pact can first be signed
-    {id: "infernal_glimpse", name: "Infernal glimpse", reveals: ["Infernal arts"], permanent: true, requires: [{evil: 2500}]},
+    {id: "infernal_glimpse", name: "Infernal glimpse", reveals: ["Infernal arts", "The Infernal Court"], permanent: true, requires: [{evil: 2500}]},
     {id: "military_glimpse", name: "Military glimpse", reveals: ["Military"], permanent: true, requires: [{task: "strength", level: 1}]},
     // 100 times the Book's upkeep, the rule the other items follow
     {id: "misc_glimpse", name: "Misc glimpse", reveals: ["Misc"], permanent: true, requires: [{coins: 1000}]},
@@ -286,6 +307,7 @@ export const headerRowColors: Record<Category, string> = {
     "Common work": "var(--pk-cat-common-work)",
     "Military": "var(--pk-cat-military)",
     "The Arcane Association": "var(--pk-cat-arcane)",
+    "The Infernal Court": "var(--pk-cat-infernal-court)",
     "Fundamentals": "var(--pk-cat-fundamentals)",
     "Combat": "var(--pk-cat-combat)",
     "Magic": "var(--pk-cat-magic)",
