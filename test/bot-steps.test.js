@@ -52,7 +52,7 @@ test("the best job pays at least as much as the job being worked", async () => {
 test("once auto-purchase is available the bot switches it on and leaves items to it", async () => {
     for (const available of [false, true]) {
         const {game, bot} = await loadBot()
-        if (available) game.gameData.ownedOffers.add("auto_purchase")
+        if (available) game.gameData.ownedOffers.add("stewards_ledger")
         // Between the bot's 90% and auto-purchase's 95% of income for a Tent
         const tent = game.gameData.itemData["Tent"].getExpense()
         game.gameData.currentJob.getIncome = () => tent / 0.92
@@ -88,6 +88,21 @@ test("the bot buys the open Tithes it can afford, cheapest first, and binds its 
     assert.deepEqual([...game.gameData.ownedOffers].sort(), ["borrowed_years", "bound_memories", "ember_of_greed"])
     assert.ok(game.gameData.evil < 1500 && game.gameData.evil >= 0)
     assert.deepEqual(game.gameData.boundCategories, ["Magic"], "one binding owned")
+})
+
+test("the bot buys the open Contracts it can afford with souls, and then auto-purchases", async () => {
+    const {game, bot} = await loadBot()
+    Object.assign(game.gameData, {pactCount: 2, souls: 25})
+    game.fastTicks(1) // most held 25: Inheritance opens too
+    bot.buyPrestige()
+    // Open: Evil's due 5, Inheritance 10, Steward's ledger 15; 25 souls buy the first two
+    assert.deepEqual([...game.gameData.ownedOffers].sort(), ["evils_due", "inheritance"])
+    assert.equal(game.gameData.souls, 10)
+    game.gameData.souls = 15
+    bot.buyPrestige()
+    assert.ok(game.api.ownsOffer("stewards_ledger"))
+    bot.step(1)
+    assert.equal(game.gameData.automation.autoPurchase, true)
 })
 
 test("the bot favours Hellfire vigour among the Infernal arts", async () => {

@@ -14,9 +14,9 @@ import { gameData } from "./state.ts"
 import type { Currency } from "./state.ts"
 import type { OfferDefinition, PrestigeShop, GlobalStat } from "./types.ts"
 
-// The offer that makes shop auto-purchase available (engine.ts). It will be
-// a Contract (P4); until then nothing in the game sells it.
-export const AUTO_PURCHASE_OFFER = "auto_purchase"
+// The offer that makes shop auto-purchase available (engine.ts): the
+// Contract Steward's ledger
+export const AUTO_PURCHASE_OFFER = "stewards_ledger"
 
 // Most offers a shop has. It starts with one and grows to this.
 export const MAX_SHOP_OFFERS = 10

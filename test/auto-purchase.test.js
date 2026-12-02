@@ -1,6 +1,6 @@
 // Shop auto-purchase: properties and misc items bought within 95% of income.
-// Nothing in the game sells it yet (it will be a Contract in P4), so these
-// make it available by owning its offer.
+// It is available while the Contract Steward's ledger is owned, so these
+// make it available by owning that.
 
 import { test } from "vitest"
 import assert from "node:assert/strict"
@@ -13,7 +13,7 @@ const MISC = ["Book", "Dumbbells", "Personal squire", "Steel longsword", "Butler
 // and an income that tests set with setIncome()
 async function loadAutoPurchase() {
     const game = await loadEngine()
-    game.gameData.ownedOffers.add("auto_purchase")
+    game.gameData.ownedOffers.add("stewards_ledger")
     game.api.setAutoPurchase(true)
     for (const name of [...PROPERTIES, ...MISC]) game.gameData.requirements[name].completed = true
     game.gameData.paused = true // so steps change nothing but what auto-purchase does
@@ -26,7 +26,7 @@ async function loadAutoPurchase() {
 }
 
 test("auto-purchase does nothing while it is off or not available", async () => {
-    for (const setup of [game => game.api.setAutoPurchase(false), game => game.gameData.ownedOffers.delete("auto_purchase")]) {
+    for (const setup of [game => game.api.setAutoPurchase(false), game => game.gameData.ownedOffers.delete("stewards_ledger")]) {
         const game = await loadAutoPurchase()
         setup(game)
         game.setIncome(1e9)
@@ -38,7 +38,7 @@ test("auto-purchase does nothing while it is off or not available", async () => 
 test("it is available once its offer is owned", async () => {
     const game = await loadEngine()
     assert.equal(game.api.isAutoPurchaseAvailable(), false)
-    game.gameData.ownedOffers.add("auto_purchase")
+    game.gameData.ownedOffers.add("stewards_ledger")
     assert.equal(game.api.isAutoPurchaseAvailable(), true)
 })
 
@@ -109,7 +109,7 @@ test("the newest item is the one switched on last, even by the player", async ()
 
 test("with auto-purchase on, playing never goes bankrupt", async () => {
     const game = await loadEngine()
-    game.gameData.ownedOffers.add("auto_purchase")
+    game.gameData.ownedOffers.add("stewards_ledger")
     game.api.setAutoPurchase(true)
     game.api.setAutoPromote(true)
     game.gameData.coins = 0

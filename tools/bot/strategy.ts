@@ -152,11 +152,17 @@ export function chooseSkill(): void {
 // The categories the bot binds, in order, as far as its bindings go
 export const BOUND_CATEGORIES = ["Magic", "Dark magic", "The Arcane Association"]
 
-// Every open prestige offer it can afford, cheapest first, then its bindings
+// The shops the bot buys from, each paid in its own currency
+const PRESTIGE_SHOPS = ["tithes", "contracts"] as const
+
+// Every open Tithe and Contract it can afford, cheapest first in each shop,
+// then its bindings. Steward's ledger, a Contract, turns auto-purchase on (step).
 export function buyPrestige(): void {
-    const offers = getOpenOffers("tithes").filter(offer => !ownsOffer(offer.id)).sort((a, b) => a.cost - b.cost)
-    for (const offer of offers) {
-        if (!buyOffer(offer.id)) break
+    for (const shop of PRESTIGE_SHOPS) {
+        const offers = getOpenOffers(shop).filter(offer => !ownsOffer(offer.id)).sort((a, b) => a.cost - b.cost)
+        for (const offer of offers) {
+            if (!buyOffer(offer.id)) break
+        }
     }
     setBoundCategories(BOUND_CATEGORIES)
 }
