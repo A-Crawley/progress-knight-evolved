@@ -14,13 +14,17 @@
 //   to Elite knight. Only with Elite knight reached in this life, the Arcane
 //   Association: each Arcane job up to the level the next one needs, and
 //   otherwise whichever unlocked job pays most right now.
+// - Buy every open Tithe it can afford, cheapest first, and bind Magic, then
+//   Dark magic, then the Arcane Association (Mana control, Immortality and
+//   the lifespan skills carry its route).
 // - At the end of a life, sign the Pact if it's ready (2,500 evil at 300),
 //   the first time and then whenever lifespan has levelled off; else embrace
 //   evil if it reached 200, the same way; else touch the eye.
 
 import { itemCategories, jobs, namesById, skills } from "../../src/game/data.ts"
 import { gameData } from "../../src/game/state.ts"
-import { getIncome, getLifeNumber, isAutoPurchaseAvailable, isPactReady, isUnlocked, rebirthOne, rebirthTwo, setAutoPurchase, signPact, update } from "../../src/game/engine.ts"
+import { getOpenOffers, buyOffer, ownsOffer } from "../../src/game/prestige.ts"
+import { getIncome, getLifeNumber, setBoundCategories, isAutoPurchaseAvailable, isPactReady, isUnlocked, rebirthOne, rebirthTwo, setAutoPurchase, signPact, update } from "../../src/game/engine.ts"
 import { applyStatBoosts, getLifespan, isAlive, updateSpeed } from "../../src/game/rules.ts"
 import type { Job, Skill } from "../../src/game/classes.ts"
 import type { JobDefinition } from "../../src/game/types.ts"
@@ -143,8 +147,21 @@ export function chooseSkill(): void {
     if (lowest) gameData.currentSkill = lowest
 }
 
+// The categories the bot binds, in order, as far as its bindings go
+export const BOUND_CATEGORIES = ["Magic", "Dark magic", "The Arcane Association"]
+
+// Every open prestige offer it can afford, cheapest first, then its bindings
+export function buyPrestige(): void {
+    const offers = getOpenOffers("tithes").filter(offer => !ownsOffer(offer.id)).sort((a, b) => a.cost - b.cost)
+    for (const offer of offers) {
+        if (!buyOffer(offer.id)) break
+    }
+    setBoundCategories(BOUND_CATEGORIES)
+}
+
 // One game step, choosing first when it's time to
 export function step(steps: number): void {
+    if (steps % SHOP_EVERY == 0) buyPrestige()
     if (isAutoPurchaseAvailable()) setAutoPurchase(true)
     else if (steps % SHOP_EVERY == 0) shop()
     if (steps % CHOOSE_EVERY == 0) {

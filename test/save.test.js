@@ -13,6 +13,8 @@
 // past lives).
 // fixtures/v5-save.json is the same state in version 5 (before the prestige
 // layers above evil).
+// fixtures/v10-save.json is the same state in version 10 (before the bound
+// categories).
 
 import { test } from "vitest"
 import assert from "node:assert/strict"
@@ -26,6 +28,7 @@ const v2Raw = fs.readFileSync(path.join(import.meta.dirname, "fixtures", "v2-sav
 const v3Raw = fs.readFileSync(path.join(import.meta.dirname, "fixtures", "v3-save.json"), "utf8")
 const v4Raw = fs.readFileSync(path.join(import.meta.dirname, "fixtures", "v4-save.json"), "utf8")
 const v5Raw = fs.readFileSync(path.join(import.meta.dirname, "fixtures", "v5-save.json"), "utf8")
+const v10Raw = fs.readFileSync(path.join(import.meta.dirname, "fixtures", "v10-save.json"), "utf8")
 const OFFERS = JSON.parse(fs.readFileSync(path.join(import.meta.dirname, "fixtures", "prestige-offers.json"), "utf8"))
 
 function savedState(game) {
@@ -260,7 +263,7 @@ test("importSave and exportSave work with text only, not the page", async () => 
 
 test("older saves start with no past lives and the coins held as the peak", async () => {
     const fromLegacy = await loadGame({ localStorage: { gameDataSave: legacyRaw } })
-    for (const raw of [legacyRaw, v2Raw, v3Raw, v4Raw, v5Raw]) {
+    for (const raw of [legacyRaw, v2Raw, v3Raw, v4Raw, v5Raw, v10Raw]) {
         const game = await loadGame({ localStorage: { gameDataSave: raw } })
         assert.deepEqual(Array.from(game.gameData.lives), [])
         assert.equal(game.gameData.lifePeakCoins, game.gameData.coins)
@@ -358,10 +361,11 @@ test("saves from before the later Dark magic skills load with them unlearnt", as
 })
 
 test("older saves start with no prestige layers, and the evil held as the most ever held", async () => {
-    for (const raw of [legacyRaw, v4Raw, v5Raw]) {
+    for (const raw of [legacyRaw, v4Raw, v5Raw, v10Raw]) {
         const game = await loadGame({ localStorage: { gameDataSave: raw } })
         const saved = savedState(game)
-        assert.equal(saved.version, 10)
+        assert.equal(saved.version, game.api.SAVE_VERSION)
+        assert.deepEqual(saved.boundCategories, [])
         assert.deepEqual([saved.souls, saved.echoes, saved.divinity], [0, 0, 0])
         assert.deepEqual([saved.pactCount, saved.unmakeCount, saved.apotheosisCount], [0, 0, 0])
         assert.deepEqual(saved.mostHeld, { evil: 1, souls: 0, echoes: 0, divinity: 0 })
@@ -461,4 +465,31 @@ test("past lives from before souls were recorded load with none, and bad souls d
     save.lives = [old, life({ life: 2, end: "pact", souls: 16 }), life({ life: 3, souls: -1 }), life({ life: 4, souls: "many" })]
     const game = await loadGame({ localStorage: { gameDataSave: JSON.stringify(save) } })
     assert.deepEqual(Array.from(game.gameData.lives, entry => [entry.life, entry.souls]), [[1, 0], [2, 16]])
+})
+
+test("bound categories are saved and loaded, and bad ones are dropped", async () => {
+    const game = await loadGame()
+    for (const id of ["bound_memories", "second_binding"]) game.gameData.ownedOffers.add(id)
+    game.api.setBoundCategories(["Magic", "Dark magic"])
+    game.api.saveGameData()
+    assert.deepEqual(savedState(game).boundCategories, ["Magic", "Dark magic"])
+    const reloaded = await loadGame({ localStorage: { gameDataSave: game.window.localStorage.getItem("gameDataSave") } })
+    assert.deepEqual(reloaded.gameData.boundCategories, ["Magic", "Dark magic"])
+
+    for (const [bound, kept] of [
+        [["Magic", 5, "Nonsense", "__proto__", "Magic", "Military"], ["Magic", "Military"]],
+        ["Magic", []],
+        [null, []],
+    ]) {
+        const save = savedState(game)
+        save.boundCategories = bound
+        const other = await loadGame({ localStorage: { gameDataSave: JSON.stringify(save) } })
+        assert.deepEqual(other.gameData.boundCategories, kept, JSON.stringify(bound))
+        assert.equal(other.errors.length, 0, other.errors.join("\n"))
+    }
+
+    const unowned = savedState(game)
+    unowned.ownedOffers = ["bound_memories"]
+    const one = await loadGame({ localStorage: { gameDataSave: JSON.stringify(unowned) } })
+    assert.deepEqual(one.gameData.boundCategories, ["Magic"], "only as many as the bindings owned")
 })

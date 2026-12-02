@@ -95,6 +95,8 @@ export type OfferOpening = {readonly resets: number, readonly held?: never} | {r
 
 export interface OfferDefinition {
     readonly id: string
+    readonly name: string
+    readonly description: string // its effect, as the Prestige tab shows it
     readonly layer: PrestigeShop
     readonly cost: number // in the shop's currency
     readonly opensAt: OfferOpening

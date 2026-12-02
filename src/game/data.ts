@@ -216,9 +216,34 @@ const unlockList = [
 ] as const satisfies readonly UnlockDefinition[]
 export const unlocks: readonly UnlockDefinition[] = unlockList
 
-// The prestige shops' offers (prestige.ts), each shop's in the order they
-// open. None yet: the Pact's Contracts arrive in P4.
-export const prestigeOffers: readonly OfferDefinition[] = []
+// The prestige shops' offers (prestige.ts), each shop's in its own order.
+// opensAt: {resets: n} after the shop's reset has happened n times (Tithes:
+//   Embrace evil), or {held: n} once n of its currency has been held.
+// The bindings are features: the engine reads them (boundCategories).
+const offerList = [
+    // Tithes, paid in evil and lost at the Pact
+    {id: "bound_memories", name: "Bound memories", description: "One chosen category keeps its max levels through Embrace evil",
+        layer: "tithes", cost: 100, opensAt: {resets: 5}, effect: {feature: true}},
+    {id: "borrowed_years", name: "Borrowed years", description: "Lifespan ×1.1",
+        layer: "tithes", cost: 500, opensAt: {held: 250}, effect: {boost: {stat: "lifespan"}, multiplier: 1.1}},
+    {id: "second_binding", name: "Second binding", description: "A second bound category",
+        layer: "tithes", cost: 1500, opensAt: {resets: 10}, effect: {feature: true}},
+    {id: "ember_of_greed", name: "Ember of greed", description: "Job pay ×1.5",
+        layer: "tithes", cost: 1000, opensAt: {held: 1000}, effect: {boost: {stat: "income", of: "jobs"}, multiplier: 1.5}},
+    {id: "black_candles", name: "Black candles", description: "Dark magic XP ×2",
+        layer: "tithes", cost: 2000, opensAt: {resets: 15}, effect: {boost: {stat: "xp", of: "Dark magic"}, multiplier: 2}},
+    {id: "blood_price", name: "Blood price", description: "Evil gain ×1.25",
+        layer: "tithes", cost: 3000, opensAt: {held: 2500}, effect: {boost: {stat: "evilGain"}, multiplier: 1.25}},
+    {id: "stolen_decades", name: "Stolen decades", description: "Lifespan ×1.15",
+        layer: "tithes", cost: 5000, opensAt: {resets: 20}, effect: {boost: {stat: "lifespan"}, multiplier: 1.15}},
+    {id: "forbidden_ledger", name: "Forbidden ledger", description: "Arcane Association XP ×2",
+        layer: "tithes", cost: 8000, opensAt: {held: 7500}, effect: {boost: {stat: "xp", of: "The Arcane Association"}, multiplier: 2}},
+    {id: "hollow_crown", name: "Hollow crown", description: "Happiness ×1.5",
+        layer: "tithes", cost: 12000, opensAt: {resets: 30}, effect: {boost: {stat: "happiness"}, multiplier: 1.5}},
+    {id: "third_binding", name: "Third binding", description: "A third bound category",
+        layer: "tithes", cost: 20000, opensAt: {held: 15000}, effect: {feature: true}},
+] as const satisfies readonly OfferDefinition[]
+export const prestigeOffers: readonly OfferDefinition[] = offerList
 
 // What a new life starts with (ids)
 export const startingItems: {readonly job: JobId, readonly skill: SkillId, readonly property: PropertyId} = {job: "beggar", skill: "concentration", property: "homeless"}
@@ -278,3 +303,5 @@ type UnlockedCategory = Extract<(typeof unlockList)[number], {category: string}>
 export type _RequiredTasksExist = Expect<RequiredTask, TaskId>
 export type _BoostTargetsExist = Expect<BoostedTarget, BoostTarget>
 export type _UnlockedCategoriesExist = Expect<UnlockedCategory, Category>
+type OfferTarget = Extract<Extract<(typeof offerList)[number]["effect"], {boost: unknown}>["boost"], {of: string}>["of"]
+export type _OfferTargetsExist = Expect<OfferTarget, BoostTarget>

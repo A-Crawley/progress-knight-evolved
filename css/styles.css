@@ -1677,6 +1677,230 @@ table.w3-bordered tr.next-tr {
     cursor: not-allowed;
 }
 
+/* The Prestige tab: a section per shop, each offer a row whose bar is its
+   buy button. --offer is the shop's currency colour (PrestigeTab.tsx). */
+
+.prestige {
+    display: flex;
+    flex-direction: column;
+    gap: var(--pk-space-6);
+    padding: var(--pk-space-4) 0;
+}
+
+.prestige .prestige-title {
+    margin: 0;
+    font-family: var(--pk-font-display);
+    font-size: var(--pk-text-2xl);
+    font-weight: 700;
+    letter-spacing: 0.03em;
+    line-height: 1.25;
+}
+
+.prestige-shop {
+    display: flex;
+    flex-direction: column;
+    gap: var(--pk-space-4);
+    padding: var(--pk-space-5);
+    border-radius: var(--pk-radius);
+    background-color: var(--pk-raised);
+}
+
+.prestige-shop-head {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: flex-end;
+    gap: var(--pk-space-4);
+    padding-bottom: var(--pk-space-3);
+    border-bottom: 1px solid var(--pk-line);
+}
+
+.prestige .prestige-shop h2 {
+    margin: 0;
+    font-family: var(--pk-font-display);
+    font-size: var(--pk-text-xl);
+    font-weight: 700;
+}
+
+.prestige-note {
+    margin: 0;
+    font-size: var(--pk-text-xs);
+    color: var(--pk-text-muted);
+}
+
+.prestige-shop-head .prestige-note {
+    font-size: inherit;
+}
+
+.prestige-purse {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 2px;
+}
+
+.prestige-purse .prestige-note {
+    font-size: var(--pk-text-xs);
+}
+
+.prestige-to-spend {
+    font-size: var(--pk-text-xl);
+    font-weight: 600;
+}
+
+.prestige-to-spend span {
+    font-size: var(--pk-text-base);
+    color: var(--offer);
+}
+
+.prestige-offers {
+    display: flex;
+    flex-direction: column;
+}
+
+.prestige-row {
+    display: grid;
+    grid-template-columns: minmax(200px, 280px) minmax(0, 1fr) 72px;
+    column-gap: var(--pk-space-4);
+    align-items: center;
+    min-height: 44px;
+    padding: var(--pk-space-1) 0;
+    border-bottom: 1px solid var(--pk-line);
+}
+
+.prestige-name {
+    display: flex;
+    align-items: center;
+    gap: var(--pk-space-2);
+    height: var(--pk-bar-height);
+    padding: 0 var(--pk-space-3);
+    font-weight: 500;
+}
+
+.prestige-owned svg {
+    color: var(--offer);
+}
+
+.prestige-locked {
+    color: var(--pk-text-muted);
+}
+
+.prestige-locked .prestige-name {
+    color: var(--pk-text-faint);
+    font-weight: 400;
+}
+
+.prestige-bar {
+    position: relative;
+    overflow: hidden;
+    height: var(--pk-bar-height);
+    width: 100%;
+    padding: 0;
+    border: 0;
+    border-radius: var(--pk-radius);
+    background-color: var(--pk-bar-track);
+    color: var(--pk-bar-text);
+    font: inherit;
+    text-align: left;
+    cursor: pointer;
+}
+
+.prestige-bar:disabled {
+    cursor: default;
+}
+
+.prestige-bar:not(:disabled):hover {
+    filter: brightness(1.08);
+}
+
+.prestige-bar:focus-visible {
+    outline: 2px solid var(--pk-accent);
+    outline-offset: 2px;
+}
+
+.prestige-fill {
+    position: absolute;
+    inset: 0 auto 0 0;
+    background-color: color-mix(in srgb, var(--offer) var(--pk-bar-tint), var(--pk-bar-track));
+}
+
+.prestige-bar-text {
+    position: relative;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: var(--pk-space-2);
+    height: 100%;
+    padding: 0 var(--pk-space-3);
+    font-weight: 500;
+}
+
+.prestige-price {
+    color: var(--pk-text-muted);
+}
+
+.prestige-status {
+    text-align: right;
+    white-space: nowrap;
+    font-size: var(--pk-text-xs);
+    color: var(--pk-text-muted);
+}
+
+.prestige-ready {
+    font-weight: 600;
+    color: var(--offer);
+}
+
+.prestige-more {
+    margin: 0;
+    padding: var(--pk-space-3);
+    color: var(--pk-text-muted);
+}
+
+.prestige-binding {
+    display: flex;
+    flex-direction: column;
+    gap: var(--pk-space-2);
+    padding: var(--pk-space-3) var(--pk-space-3) var(--pk-space-4);
+    border-bottom: 1px solid var(--pk-line);
+}
+
+.prestige-binding > p {
+    margin: 0;
+}
+
+.prestige-categories {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--pk-space-2);
+}
+
+.prestige-category {
+    color: var(--pk-text-muted);
+    font-weight: 500;
+}
+
+.prestige-category[aria-pressed="true"] {
+    background-color: var(--pk-bar-track);
+    color: var(--pk-text);
+    font-weight: 600;
+    box-shadow: inset 0 0 0 1px var(--cat);
+}
+
+/* Phones: the effect goes under the bar */
+@media (max-width: 639px) {
+    .prestige-row {
+        grid-template-columns: minmax(0, 1fr) auto;
+        row-gap: var(--pk-space-1);
+    }
+
+    .prestige-row > :nth-child(2) {
+        grid-column: 1 / -1;
+        grid-row: 2;
+        font-size: var(--pk-text-sm);
+    }
+}
+
 /* The Amulet tab. Its motion is all below, and all of it stops for people
    who ask their device for less */
 

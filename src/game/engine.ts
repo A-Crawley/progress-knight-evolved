@@ -3,7 +3,7 @@
 // Nothing here touches the page (no document or window), so the game can
 // also run without a browser. ui.js shows this state on the page.
 
-import { jobs, skills, items, unlocks, startingItems, namesById, idsByName, jobBaseData, jobCategories, skillBaseData, itemBaseData, itemCategories } from "./data.ts"
+import { jobs, skills, items, unlocks, startingItems, namesById, idsByName, jobBaseData, jobCategories, skillBaseData, skillCategories, itemBaseData, itemCategories } from "./data.ts"
 import { gameData, MAX_LIVES, currencies } from "./state.ts"
 import type { LifeBest, LifeEnd, Currency } from "./state.ts"
 import { boostingOffers, getOfferEffect, clearShop, ownsOffer, AUTO_PURCHASE_OFFER } from "./prestige.ts"
@@ -180,6 +180,31 @@ export function setAutoLearn(enabled: boolean): void {
 
 export function setAutoPurchase(enabled: boolean): void {
     gameData.automation.autoPurchase = enabled
+}
+
+// The Tithes that each let one category keep its max levels through Embrace
+// evil (data.ts)
+const BINDING_OFFERS = ["bound_memories", "second_binding", "third_binding"]
+
+// Every job and skill category, the ones a binding can hold
+export const bindableCategories: readonly string[] = [...Object.keys(jobCategories), ...Object.keys(skillCategories)]
+
+// How many categories can be bound: one per binding Tithe owned
+export function getBindingCount(): number {
+    return BINDING_OFFERS.filter(ownsOffer).length
+}
+
+// The categories bound now, as many as the bindings owned allow
+export function getBoundCategories(): string[] {
+    return gameData.boundCategories.slice(0, getBindingCount())
+}
+
+// Chooses the bound categories, in order. Unknown or repeated categories are
+// left out, and only as many as the bindings owned allow are kept. The
+// choice only counts when evil is embraced, so it can change at any time.
+export function setBoundCategories(categories: readonly string[]): void {
+    const chosen = categories.filter((category, index) => bindableCategories.includes(category) && categories.indexOf(category) == index)
+    gameData.boundCategories = chosen.slice(0, getBindingCount())
 }
 
 export function setSkillSkipped(skillName: string, skipped: boolean): void {
@@ -544,20 +569,28 @@ function resetLife() {
     }
 }
 
-// Rebirth II's layer: the max levels the lives below it raised
+// Rebirth II's layer: the max levels the lives below it raised, except in
+// the bound categories (Bound memories and the bindings, Tithes)
 function resetEvilLayer() {
     resetLife()
 
+    const bound = getBoundCategories()
     for (const taskName in gameData.taskData) {
-        gameData.taskData[taskName].maxLevel = 0
+        const task = gameData.taskData[taskName]
+        if (!bound.includes(task.baseData.category)) task.maxLevel = 0
     }
 }
 
-// The Pact's layer: evil and the Tithes bought with it
+// The Pact's layer: evil and the Tithes bought with it, the bindings among
+// them, so the bound categories' max levels go too
 function resetPactLayer() {
     resetEvilLayer()
+    for (const taskName in gameData.taskData) {
+        gameData.taskData[taskName].maxLevel = 0
+    }
     gameData.evil = 0
     clearShop("tithes")
+    gameData.boundCategories = []
 }
 
 // Unmaking time's layer: souls and the Contracts bought with them
