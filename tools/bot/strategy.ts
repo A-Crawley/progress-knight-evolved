@@ -126,6 +126,8 @@ export const SKILL_WEIGHTS: Record<string, number> = {
     life_drain: 2,
     undying: 2,
     forbidden_lore: 2,
+    // The Infernal arts' lifespan skill, once the first Pact opens them
+    hellfire_vigour: 2,
 }
 
 export function chooseSkill(): void {

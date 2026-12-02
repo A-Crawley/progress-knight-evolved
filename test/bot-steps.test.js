@@ -89,3 +89,8 @@ test("the bot buys the open Tithes it can afford, cheapest first, and binds its 
     assert.ok(game.gameData.evil < 1500 && game.gameData.evil >= 0)
     assert.deepEqual(game.gameData.boundCategories, ["Magic"], "one binding owned")
 })
+
+test("the bot favours Hellfire vigour among the Infernal arts", async () => {
+    const {bot} = await loadBot()
+    assert.equal(bot.SKILL_WEIGHTS.hellfire_vigour, 2)
+})
