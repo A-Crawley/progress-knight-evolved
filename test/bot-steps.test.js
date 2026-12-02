@@ -90,6 +90,21 @@ test("the bot buys the open Tithes it can afford, cheapest first, and binds its 
     assert.deepEqual(game.gameData.boundCategories, ["Magic"], "one binding owned")
 })
 
+test("the bot buys the open Contracts it can afford with souls, and then auto-purchases", async () => {
+    const {game, bot} = await loadBot()
+    Object.assign(game.gameData, {pactCount: 2, souls: 25})
+    game.fastTicks(1) // most held 25: Inheritance opens too
+    bot.buyPrestige()
+    // Open: Evil's due 5, Inheritance 10, Steward's ledger 15; 25 souls buy the first two
+    assert.deepEqual([...game.gameData.ownedOffers].sort(), ["evils_due", "inheritance"])
+    assert.equal(game.gameData.souls, 10)
+    game.gameData.souls = 15
+    bot.buyPrestige()
+    assert.ok(game.api.ownsOffer("stewards_ledger"))
+    bot.step(1)
+    assert.equal(game.gameData.automation.autoPurchase, true)
+})
+
 test("the bot favours Hellfire vigour among the Infernal arts", async () => {
     const {bot} = await loadBot()
     assert.equal(bot.SKILL_WEIGHTS.hellfire_vigour, 2)
