@@ -548,10 +548,14 @@ export function apotheosis() {
 // Layers, lowest first. Each one calls the layer below it, then clears what
 // is its own, so a higher layer can rely on the lower ones being done.
 
+// The coins every life starts with while Inheritance, a Contract, is owned:
+// enough to move past the Wooden hut at once. A placeholder for balancing.
+export const INHERITANCE = 75000
+
 // The life: coins, age, levels (their max levels kept), what is being done
 // and every unlock that isn't permanent
 function resetLife() {
-    gameData.coins = 0
+    gameData.coins = ownsOffer("inheritance") ? INHERITANCE : 0
     gameData.lifePeakCoins = 0
     gameData.days = 365 * 14
     // The starting ids are a job, a skill and a property (checked in data.ts)
@@ -575,14 +579,18 @@ function resetLife() {
 }
 
 // Rebirth II's layer: the max levels the lives below it raised, except in
-// the bound categories (Bound memories and the bindings, Tithes)
+// the bound categories (Bound memories and the bindings, Tithes). With
+// Half-remembered dark, a Contract, Dark magic keeps half of them unbound.
 function resetEvilLayer() {
     resetLife()
 
     const bound = getBoundCategories()
+    const halfDark = ownsOffer("half_remembered_dark")
     for (const taskName in gameData.taskData) {
         const task = gameData.taskData[taskName]
-        if (!bound.includes(task.baseData.category)) task.maxLevel = 0
+        const category = task.baseData.category
+        if (bound.includes(category)) continue
+        task.maxLevel = halfDark && category == "Dark magic" ? Math.floor(task.maxLevel / 2) : 0
     }
 }
 
@@ -598,11 +606,13 @@ function resetPactLayer() {
     gameData.boundCategories = []
 }
 
-// Unmaking time's layer: souls and the Contracts bought with them
+// Unmaking time's layer: souls and the Contracts bought with them, so the
+// new life has no Inheritance either
 function resetUnmakeLayer() {
     resetPactLayer()
     gameData.souls = 0
     clearShop("contracts")
+    gameData.coins = 0
 }
 
 // Apotheosis's layer: echoes and the Vessels bought with them. Laws, bought

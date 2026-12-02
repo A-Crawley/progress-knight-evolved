@@ -118,3 +118,53 @@ test("Contracts are kept through the Pact and lost at Unmake Time", async () => 
     for (const [id] of CONTRACTS) assert.equal(game.api.ownsOffer(id), false, id + " lost")
     assert.equal(game.api.isAutoPurchaseAvailable(), false)
 })
+
+test("Inheritance starts every life with coins, until Unmake Time takes it", async () => {
+    const game = await loadEngine()
+    game.api.rebirthOne()
+    assert.equal(game.gameData.coins, 0)
+    own(game, "inheritance")
+    game.api.rebirthOne()
+    assert.equal(game.gameData.coins, game.api.INHERITANCE)
+    game.api.rebirthTwo()
+    assert.equal(game.gameData.coins, game.api.INHERITANCE)
+    game.api.signPact()
+    assert.equal(game.gameData.coins, game.api.INHERITANCE, "a Contract outlasts the Pact")
+    game.api.unmakeTime()
+    assert.equal(game.gameData.coins, 0)
+})
+
+test("Inheritance buys a better early property at once", async () => {
+    const game = await loadEngine()
+    own(game, "inheritance")
+    game.api.rebirthOne()
+    game.fastTicks(1)
+    assert.equal(game.gameData.requirements["Cottage"].completed, true)
+})
+
+test("Half-remembered dark keeps half of Dark magic's max levels through Embrace evil", async () => {
+    const game = await loadEngine()
+    const dark = game.api.getTaskById("dark_influence"), magic = game.api.getTaskById("mana_control")
+    const raise = () => { dark.maxLevel = 101; magic.maxLevel = 100 }
+    raise()
+    game.api.rebirthTwo()
+    assert.deepEqual([dark.maxLevel, magic.maxLevel], [0, 0])
+    own(game, "half_remembered_dark")
+    raise()
+    game.api.rebirthTwo()
+    assert.deepEqual([dark.maxLevel, magic.maxLevel], [50, 0])
+    raise()
+    game.api.signPact()
+    assert.equal(dark.maxLevel, 0, "the Pact still takes every max level")
+})
+
+test("a bound Dark magic keeps all its max levels, Half-remembered dark or not", async () => {
+    const game = await loadEngine()
+    own(game, "half_remembered_dark")
+    own(game, "bound_memories")
+    game.api.setBoundCategories(["Dark magic"])
+    const dark = game.api.getTaskById("dark_influence")
+    dark.maxLevel = 101
+    game.api.rebirthTwo()
+    assert.equal(dark.maxLevel, 101)
+})
