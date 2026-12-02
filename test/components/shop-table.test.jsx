@@ -96,7 +96,7 @@ test("the auto-purchase switch is hidden until auto-purchase is available, then 
     const game = await renderComponent("ShopTable.tsx", "ShopTable")
     assert.equal(document.getElementById("autoPurchase"), null)
 
-    game.gameData.ownedOffers.add("auto_purchase")
+    game.gameData.ownedOffers.add("stewards_ledger")
     game.rerender()
     const toggle = document.getElementById("autoPurchase")
     assert.equal(toggle.checked, false)

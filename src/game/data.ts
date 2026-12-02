@@ -255,7 +255,8 @@ export const unlocks: readonly UnlockDefinition[] = unlockList
 // The prestige shops' offers (prestige.ts), each shop's in its own order.
 // opensAt: {resets: n} after the shop's reset has happened n times (Tithes:
 //   Embrace evil), or {held: n} once n of its currency has been held.
-// The bindings are features: the engine reads them (boundCategories).
+// The bindings, Inheritance, Steward's ledger and Half-remembered dark are
+// features: the engine checks for them by id.
 const offerList = [
     // Tithes, paid in evil and lost at the Pact
     {id: "bound_memories", name: "Bound memories", description: "One chosen category keeps its max levels through Embrace evil",
@@ -278,6 +279,27 @@ const offerList = [
         layer: "tithes", cost: 12000, opensAt: {resets: 30}, effect: {boost: {stat: "happiness"}, multiplier: 1.5}},
     {id: "third_binding", name: "Third binding", description: "A third bound category",
         layer: "tithes", cost: 20000, opensAt: {held: 15000}, effect: {feature: true}},
+    // Contracts, paid in souls and lost at Unmake Time
+    {id: "evils_due", name: "Evil's due", description: "Evil gain ×2",
+        layer: "contracts", cost: 5, opensAt: {resets: 1}, effect: {boost: {stat: "evilGain"}, multiplier: 2}},
+    {id: "inheritance", name: "Inheritance", description: "Start every life with some coins",
+        layer: "contracts", cost: 10, opensAt: {held: 20}, effect: {feature: true}},
+    {id: "stewards_ledger", name: "Steward's ledger", description: "Shop auto-purchase",
+        layer: "contracts", cost: 15, opensAt: {resets: 2}, effect: {feature: true}},
+    {id: "half_remembered_dark", name: "Half-remembered dark", description: "Dark magic keeps half its max levels through Embrace evil",
+        layer: "contracts", cost: 25, opensAt: {held: 40}, effect: {feature: true}},
+    {id: "infernal_tutor", name: "Infernal tutor", description: "Infernal arts XP ×2",
+        layer: "contracts", cost: 30, opensAt: {resets: 3}, effect: {boost: {stat: "xp", of: "Infernal arts"}, multiplier: 2}},
+    {id: "soul_interest", name: "Soul interest", description: "Soul gain ×1.5",
+        layer: "contracts", cost: 50, opensAt: {held: 75}, effect: {boost: {stat: "soulGain"}, multiplier: 1.5}},
+    {id: "demonic_stamina", name: "Demonic stamina", description: "Lifespan ×1.1",
+        layer: "contracts", cost: 75, opensAt: {resets: 5}, effect: {boost: {stat: "lifespan"}, multiplier: 1.1}},
+    {id: "courtly_favour", name: "Courtly favour", description: "Infernal Court pay ×2",
+        layer: "contracts", cost: 100, opensAt: {held: 150}, effect: {boost: {stat: "income", of: "The Infernal Court"}, multiplier: 2}},
+    {id: "deeper_pact", name: "Deeper pact", description: "Soul gain ×2",
+        layer: "contracts", cost: 150, opensAt: {resets: 8}, effect: {boost: {stat: "soulGain"}, multiplier: 2}},
+    {id: "ever_burning", name: "Ever-burning", description: "Evil gain ×3",
+        layer: "contracts", cost: 250, opensAt: {held: 300}, effect: {boost: {stat: "evilGain"}, multiplier: 3}},
 ] as const satisfies readonly OfferDefinition[]
 export const prestigeOffers: readonly OfferDefinition[] = offerList
 

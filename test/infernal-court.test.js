@@ -78,7 +78,7 @@ test("Soul lantern boosts the Infernal arts and Pact ledger the Court, each gate
 
 test("auto-purchase buys Brimstone keep and the new items once souls open them", async () => {
     const game = await loadEngine()
-    game.gameData.ownedOffers.add("auto_purchase")
+    game.gameData.ownedOffers.add("stewards_ledger")
     game.api.setAutoPurchase(true)
     game.gameData.paused = true
     for (const name of ["Grand palace", "Library"]) game.gameData.requirements[name].completed = true

@@ -363,7 +363,7 @@ export function autoLearn() {
 // Share of income auto-purchase may spend on upkeep; the rest is kept spare
 export const AUTO_PURCHASE_BUDGET = 0.95
 
-// Shop auto-purchase opens with its Contract in the Pact shop
+// Shop auto-purchase is available while Steward's ledger, a Contract, is owned
 export function isAutoPurchaseAvailable(): boolean {
     return ownsOffer(AUTO_PURCHASE_OFFER)
 }

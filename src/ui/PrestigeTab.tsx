@@ -1,5 +1,5 @@
 // The Prestige tab: the prestige shops, each a section once its first offer
-// opens. Only the Tithes have offers so far (data.ts).
+// opens. The Tithes and Contracts have offers so far (data.ts).
 
 import type { CSSProperties } from "react"
 import { canBuyOffer, getOffer, getOpenOffers, getShopOffers, isOfferOpen, ownsOffer, shops } from "../game/prestige.ts"
