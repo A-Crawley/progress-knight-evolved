@@ -27,7 +27,7 @@ test("a watched life plays exactly like an unwatched one", async () => {
     assert.deepEqual(watched.bot.playLife(2000, () => {}), plain.bot.playLife(2000))
 })
 
-test("a life's report has every Dark magic level and the best job pay", async () => {
+test("a life's report has every Dark magic and Infernal arts level and the best job pay", async () => {
     const {game, bot} = await loadBot()
     const {skills} = await import("../src/game/data.ts")
     const report = bot.playLife(2000)
@@ -35,6 +35,9 @@ test("a life's report has every Dark magic level and the best job pay", async ()
     assert.ok(darkMagic.length > 0)
     assert.deepEqual(Object.keys(report.darkMagic).sort(), [...darkMagic].sort())
     assert.ok(Object.values(report.darkMagic).every(level => level == 0), "no evil yet, so no Dark magic")
+    const infernalArts = skills.filter(skill => skill.category == "Infernal arts").map(skill => skill.id)
+    assert.deepEqual(Object.keys(report.infernalArts).sort(), [...infernalArts].sort())
+    assert.ok(Object.values(report.infernalArts).every(level => level == 0), "no souls yet, so no Infernal arts")
     assert.equal(typeof report.bestJob, "string")
     assert.ok(report.bestPay > 0)
     assert.ok(game.gameData.taskData[report.bestJob], "the best job is a real job")

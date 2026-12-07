@@ -196,8 +196,9 @@ export interface LifeReport {
     manaControl: number
     masterWizard: number
     chairman: number
-    // Every Dark magic skill's level, by id
+    // Every Dark magic and Infernal arts skill's level, by id
     darkMagic: Record<string, number>
+    infernalArts: Record<string, number>
     job: string
     // The unlocked job that paid most per day at the end, worked or not
     bestJob: string
@@ -205,10 +206,10 @@ export interface LifeReport {
     ended: "pact" | "evil" | "rebirth"
 }
 
-function darkMagicLevels(): Record<string, number> {
+function levelsOf(category: string): Record<string, number> {
     const levels: Record<string, number> = {}
     for (const skill of skills) {
-        if (skill.category == "Dark magic") levels[skill.id] = levelOf(skill.id)
+        if (skill.category == category) levels[skill.id] = levelOf(skill.id)
     }
     return levels
 }
@@ -275,7 +276,8 @@ export function playLife(maxSteps = Infinity, onStep?: () => void): LifeReport {
         manaControl: levelOf("mana_control"),
         masterWizard: levelOf("master_wizard"),
         chairman: levelOf("chairman"),
-        darkMagic: darkMagicLevels(),
+        darkMagic: levelsOf("Dark magic"),
+        infernalArts: levelsOf("Infernal arts"),
         job: gameData.currentJob.name,
         bestJob: best.name,
         bestPay: best.getIncome(),

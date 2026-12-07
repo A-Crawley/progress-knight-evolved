@@ -1,9 +1,9 @@
 // Plays the bot (strategy.ts) from a new game, life after life, and reports
 // how far each life got: lifespan, the age it reached, the real time it
 // would take a player (with and without time warping), the best job pay and
-// the Arcane and Dark magic levels. It ends with a milestone summary: the
-// first life, and the real time, to reach each amount of evil and souls,
-// each age and each Pact.
+// the Arcane, Dark magic and Infernal arts levels. It ends with a milestone
+// summary: the first life, and the real time, to reach each amount of evil
+// and souls, each age and each Pact.
 //
 //   npm run bot -- [--lives 40] [--minutes 10] [--evil 500] [--out lives.jsonl]
 //
@@ -45,13 +45,14 @@ function row(report) {
         "best pay " + report.bestPay.toExponential(2) + " (" + report.bestJob + ")",
         "mana " + report.manaControl + (report.chairman ? " chairman " + report.chairman : "")
             + (report.superImmortality ? " super " + report.superImmortality : ""),
-        darkMagic(report.darkMagic),
+        levels(report.darkMagic),
+        levels(report.infernalArts),
     ].join("  ")
 }
 
-// Dark magic skills above level 0, as "dark_influence 120 evil_control 80"
-function darkMagic(levels) {
-    return Object.entries(levels).filter(([, level]) => level > 0)
+// Skills above level 0, as "dark_influence 120 evil_control 80"
+function levels(byId) {
+    return Object.entries(byId).filter(([, level]) => level > 0)
         .map(([id, level]) => id + " " + level).join(" ")
 }
 
