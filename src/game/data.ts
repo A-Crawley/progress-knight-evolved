@@ -165,7 +165,7 @@ const skillList = [
         tooltip: "Let the fires of the pit burn in your veins. They keep the cold of the grave a while longer."},
     {id: "abyssal_insight", name: "Abyssal insight", category: "Infernal arts", maxXp: 100, effect: 0.01, description: "All xp", boosts: [{stat: "xp", of: "all"}], requires: [{souls: 25}],
         tooltip: "Gaze into the abyss and learn what it knows. Everything else becomes easier to learn by comparison."},
-    {id: "pact_craft", name: "Pact craft", category: "Infernal arts", maxXp: 100, effect: 0.01, description: "Evil gain", boosts: [{stat: "evilGain"}], requires: [{souls: 50}],
+    {id: "pact_craft", name: "Pact craft", category: "Infernal arts", maxXp: 100, effect: 0.01, description: "Evil gain", effectCurve: {type: "log", base: 10, divisor: 4}, boosts: [{stat: "evilGain"}], requires: [{souls: 50}],
         tooltip: "Study the wording of your contracts with the pit, and find the clauses that pay you more evil."},
 ] as const satisfies readonly SkillDefinition[]
 export const skills: readonly SkillDefinition[] = skillList

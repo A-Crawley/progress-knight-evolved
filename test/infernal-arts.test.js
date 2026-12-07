@@ -55,7 +55,7 @@ test("each art boosts its stat as it levels", async () => {
     assert.equal(game.api.getSoulGain(), Math.floor(Math.sqrt(256) * 2), "×2 at 10,000")
     assert.ok(game.api.getLifespan() > lifespan, "longer life")
     assert.equal(game.api.getTaskById("beggar").getXpGain(), Math.round(xp * 2), "all xp ×2")
-    assert.equal(game.api.getEvilGain(), evil * 2, "evil gain ×2")
+    assert.ok(Math.abs(game.api.getEvilGain() - evil * 1.5) < 0.01, "evil gain ×1.5 at 100, on a log curve")
 })
 
 test("Infernal arts can be bound by Bound memories", async () => {
