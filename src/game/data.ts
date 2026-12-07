@@ -157,7 +157,7 @@ const skillList = [
 
     // Infernal arts: opened by souls, as Dark magic is by evil, and fuelled by
     // them (engine.ts)
-    {id: "soul_harvest", name: "Soul harvest", category: "Infernal arts", maxXp: 100, effect: 0.01, description: "Soul gain", boosts: [{stat: "soulGain"}], requires: [{souls: 1}],
+    {id: "soul_harvest", name: "Soul harvest", category: "Infernal arts", maxXp: 100, effect: 0.01, description: "Soul gain", effectCurve: {type: "log", base: 10, divisor: 4}, boosts: [{stat: "soulGain"}], requires: [{souls: 1}],
         tooltip: "Learn to reap what the Pact leaves behind, so that every signature yields more souls."},
     {id: "infernal_oratory", name: "Infernal oratory", category: "Infernal arts", maxXp: 100, effect: 0.01, description: "Infernal Court pay", boosts: [{stat: "income", of: "The Infernal Court"}], requires: [{souls: 1}],
         tooltip: "Speak in the tongue of the pit. The Court pays more to those who can argue their worth in it."},

@@ -50,7 +50,9 @@ test("each art boosts its stat as it levels", async () => {
     assert.equal(game.api.getSoulGain(), 16)
     const [lifespan, xp, evil] = [game.api.getLifespan(), game.api.getTaskById("beggar").getXpGain(), game.api.getEvilGain()]
     for (const [id] of ARTS) set(id, 100)
-    assert.equal(game.api.getSoulGain(), Math.floor(Math.sqrt(256) * 2), "soul gain ×2")
+    assert.equal(game.api.getSoulGain(), Math.floor(Math.sqrt(256) * 1.5), "soul gain ×1.5 at 100, on a log curve")
+    set("soul_harvest", 9999)
+    assert.equal(game.api.getSoulGain(), Math.floor(Math.sqrt(256) * 2), "×2 at 10,000")
     assert.ok(game.api.getLifespan() > lifespan, "longer life")
     assert.equal(game.api.getTaskById("beggar").getXpGain(), Math.round(xp * 2), "all xp ×2")
     assert.equal(game.api.getEvilGain(), evil * 2, "evil gain ×2")
