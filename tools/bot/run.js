@@ -2,7 +2,8 @@
 // how far each life got: lifespan, the age it reached, the real time it
 // would take a player (with and without time warping), the best job pay and
 // the Arcane and Dark magic levels. It ends with a milestone summary: the
-// first life, and the real time, to reach each amount of evil and each age.
+// first life, and the real time, to reach each amount of evil and souls,
+// each age and each Pact.
 //
 //   npm run bot -- [--lives 40] [--minutes 10] [--evil 500] [--out lives.jsonl]
 //
@@ -55,7 +56,8 @@ function darkMagic(levels) {
 }
 
 function milestoneRow(milestone) {
-    const amount = (milestone.kind == "evil" ? "evil " : "age ") + milestone.amount.toLocaleString("en")
+    const amount = milestone.kind == "pact" ? "pact #" + milestone.amount
+        : milestone.kind + " " + milestone.amount.toLocaleString("en")
     const reached = milestone.life == null ? "not reached"
         : "life " + milestone.life + "  " + hours(milestone.seconds)
     return "  " + amount.padEnd(12) + reached

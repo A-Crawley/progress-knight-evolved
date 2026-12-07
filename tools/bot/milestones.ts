@@ -1,15 +1,21 @@
 // The milestone summary at the end of a bot run: for each amount of evil and
-// each age, the first life to reach it and the real time a player would have
-// spent getting there. The prestige layers set their gates from these.
+// souls, each age and each Pact, the first life to reach it and the real time
+// a player would have spent getting there. The prestige layers set their
+// gates from these.
 //
-// Evil is only gained when a life ends in evil, so an evil milestone is timed
-// at the end of the life that earned it. An age milestone is timed at the end
-// of the first life to reach that age too, so it overstates the time by
-// whatever was left of that life.
+// Evil and souls are only gained when a life ends (in evil, or by signing
+// the Pact), so their milestones are timed at the end of the life that
+// earned them. An age milestone is timed at the end of the first life to
+// reach that age too, so it overstates the time by whatever was left of
+// that life.
 
 // Today's Dark magic gates, the gates planned for the next ones, and beyond
 export const EVIL_MILESTONES = [1, 25, 50, 75, 150, 250, 500, 1_000, 2_500, 5_000, 10_000]
-export const AGE_MILESTONES = [70, 100, 150, 200, 250, 300, 400, 500]
+export const AGE_MILESTONES = [70, 100, 150, 200, 250, 300, 400, 450, 500]
+// The Infernal arts' and Contracts' openings, and Unmake Time's gate
+export const SOUL_MILESTONES = [1, 10, 20, 25, 40, 50, 75, 100, 150, 250, 300]
+// The Contracts that open by Pacts, and beyond
+export const PACT_MILESTONES = [1, 2, 3, 5, 8, 10, 15]
 
 // The parts of a LifeReport (strategy.ts) a milestone needs
 export interface LifeSummary {
@@ -17,10 +23,12 @@ export interface LifeSummary {
     age: number // years, at the end
     seconds: number // real time, with time warping
     evilAfter: number // evil held once the life had ended
+    soulsAfter?: number // souls held once the life had ended
+    ended?: string // "pact" when the life ended by signing it
 }
 
 export interface Milestone {
-    kind: "evil" | "age"
+    kind: "evil" | "age" | "souls" | "pact"
     amount: number
     // The first life to reach it and the real time to its end, or null if
     // no life in the run did
@@ -28,17 +36,23 @@ export interface Milestone {
     seconds: number | null
 }
 
-export function milestones(lives: readonly LifeSummary[], evil = EVIL_MILESTONES, ages = AGE_MILESTONES): Milestone[] {
-    const reached = (kind: Milestone["kind"], amount: number, value: (life: LifeSummary) => number): Milestone => {
+export function milestones(lives: readonly LifeSummary[], evil = EVIL_MILESTONES, ages = AGE_MILESTONES,
+    souls = SOUL_MILESTONES, pacts = PACT_MILESTONES): Milestone[] {
+    const reached = (kind: Milestone["kind"], amount: number, value: (life: LifeSummary, index: number) => number): Milestone => {
         let seconds = 0
-        for (const life of lives) {
+        for (const [index, life] of lives.entries()) {
             seconds += life.seconds
-            if (value(life) >= amount) return {kind, amount, life: life.life, seconds}
+            if (value(life, index) >= amount) return {kind, amount, life: life.life, seconds}
         }
         return {kind, amount, life: null, seconds: null}
     }
+    // The Pacts signed up to and including each life
+    const pactsSigned: number[] = []
+    for (const life of lives) pactsSigned.push((pactsSigned.at(-1) ?? 0) + (life.ended == "pact" ? 1 : 0))
     return [
         ...evil.map(amount => reached("evil", amount, life => life.evilAfter)),
         ...ages.map(amount => reached("age", amount, life => life.age)),
+        ...souls.map(amount => reached("souls", amount, life => life.soulsAfter ?? 0)),
+        ...pacts.map(amount => reached("pact", amount, (_, index) => pactsSigned[index])),
     ]
 }
