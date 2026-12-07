@@ -14,14 +14,16 @@
 //   to Elite knight. Only with Elite knight reached in this life, the Arcane
 //   Association: each Arcane job up to the level the next one needs, and
 //   otherwise whichever unlocked job pays most right now.
-// - Buy every open Tithe it can afford, cheapest first, and bind Magic, then
-//   Dark magic, then the Arcane Association (Mana control, Immortality and
-//   the lifespan skills carry its route).
+// - Buy every open Tithe and Contract it can afford, cheapest first, as long
+//   as it still holds enough evil and souls for every skill it has opened
+//   (reserveOf) and, once its lives reach 300, the Pact's 2,500 evil; and
+//   bind Magic, then Dark magic, then the Arcane Association (Mana control,
+//   Immortality and the lifespan skills carry its route).
 // - At the end of a life, sign the Pact if it's ready (2,500 evil at 300),
 //   the first time and then whenever lifespan has levelled off; else embrace
 //   evil if it reached 200, the same way; else touch the eye.
 
-import { itemCategories, jobs, namesById, skills } from "../../src/game/data.ts"
+import { itemCategories, jobs, namesById, skills, unlocks } from "../../src/game/data.ts"
 import { gameData } from "../../src/game/state.ts"
 import { getOpenOffers, buyOffer, ownsOffer } from "../../src/game/prestige.ts"
 import { getIncome, getLifeNumber, setBoundCategories, isAutoPurchaseAvailable, isPactReady, isUnlocked, rebirthOne, rebirthTwo, setAutoPurchase, signPact, update } from "../../src/game/engine.ts"
@@ -155,13 +157,47 @@ export const BOUND_CATEGORIES = ["Magic", "Dark magic", "The Arcane Association"
 // The shops the bot buys from, each paid in its own currency
 const PRESTIGE_SHOPS = ["tithes", "contracts"] as const
 
-// Every open Tithe and Contract it can afford, cheapest first in each shop,
-// then its bindings. Steward's ledger, a Contract, turns auto-purchase on (step).
+// The skills' gates in each currency: Dark magic opens by evil held, the
+// Infernal arts by souls held
+const SKILL_GATES = {evil: [] as number[], souls: [] as number[]}
+for (const skill of skills) {
+    for (const spec of skill.requires) {
+        if ("evil" in spec && spec.evil !== undefined) SKILL_GATES.evil.push(spec.evil)
+        if ("souls" in spec && spec.souls !== undefined) SKILL_GATES.souls.push(spec.souls)
+    }
+}
+
+// The Pact's gate: evil held, and age
+function pactGate(id: string, key: "evil" | "age"): number {
+    const spec = unlocks.find(unlock => unlock.id == id)?.requires[0]
+    const gate = spec && key in spec ? spec[key as keyof typeof spec] : undefined
+    return typeof gate == "number" ? gate : Infinity
+}
+const PACT_EVIL = pactGate("pact_evil", "evil")
+const PACT_AGE = pactGate("pact_age", "age")
+
+// What the bot keeps of a currency: the highest skill gate it holds enough
+// for, so that shopping never closes a skill it's levelling (Undying needs
+// 2,500 evil held). Dark magic xp is also ×evil held, and the Infernal arts'
+// ×souls. Once a recent life has reached the Pact's age, it saves evil for
+// the Pact.
+export function reserveOf(currency: "evil" | "souls"): number {
+    const reserve = Math.max(0, ...SKILL_GATES[currency].filter(gate => gate <= gameData[currency]))
+    const pactInReach = gameData.lives.some(life => life.age >= PACT_AGE)
+    if (currency == "evil" && pactInReach) return Math.max(reserve, PACT_EVIL)
+    return reserve
+}
+
+// Every open Tithe and Contract it can afford while keeping its reserve,
+// cheapest first in each shop, then its bindings. Steward's ledger, a
+// Contract, turns auto-purchase on (step).
 export function buyPrestige(): void {
     for (const shop of PRESTIGE_SHOPS) {
+        const currency = shop == "tithes" ? "evil" : "souls"
+        const reserve = reserveOf(currency)
         const offers = getOpenOffers(shop).filter(offer => !ownsOffer(offer.id)).sort((a, b) => a.cost - b.cost)
         for (const offer of offers) {
-            if (!buyOffer(offer.id)) break
+            if (gameData[currency] - offer.cost < reserve || !buyOffer(offer.id)) break
         }
     }
     setBoundCategories(BOUND_CATEGORIES)
