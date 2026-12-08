@@ -2103,6 +2103,13 @@ table.w3-bordered tr.next-tr {
     color: var(--pk-text-muted);
 }
 
+/* Echoes' passive on the Unmake Time card */
+.amulet-passive {
+    margin: 0;
+    font-size: var(--pk-text-xs);
+    color: var(--pk-stat-echo);
+}
+
 /* Glimpsed: the emblem faded, as on the locked Rebirth II card */
 .amulet-dim .amulet-emblem {
     opacity: 0.45;

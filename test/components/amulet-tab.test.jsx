@@ -213,6 +213,14 @@ test("Unmake Time is out of sight until the Pact has been signed, then glimpsed 
         assert.ok(squash(teaser).includes(part), part)
     }
     assert.equal(screen.queryByRole("button", { name: /Unmake now/ }), null, "nothing to unmake yet")
+    assert.equal(text("unmakePassive"), "The first 100 years pass ×2 faster", "1 + 10 / 10")
+})
+
+test("Unmake Time's glimpse counts the echoes already held in its passive", async () => {
+    const game = await renderComponent("AmuletTab.tsx", "AmuletTab")
+    Object.assign(game.gameData, { pactCount: 1, unmakeCount: 1, echoes: 15, souls: 40, days: 365 * 312 })
+    game.rerender()
+    assert.equal(text("unmakePassive"), "The first 100 years pass ×3.5 faster", "1 + (15 + 10) / 10")
 })
 
 test("a ready Unmake Time shows its gain, takes the gold button from the Pact and unmakes", async () => {
@@ -224,6 +232,7 @@ test("a ready Unmake Time shows its gain, takes the gold button from the Pact an
     assert.equal(shown("unmakeTeaser"), false, "the glimpse gives way")
     assert.equal(text("unmakeGainDisplay"), "+19", "(612 / 100) × 2 × (1 + log₁₀ 4) = 19.6")
     const card = document.getElementById("unmakeCard")
+    assert.equal(text("unmakePassive"), "The first 100 years pass ×2.9 faster in every life.", "1 + 19 / 10")
     for (const part of ["Rebirth IV · ready", "612 years", "You hold 400.", "unmade 0 times so far"]) {
         assert.ok(squash(card).includes(part), part)
     }
