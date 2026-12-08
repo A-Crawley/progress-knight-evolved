@@ -131,9 +131,25 @@ export function isPactReady(): boolean {
     return isUnlocked("pact_evil") && isUnlocked("pact_age")
 }
 
-// What unmaking time gains
-export function getEchoGain() {
-    return applyStatBoosts("echoGain", 1)
+// The longest life this cycle, in years: the oldest age reached since time
+// was last unmade, this life included
+export function getLongestLife(): number {
+    return Math.max(gameData.longestLife, daysToYears(gameData.days))
+}
+
+// What unmaking time gains (decision P24, a placeholder for balancing):
+// ⌊(longest life ÷ 100) × 2 × (1 + log₁₀(souls ÷ 100)) × echoGain⌋. The log
+// damps what souls past the gate give; below 100 souls it gives nothing
+// rather than less than nothing. 10 echoes at the gate with a 500-year life,
+// 15 with a 750-year one.
+export function getEchoGain(souls = gameData.souls, longestLife = getLongestLife()): number {
+    const soulFactor = Math.max(0, 1 + Math.log10(souls / 100))
+    return Math.floor(longestLife / 100 * 2 * soulFactor * applyStatBoosts("echoGain", 1))
+}
+
+// Unmake Time's gate: 100 souls held and age 500, both reached in this life
+export function isUnmakeReady(): boolean {
+    return isUnlocked("unmake_souls") && isUnlocked("unmake_age")
 }
 
 // Raises the most of each currency ever held to what is held now
@@ -479,7 +495,8 @@ export function getLifeNumber(): number {
 }
 
 // Writes the life that is ending into the history, before the reset
-function recordLife(end: LifeEnd, gained: {evil?: number, souls?: number} = {}): void {
+function recordLife(end: LifeEnd, gained: {evil?: number, souls?: number, echoes?: number} = {}): void {
+    gameData.longestLife = getLongestLife()
     gameData.lives.push({
         life: getLifeNumber(),
         end: end,
@@ -489,6 +506,7 @@ function recordLife(end: LifeEnd, gained: {evil?: number, souls?: number} = {}):
         peakCoins: getLifePeakCoins(),
         evil: gained.evil ?? 0,
         souls: gained.souls ?? 0,
+        echoes: gained.echoes ?? 0,
     })
     if (gameData.lives.length > MAX_LIVES) gameData.lives.splice(0, gameData.lives.length - MAX_LIVES)
 }
@@ -528,7 +546,7 @@ export function signPact() {
 
 export function unmakeTime() {
     const echoGain = getEchoGain()
-    recordLife("unmake")
+    recordLife("unmake", {echoes: echoGain})
     gameData.unmakeCount += 1
 
     resetUnmakeLayer()
@@ -607,10 +625,11 @@ function resetPactLayer() {
 }
 
 // Unmaking time's layer: souls and the Contracts bought with them, so the
-// new life has no Inheritance either
+// new life has no Inheritance either, and the longest life of the cycle
 function resetUnmakeLayer() {
     resetPactLayer()
     gameData.souls = 0
+    gameData.longestLife = 0
     clearShop("contracts")
     gameData.coins = 0
 }

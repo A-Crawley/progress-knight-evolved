@@ -244,6 +244,9 @@ const unlockList = [
     // requirement holds one kind of condition, so the gate is two unlocks.
     {id: "pact_evil", name: "Pact evil", requires: [{evil: 2500}]},
     {id: "pact_age", name: "Pact age", requires: [{age: 300}]},
+    // Unmake Time's gate, the same way (engine.ts, isUnmakeReady)
+    {id: "unmake_souls", name: "Unmake souls", requires: [{souls: 100}]},
+    {id: "unmake_age", name: "Unmake age", requires: [{age: 500}]},
     // With the shop, when the first property can be bought
     {id: "happiness_info", name: "Happiness info", permanent: true, requires: [{coins: 750}]},
     {id: "time_warping_info", name: "Time warping info", requires: [{task: "mage", level: 10}]},
