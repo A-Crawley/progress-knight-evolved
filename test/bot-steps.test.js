@@ -82,6 +82,54 @@ test("the bot signs a ready Pact, then waits for lifespan to level off before th
     assert.notEqual(second.ended, "pact", "a lifespan that hasn't levelled off yet: rebuild first")
 })
 
+test("the bot unmakes time once it's ready and lifespan has levelled off", async () => {
+    const {game, bot} = await loadBot()
+    game.gameData.longestLife = 612
+    const ready = () => {
+        game.gameData.souls = 400
+        for (const name of ["Unmake souls", "Unmake age"]) game.gameData.requirements[name].completed = true
+    }
+    ready()
+    const first = bot.playLife(1)
+    assert.notEqual(first.ended, "unmake", "no lifespan to compare yet: rebuild first")
+    assert.equal(first.ended, "rebirth")
+
+    ready()
+    // Contracts may take some of the souls during the life
+    let souls = 0
+    const second = bot.playLife(1, () => { souls = game.gameData.souls })
+    assert.equal(second.ended, "unmake", "the same lifespan as the life before")
+    assert.ok(souls >= 100 && souls <= 400, souls + " souls")
+    assert.equal(second.echoesAfter, Math.floor(612 / 100 * 2 * (1 + Math.log10(souls / 100))))
+    assert.equal(second.soulsAfter, 0)
+    assert.equal(game.gameData.unmakeCount, 1)
+})
+
+test("Unmake Time comes before a ready Pact", async () => {
+    const {game, bot} = await loadBot()
+    bot.playLife(1)
+    Object.assign(game.gameData, {souls: 100, evil: 2840, pactCount: 3})
+    for (const name of ["Unmake souls", "Unmake age", "Pact evil", "Pact age"]) game.gameData.requirements[name].completed = true
+    assert.equal(bot.playLife(1).ended, "unmake")
+})
+
+test("once its lives reach Unmake Time's age, the bot keeps 100 souls", async () => {
+    const {game, bot} = await loadBot()
+    game.gameData.souls = 150
+    assert.equal(bot.reserveOf("souls"), 50, "Pact craft needs 50 souls held")
+    game.gameData.lives.push({...game.gameData.lives.at(-1), age: 499})
+    assert.equal(bot.reserveOf("souls"), 50)
+    game.gameData.lives.push({...game.gameData.lives.at(-1), age: 500})
+    assert.equal(bot.reserveOf("souls"), 100)
+    game.gameData.souls = 20
+    assert.equal(bot.reserveOf("souls"), 100, "even below it, so the bot saves up")
+
+    Object.assign(game.gameData, {pactCount: 8, souls: 340})
+    game.fastTicks(1)
+    bot.buyPrestige()
+    assert.ok(game.gameData.souls >= 100, game.gameData.souls + " souls left")
+})
+
 test("the bot buys the open Tithes it can afford, cheapest first, and binds its categories", async () => {
     const {game, bot} = await loadBot()
     Object.assign(game.gameData, {rebirthTwoCount: 10, evil: 4100})

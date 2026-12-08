@@ -16,17 +16,19 @@
 //   otherwise whichever unlocked job pays most right now.
 // - Buy every open Tithe and Contract it can afford, cheapest first, as long
 //   as it still holds enough evil and souls for every skill it has opened
-//   (reserveOf) and, once its lives reach 300, the Pact's 2,500 evil; and
+//   (reserveOf) and, once its lives reach 300, the Pact's 2,500 evil, and
+//   once they reach 500, Unmake Time's 100 souls; and
 //   bind Magic, then Dark magic, then the Arcane Association (Mana control,
 //   Immortality and the lifespan skills carry its route).
-// - At the end of a life, sign the Pact if it's ready (2,500 evil at 300),
-//   the first time and then whenever lifespan has levelled off; else embrace
-//   evil if it reached 200, the same way; else touch the eye.
+// - At the end of a life, unmake time if it's ready (100 souls at 500) and
+//   lifespan has levelled off; else sign the Pact if it's ready (2,500 evil
+//   at 300), the first time and then whenever lifespan has levelled off;
+//   else embrace evil if it reached 200, the same way; else touch the eye.
 
 import { itemCategories, jobs, namesById, skills, unlocks } from "../../src/game/data.ts"
 import { gameData } from "../../src/game/state.ts"
 import { getOpenOffers, buyOffer, ownsOffer } from "../../src/game/prestige.ts"
-import { getIncome, getLifeNumber, setBoundCategories, isAutoPurchaseAvailable, isPactReady, isUnlocked, rebirthOne, rebirthTwo, setAutoPurchase, signPact, update } from "../../src/game/engine.ts"
+import { getIncome, getLifeNumber, setBoundCategories, isAutoPurchaseAvailable, isPactReady, isUnlocked, isUnmakeReady, rebirthOne, rebirthTwo, setAutoPurchase, signPact, unmakeTime, update } from "../../src/game/engine.ts"
 import { applyStatBoosts, getLifespan, isAlive, updateSpeed } from "../../src/game/rules.ts"
 import type { Job, Skill } from "../../src/game/classes.ts"
 import type { JobDefinition } from "../../src/game/types.ts"
@@ -167,25 +169,28 @@ for (const skill of skills) {
     }
 }
 
-// The Pact's gate: evil held, and age
-function pactGate(id: string, key: "evil" | "age"): number {
+// A rebirth's gate, from its unlock: the Pact's evil held and age, Unmake
+// Time's souls held and age
+function gateOf(id: string, key: "evil" | "souls" | "age"): number {
     const spec = unlocks.find(unlock => unlock.id == id)?.requires[0]
     const gate = spec && key in spec ? spec[key as keyof typeof spec] : undefined
     return typeof gate == "number" ? gate : Infinity
 }
-const PACT_EVIL = pactGate("pact_evil", "evil")
-const PACT_AGE = pactGate("pact_age", "age")
+const PACT_EVIL = gateOf("pact_evil", "evil")
+const PACT_AGE = gateOf("pact_age", "age")
+const UNMAKE_SOULS = gateOf("unmake_souls", "souls")
+const UNMAKE_AGE = gateOf("unmake_age", "age")
 
 // What the bot keeps of a currency: the highest skill gate it holds enough
 // for, so that shopping never closes a skill it's levelling (Undying needs
 // 2,500 evil held). Dark magic xp is also ×evil held, and the Infernal arts'
 // ×souls. Once a recent life has reached the Pact's age, it saves evil for
-// the Pact.
+// the Pact, and once one has reached Unmake Time's, souls for unmaking.
 export function reserveOf(currency: "evil" | "souls"): number {
     const reserve = Math.max(0, ...SKILL_GATES[currency].filter(gate => gate <= gameData[currency]))
-    const pactInReach = gameData.lives.some(life => life.age >= PACT_AGE)
-    if (currency == "evil" && pactInReach) return Math.max(reserve, PACT_EVIL)
-    return reserve
+    const [gate, age] = currency == "evil" ? [PACT_EVIL, PACT_AGE] : [UNMAKE_SOULS, UNMAKE_AGE]
+    const inReach = gameData.lives.some(life => life.age >= age)
+    return inReach ? Math.max(reserve, gate) : reserve
 }
 
 // Every open Tithe and Contract it can afford while keeping its reserve,
@@ -226,6 +231,7 @@ export interface LifeReport {
     evil: number // held while this life was lived
     evilAfter: number // held once this life had ended
     soulsAfter: number
+    echoesAfter: number
     immortality: number
     superImmortality: number
     timeWarping: number
@@ -239,7 +245,7 @@ export interface LifeReport {
     // The unlocked job that paid most per day at the end, worked or not
     bestJob: string
     bestPay: number
-    ended: "pact" | "evil" | "rebirth"
+    ended: "unmake" | "pact" | "evil" | "rebirth"
 }
 
 function levelsOf(category: string): Record<string, number> {
@@ -276,9 +282,17 @@ function shouldSignPact(lifespan: number): boolean {
     return gameData.pactCount == 0 || levelledOff(lifespan)
 }
 
-// Plays the life being lived to its end, then ends it: in evil if it reached
-// 200 and rebuilding has levelled off, else by touching the eye. A life is
-// cut short after maxSteps. onStep, if given, is called after every step,
+// Unmake Time once it's ready and rebuilding has levelled off, every time:
+// unmaking loses the souls that carry lifespan, so it waits for the most
+// a life can give
+function shouldUnmakeTime(lifespan: number): boolean {
+    return isUnmakeReady() && levelledOff(lifespan)
+}
+
+// Plays the life being lived to its end, then ends it: by unmaking time or
+// signing the Pact if ready, in evil if it reached 200, each once rebuilding
+// has levelled off (the first Pact and evil at once), else by touching the
+// eye. A life is cut short after maxSteps. onStep, if given, is called after every step,
 // before the life is ended (the playthrough analysis watches the bot's
 // unlocks with it); it mustn't change the game.
 export function playLife(maxSteps = Infinity, onStep?: () => void): LifeReport {
@@ -294,7 +308,7 @@ export function playLife(maxSteps = Infinity, onStep?: () => void): LifeReport {
     const age = gameData.days / 365
     const lifespan = getLifespan() / 365
     const best = bestPaid()
-    const ended = shouldSignPact(lifespan) ? "pact" : shouldEmbraceEvil(lifespan) ? "evil" : "rebirth"
+    const ended = shouldUnmakeTime(lifespan) ? "unmake" : shouldSignPact(lifespan) ? "pact" : shouldEmbraceEvil(lifespan) ? "evil" : "rebirth"
     lastLifespan = ended == "rebirth" ? lifespan : 0
     const report: LifeReport = {
         life,
@@ -320,11 +334,14 @@ export function playLife(maxSteps = Infinity, onStep?: () => void): LifeReport {
         ended,
         evilAfter: evil,
         soulsAfter: gameData.souls,
+        echoesAfter: gameData.echoes,
     }
-    if (ended == "pact") signPact()
+    if (ended == "unmake") unmakeTime()
+    else if (ended == "pact") signPact()
     else if (ended == "evil") rebirthTwo()
     else rebirthOne()
     report.evilAfter = gameData.evil
     report.soulsAfter = gameData.souls
+    report.echoesAfter = gameData.echoes
     return report
 }

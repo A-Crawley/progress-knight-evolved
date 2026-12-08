@@ -35,7 +35,7 @@ test("a milestone no life reached says so", () => {
     const list = milestones(lives, [10_000], [300])
     assert.deepEqual(find(list, "evil", 10_000), {kind: "evil", amount: 10_000, life: null, seconds: null})
     assert.deepEqual(find(list, "age", 300), {kind: "age", amount: 300, life: null, seconds: null})
-    assert.deepEqual(milestones([], [1], [70], [], []).map(milestone => milestone.life), [null, null])
+    assert.deepEqual(milestones([], [1], [70], [], [], []).map(milestone => milestone.life), [null, null])
 })
 
 test("the default milestones cover the planned Dark magic gates and age 300", () => {
@@ -55,6 +55,19 @@ test("souls and Pacts count from the lives that signed the Pact", () => {
     assert.deepEqual(find(list, "souls", 25), {kind: "souls", amount: 25, life: 3, seconds: 600})
     assert.deepEqual(find(list, "pact", 2), {kind: "pact", amount: 2, life: 3, seconds: 600})
     assert.equal(find(list, "pact", 3).life, null)
+})
+
+test("Unmake Time counts from the lives that unmade it", () => {
+    const unmadeLives = [
+        {life: 1, age: 612, seconds: 100, evilAfter: 0, soulsAfter: 0, ended: "unmake"},
+        {life: 2, age: 300, seconds: 200, evilAfter: 0, soulsAfter: 16, ended: "pact"},
+        {life: 3, age: 640, seconds: 300, evilAfter: 0, soulsAfter: 0, ended: "unmake"},
+    ]
+    const list = milestones(unmadeLives, [], [], [], [1, 2], [1, 2, 3])
+    assert.deepEqual(find(list, "unmake", 2), {kind: "unmake", amount: 2, life: 3, seconds: 600})
+    assert.equal(find(list, "pact", 1).life, 2)
+    assert.equal(find(list, "unmake", 3).life, null)
+    assert.ok(find(milestones([]), "unmake", 1), "a default milestone")
 })
 
 test("the default milestones cover the first Pact, Unmake Time's souls and age 500", () => {
