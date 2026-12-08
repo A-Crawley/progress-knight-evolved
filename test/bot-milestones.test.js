@@ -35,11 +35,31 @@ test("a milestone no life reached says so", () => {
     const list = milestones(lives, [10_000], [300])
     assert.deepEqual(find(list, "evil", 10_000), {kind: "evil", amount: 10_000, life: null, seconds: null})
     assert.deepEqual(find(list, "age", 300), {kind: "age", amount: 300, life: null, seconds: null})
-    assert.deepEqual(milestones([], [1], [70]).map(milestone => milestone.life), [null, null])
+    assert.deepEqual(milestones([], [1], [70], [], []).map(milestone => milestone.life), [null, null])
 })
 
 test("the default milestones cover the planned Dark magic gates and age 300", () => {
     const list = milestones([])
     for (const amount of [50, 150, 250, 1_000, 2_500, 5_000]) assert.ok(find(list, "evil", amount), "evil " + amount)
     assert.ok(find(list, "age", 300))
+})
+
+test("souls and Pacts count from the lives that signed the Pact", () => {
+    const pactLives = [
+        {life: 1, age: 300, seconds: 100, evilAfter: 0, soulsAfter: 16, ended: "pact"},
+        {life: 2, age: 90, seconds: 200, evilAfter: 0, soulsAfter: 11, ended: "rebirth"},
+        {life: 3, age: 310, seconds: 300, evilAfter: 0, soulsAfter: 30, ended: "pact"},
+    ]
+    const list = milestones(pactLives, [], [], [10, 25], [1, 2, 3])
+    assert.deepEqual(find(list, "souls", 10), {kind: "souls", amount: 10, life: 1, seconds: 100})
+    assert.deepEqual(find(list, "souls", 25), {kind: "souls", amount: 25, life: 3, seconds: 600})
+    assert.deepEqual(find(list, "pact", 2), {kind: "pact", amount: 2, life: 3, seconds: 600})
+    assert.equal(find(list, "pact", 3).life, null)
+})
+
+test("the default milestones cover the first Pact, Unmake Time's souls and age 500", () => {
+    const list = milestones([])
+    assert.ok(find(list, "pact", 1))
+    assert.ok(find(list, "souls", 25))
+    for (const age of [400, 450, 500]) assert.ok(find(list, "age", age), "age " + age)
 })

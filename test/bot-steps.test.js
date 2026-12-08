@@ -27,7 +27,7 @@ test("a watched life plays exactly like an unwatched one", async () => {
     assert.deepEqual(watched.bot.playLife(2000, () => {}), plain.bot.playLife(2000))
 })
 
-test("a life's report has every Dark magic level and the best job pay", async () => {
+test("a life's report has every Dark magic and Infernal arts level and the best job pay", async () => {
     const {game, bot} = await loadBot()
     const {skills} = await import("../src/game/data.ts")
     const report = bot.playLife(2000)
@@ -35,6 +35,9 @@ test("a life's report has every Dark magic level and the best job pay", async ()
     assert.ok(darkMagic.length > 0)
     assert.deepEqual(Object.keys(report.darkMagic).sort(), [...darkMagic].sort())
     assert.ok(Object.values(report.darkMagic).every(level => level == 0), "no evil yet, so no Dark magic")
+    const infernalArts = skills.filter(skill => skill.category == "Infernal arts").map(skill => skill.id)
+    assert.deepEqual(Object.keys(report.infernalArts).sort(), [...infernalArts].sort())
+    assert.ok(Object.values(report.infernalArts).every(level => level == 0), "no souls yet, so no Infernal arts")
     assert.equal(typeof report.bestJob, "string")
     assert.ok(report.bestPay > 0)
     assert.ok(game.gameData.taskData[report.bestJob], "the best job is a real job")
@@ -81,24 +84,46 @@ test("the bot signs a ready Pact, then waits for lifespan to level off before th
 
 test("the bot buys the open Tithes it can afford, cheapest first, and binds its categories", async () => {
     const {game, bot} = await loadBot()
-    Object.assign(game.gameData, {rebirthTwoCount: 10, evil: 1600})
-    game.fastTicks(1) // most held 1,600: Borrowed years and Ember of greed open too
+    Object.assign(game.gameData, {rebirthTwoCount: 10, evil: 4100})
+    game.fastTicks(1) // most held 4,100: Borrowed years, Ember of greed and Blood price open too
     bot.buyPrestige()
-    // Open: Bound memories 100, Borrowed years 500, Ember of greed 1,000, Second binding 1,500
+    // Bound memories 100, Borrowed years 500, Ember of greed 1,000; Second binding (1,500) would
+    // leave less than the 2,500 Undying needs
     assert.deepEqual([...game.gameData.ownedOffers].sort(), ["borrowed_years", "bound_memories", "ember_of_greed"])
-    assert.ok(game.gameData.evil < 1500 && game.gameData.evil >= 0)
+    assert.equal(game.gameData.evil, 2500)
     assert.deepEqual(game.gameData.boundCategories, ["Magic"], "one binding owned")
+})
+
+test("the bot keeps the evil and souls its skills are gated on", async () => {
+    const {game, bot} = await loadBot()
+    Object.assign(game.gameData, {rebirthTwoCount: 10, evil: 1600})
+    game.fastTicks(1)
+    // Lingering memories needs 1,000 evil held, so Ember of greed must wait
+    assert.equal(bot.reserveOf("evil"), 1000)
+    bot.buyPrestige()
+    assert.deepEqual([...game.gameData.ownedOffers].sort(), ["borrowed_years", "bound_memories"])
+    assert.equal(game.gameData.evil, 1000)
+    game.gameData.souls = 30
+    assert.equal(bot.reserveOf("souls"), 25, "Abyssal insight needs 25 souls")
+})
+
+test("once its lives reach the Pact's age, the bot saves evil for the Pact", async () => {
+    const {game, bot} = await loadBot()
+    Object.assign(game.gameData, {rebirthTwoCount: 10, evil: 2000})
+    assert.equal(bot.reserveOf("evil"), 1000)
+    game.gameData.lives.push({...game.gameData.lives.at(-1), age: 300})
+    assert.equal(bot.reserveOf("evil"), 2500)
 })
 
 test("the bot buys the open Contracts it can afford with souls, and then auto-purchases", async () => {
     const {game, bot} = await loadBot()
-    Object.assign(game.gameData, {pactCount: 2, souls: 25})
-    game.fastTicks(1) // most held 25: Inheritance opens too
+    Object.assign(game.gameData, {pactCount: 2, souls: 40})
+    game.fastTicks(1) // most held 40: Inheritance and Half-remembered dark open too
     bot.buyPrestige()
-    // Open: Evil's due 5, Inheritance 10, Steward's ledger 15; 25 souls buy the first two
+    // Open: Evil's due 5, Inheritance 10, Steward's ledger 15; it keeps the 25 souls Abyssal insight needs
     assert.deepEqual([...game.gameData.ownedOffers].sort(), ["evils_due", "inheritance"])
-    assert.equal(game.gameData.souls, 10)
-    game.gameData.souls = 15
+    assert.equal(game.gameData.souls, 25)
+    game.gameData.souls = 40
     bot.buyPrestige()
     assert.ok(game.api.ownsOffer("stewards_ledger"))
     bot.step(1)
