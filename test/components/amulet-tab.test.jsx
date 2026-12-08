@@ -238,3 +238,12 @@ test("a ready Unmake Time shows its gain, takes the gold button from the Pact an
     assert.equal(document.getElementById("unmakeCard"), null, "the next life has to reach the gate again")
     assert.equal(shown("unmakeTeaser"), true)
 })
+
+test("a life that unmade time shows the echoes it gained", async () => {
+    const game = await renderComponent("AmuletTab.tsx", "AmuletTab")
+    Object.assign(game.gameData, { souls: 1000, days: 365 * 612 })
+    game.engine.unmakeTime()
+    game.gameData.requirements["Rebirth tab"].completed = true
+    game.rerender()
+    assert.equal(pastRows()[0].at(-1), "Age 612 · unmade time (+24 echoes)")
+})

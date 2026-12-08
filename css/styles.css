@@ -977,6 +977,10 @@ th {
     color: var(--pk-stat-soul);
 }
 
+.stat-echo {
+    color: var(--pk-stat-echo);
+}
+
 .stat-evil {
     color: var(--pk-stat-evil);
 }

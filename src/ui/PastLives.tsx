@@ -28,7 +28,7 @@ const endTexts: Record<LifeEnd, (life: Life) => string> = {
     rebirth: () => "touched the eye",
     evil: life => "embraced evil (+" + life.evil.toFixed(1) + " evil)",
     pact: life => "signed the pact (+" + life.souls + (life.souls == 1 ? " soul)" : " souls)"),
-    unmake: () => "unmade time",
+    unmake: life => "unmade time (+" + life.echoes + (life.echoes == 1 ? " echo)" : " echoes)"),
     apotheosis: () => "ascended",
 }
 
