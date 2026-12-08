@@ -6,7 +6,7 @@ import { useRef } from "react"
 import type { Job, Skill } from "../game/classes.ts"
 import { gameData } from "../game/state.ts"
 import { items, skills } from "../game/data.ts"
-import { getSourceEffect } from "../game/rules.ts"
+import { ECHO_YEARS, getEchoSpeedMultiplier, getSourceEffect } from "../game/rules.ts"
 import { getExpense, getHappiness, getIncome, getNet, getTaskById, isUnlocked } from "../game/engine.ts"
 import { setAutoLearn, setAutoPromote, toggleTimeWarp } from "./actions.ts"
 import { sameData, shallowEqual, useGameValue } from "./gameStore.ts"
@@ -80,10 +80,10 @@ function getStats() {
         soulsShown: gameData.souls > 0,
         souls: format(gameData.souls),
         soulsNote: "On evil gain ×" + Number((1 + gameData.souls / 10).toFixed(1)),
-        // Echoes too. What they do comes with their passive (GAME-129); until
-        // then the note says what sets them apart.
+        // Echoes too, with their passive: the first years of each life run faster
         echoesShown: gameData.echoes > 0,
         echoes: format(gameData.echoes),
+        echoesNote: "First " + ECHO_YEARS + " years ×" + Number(getEchoSpeedMultiplier().toFixed(1)) + " faster",
         timeWarping: "×" + timeWarping.getEffect().toFixed(2),
         warping: gameData.timeWarpingEnabled,
         autoPromote: gameData.automation.autoPromote,
@@ -113,7 +113,7 @@ function Stats() {
             </div>
             <div id="echoInfo" className={classNames("stat", !stats.echoesShown && "hidden")}>
                 <span className="stat-line"><span className="stat-value" id="echoDisplay">{stats.echoes}</span> <span className="stat-name stat-echo">echoes</span></span>
-                <span className="card-note">Kept when time is unmade</span>
+                <span className="card-note">{stats.echoesNote}</span>
             </div>
             <div id="timeWarping" className={classNames("stat", !stats.timeWarpingShown && "hidden")}>
                 <span className="stat-line"><span className="stat-value" id="timeWarpingDisplay">{stats.timeWarping}</span> <span className="stat-name stat-time">time warping</span></span>
