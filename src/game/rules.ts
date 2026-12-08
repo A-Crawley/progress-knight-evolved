@@ -14,6 +14,11 @@ const baseLifespan = 365 * 70
 
 const baseGameSpeed = 4
 
+// Unmake Time's passive: the first ECHO_YEARS of each life run at
+// ×(1 + echoes / ECHO_SPEED_DIVISOR) game speed. Placeholders for balancing.
+export const ECHO_YEARS = 100
+export const ECHO_SPEED_DIVISOR = 10
+
 export function getBaseLog(x: number, y: number): number {
     return Math.log(y) / Math.log(x);
 }
@@ -68,8 +73,20 @@ export function applySpeed(value: number): number {
 
 export function getGameSpeed(): number {
     const timeWarpingSpeed = gameData.timeWarpingEnabled ? applyStatBoosts("gameSpeed", 1) : 1
-    const gameSpeed = baseGameSpeed * +!gameData.paused * +isAlive() * timeWarpingSpeed
+    const gameSpeed = baseGameSpeed * +!gameData.paused * +isAlive() * timeWarpingSpeed * getEchoSpeed()
     return gameSpeed
+}
+
+// What echoes multiply game speed by with this many echoes, ×1 with none
+export function getEchoSpeedMultiplier(echoes: number = gameData.echoes): number {
+    return 1 + echoes / ECHO_SPEED_DIVISOR
+}
+
+// Echoes' boost to game speed right now: their multiplier before age
+// ECHO_YEARS, ×1 from then on. It stacks with every other game-speed effect,
+// and the warp toggle leaves it alone.
+export function getEchoSpeed(): number {
+    return gameData.days < ECHO_YEARS * 365 ? getEchoSpeedMultiplier() : 1
 }
 
 export function daysToYears(days: number): number {
