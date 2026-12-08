@@ -219,3 +219,41 @@ test("Lingering memories raises what a max level is worth", async () => {
     assert.equal(game.task("Beggar").getMaxLevelMultiplier(), 11)
     assert.equal(game.task("Beggar").getXpGain(), 110)
 })
+
+test("echoes run the first 100 years of a life at ×(1 + echoes / 10) game speed", async () => {
+    const game = await loadGame()
+    game.gameData.echoes = 15
+    assert.equal(game.api.getEchoSpeedMultiplier(), 2.5)
+    assert.equal(game.api.getGameSpeed(), 10) // 4 × 2.5
+    game.task("Immortality").level = 1000 // so the life lasts past 100
+    game.gameData.days = 365 * 100 - 1 // the last day of year 99
+    assert.equal(game.api.getGameSpeed(), 10)
+    game.gameData.days = 365 * 100 // from year 100 on, the normal speed
+    assert.equal(game.api.getEchoSpeed(), 1)
+    assert.equal(game.api.getGameSpeed(), 4)
+})
+
+test("with no echoes, game speed is unchanged", async () => {
+    const game = await loadGame()
+    assert.equal(game.gameData.echoes, 0)
+    assert.equal(game.api.getEchoSpeed(), 1)
+    assert.equal(game.api.getGameSpeed(), 4)
+})
+
+test("echoes stack with Time warping and Hex of haste, and the warp toggle leaves them on", async () => {
+    const game = await loadGame()
+    game.gameData.echoes = 10
+    game.task("Time warping").level = 12 // ×2
+    game.task("Hex of haste").level = 99 // ×1.25
+    assert.equal(game.api.getGameSpeed(), 20) // 4 × 2 × 1.25 × 2
+    game.api.setTimeWarping()
+    assert.equal(game.api.getGameSpeed(), 8)
+})
+
+test("echoes make a tick of the early life pass more days", async () => {
+    const game = await loadGame()
+    game.gameData.echoes = 15
+    const before = game.gameData.days
+    game.ticks(10)
+    assert.equal(Number((game.gameData.days - before).toFixed(6)), 5) // 10 ticks × 10 / 20
+})

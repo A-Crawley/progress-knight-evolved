@@ -3,7 +3,7 @@
 // PhoneHeader instead (this one is hidden under 640px).
 
 import { useRef } from "react"
-import { daysToYears, getGameSpeed, getLifespan } from "../game/rules.ts"
+import { daysToYears, getEchoSpeed, getGameSpeed, getLifespan } from "../game/rules.ts"
 import { getDay, isLifeOver } from "../game/engine.ts"
 import { togglePause } from "./actions.ts"
 import { gameData } from "../game/state.ts"
@@ -23,6 +23,8 @@ function getView() {
         lifespan: daysToYears(getLifespan()),
         day: getDay(),
         speed: gameData.paused ? "Paused" : speed > 0 ? Number(speed.toFixed(2)) + " days / sec" : "",
+        // Echoes' share of that speed, while the life is young enough for it
+        echoBoost: speed > 0 && getEchoSpeed() > 1 ? "×" + Number(getEchoSpeed().toFixed(2)) + " from echoes" : "",
         paused: gameData.paused,
         lifeOver,
     }
@@ -34,7 +36,7 @@ function getLifeBarShare(): number {
 }
 
 export function Header() {
-    const {age, lifespan, day, speed, paused, lifeOver} = useGameValue(getView, sameData)
+    const {age, lifespan, day, speed, echoBoost, paused, lifeOver} = useGameValue(getView, sameData)
     const lifeFill = useRef<HTMLDivElement>(null)
     useFillBar(lifeFill, getLifeBarShare)
     return (
@@ -54,7 +56,10 @@ export function Header() {
                     </div>
                 </div>
                 <div className="speed-block">
-                    <span className="speed-text">{speed}</span>
+                    <span className="speed-text">
+                        {speed}
+                        {echoBoost && <> · <span id="echoSpeedDisplay" className="stat-echo">{echoBoost}</span></>}
+                    </span>
                     <button type="button" id="pauseButton" className="w3-button button header-pause" onClick={togglePause}>
                         <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
                             {paused ? <path d="M7 5l12 7-12 7z" /> : <path d="M9 5v14M15 5v14" />}

@@ -176,11 +176,11 @@ test("souls appear once there are any, with what they do to evil gain", async ()
     assert.equal(text("soulInfo"), "16 soulsOn evil gain ×2.6")
 })
 
-test("echoes appear once there are any", async () => {
+test("echoes appear once there are any, with their passive", async () => {
     const game = await renderComponent("Sidebar.tsx", "Sidebar")
     assert.ok(isHidden("echoInfo"))
     game.gameData.echoes = 15
     game.rerender()
     assert.ok(!isHidden("echoInfo"))
-    assert.equal(text("echoInfo"), "15 echoesKept when time is unmade")
+    assert.equal(text("echoInfo"), "15 echoesFirst 100 years ×2.5 faster")
 })

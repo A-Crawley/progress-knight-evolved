@@ -4,7 +4,7 @@
 import { getEchoGain, getLongestLife, isUnmakeReady } from "../game/engine.ts"
 import { unlocks } from "../game/data.ts"
 import { unmakeTime } from "./actions.ts"
-import { daysToYears } from "../game/rules.ts"
+import { daysToYears, ECHO_YEARS, getEchoSpeedMultiplier } from "../game/rules.ts"
 import { gameData } from "../game/state.ts"
 import { sameData, shallowEqual, useGameValue } from "./gameStore.ts"
 import { classNames } from "./classNames.ts"
@@ -20,6 +20,11 @@ function format(value: number): string {
 
 function echoes(count: number): string {
     return count == 1 ? "echo" : "echoes"
+}
+
+// Echoes' passive with this many echoes held: "The first 100 years pass ×2.5 faster"
+function passive(held: number): string {
+    return "The first " + ECHO_YEARS + " years pass ×" + Number(getEchoSpeedMultiplier(held).toFixed(1)) + " faster"
 }
 
 function getShown() {
@@ -42,11 +47,12 @@ function getReady() {
         longest: getLongestLife(),
         souls: gameData.souls,
         unmade: gameData.unmakeCount,
+        held: gameData.echoes,
     }
 }
 
 function UnmakeReady() {
-    const {gain, longest, souls, unmade} = useGameValue(getReady, sameData)
+    const {gain, longest, souls, unmade, held} = useGameValue(getReady, sameData)
     return (
         <section id="unmakeCard" className="amulet-card amulet-wide">
             <div className="amulet-pact">
@@ -81,6 +87,8 @@ function UnmakeReady() {
                 <div className="amulet-pact-side">
                     <h3 className="card-label">This unmaking</h3>
                     <div className="amulet-gain amulet-gain-echo"><strong id="unmakeGainDisplay">+{gain}</strong> <span>{echoes(gain)}</span></div>
+                    {/* With the echoes held after unmaking */}
+                    <p id="unmakePassive" className="amulet-passive">{passive(held + gain)} in every life.</p>
                     <p className="amulet-pact-note">
                         Echoes grow with your longest life since time was last unmade, {format(longest)} years, and more slowly with the souls you hold. You hold {format(souls)}.
                     </p>
@@ -100,11 +108,12 @@ function getGlimpse() {
         // What unmaking would gain at the gate, with this cycle's longest life
         // or the gate's age, whichever is more
         reward: getEchoGain(UNMAKE_SOULS, Math.max(getLongestLife(), UNMAKE_AGE)),
+        held: gameData.echoes,
     }
 }
 
 function UnmakeGlimpse({hidden}: {hidden: boolean}) {
-    const {souls, age, reward} = useGameValue(getGlimpse, shallowEqual)
+    const {souls, age, reward, held} = useGameValue(getGlimpse, shallowEqual)
     const roads = [
         {label: "Hold " + format(UNMAKE_SOULS) + " souls", have: souls, need: UNMAKE_SOULS},
         {label: "Reach age " + UNMAKE_AGE, have: age, need: UNMAKE_AGE},
@@ -121,7 +130,7 @@ function UnmakeGlimpse({hidden}: {hidden: boolean}) {
                     <h2>Unmake Time</h2>
                 </div>
             </div>
-            <p className="amulet-flavour">Undo every pact you&apos;ve signed. What&apos;s left of them rings on as echoes.</p>
+            <p className="amulet-flavour">Undo every pact you&apos;ve signed. What&apos;s left of them rings on as echoes, and echoes hurry the start of every life.</p>
             {roads.map(({label, have, need}) => (
                 <div key={label} className="amulet-road">
                     <div className="amulet-road-line">
@@ -137,6 +146,7 @@ function UnmakeGlimpse({hidden}: {hidden: boolean}) {
                 <span>Reward at {format(UNMAKE_SOULS)} souls</span>
                 <strong>+{reward} {echoes(reward)}</strong>
             </div>
+            <p id="unmakePassive" className="amulet-passive">{passive(held + reward)}</p>
         </section>
     )
 }

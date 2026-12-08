@@ -42,6 +42,19 @@ test("the game speed, and Paused while paused", async () => {
     assert.equal(squash(document.querySelector(".speed-text")), "Paused")
 })
 
+test("the game speed shows echoes' boost until age 100", async () => {
+    const game = await renderComponent("Header.tsx", "Header")
+    assert.equal(byId("echoSpeedDisplay"), null, "no echoes, no boost")
+    game.gameData.echoes = 15
+    game.rerender()
+    assert.equal(squash(document.querySelector(".speed-text")), "10 days / sec · ×2.5 from echoes")
+    game.task("Immortality").level = 1000 // so the life lasts past 100
+    game.gameData.days = 365 * 100
+    game.rerender()
+    assert.equal(squash(document.querySelector(".speed-text")), "4 days / sec")
+    assert.equal(byId("echoSpeedDisplay"), null)
+})
+
 test("the pause button pauses and plays", async () => {
     const game = await renderComponent("Header.tsx", "Header")
     assert.equal(text("pauseButton"), "Pause")
