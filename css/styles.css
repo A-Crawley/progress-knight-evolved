@@ -2019,6 +2019,24 @@ table.w3-bordered tr.next-tr {
     fill: var(--pk-stat-soul);
 }
 
+.amulet-kicker-echo {
+    color: var(--pk-stat-echo);
+}
+
+.amulet-echo-line {
+    fill: none;
+    stroke: var(--pk-stat-echo);
+}
+
+.amulet-echo-fill {
+    fill: var(--pk-stat-echo);
+}
+
+/* The gain in the side column takes the colour of what it gains */
+.amulet-gain.amulet-gain-echo {
+    color: var(--pk-stat-echo);
+}
+
 /* The Pact's card spans the row, in two columns from tablet width */
 .amulet-wide {
     grid-column: 1 / -1;
@@ -2286,6 +2304,14 @@ table.w3-bordered tr.next-tr {
     color: var(--pk-stat-soul);
 }
 
+.amulet-track-echo > div {
+    background-color: var(--pk-stat-echo);
+}
+
+.amulet-reward-echo strong {
+    color: var(--pk-stat-echo);
+}
+
 .amulet-hint {
     display: flex;
     flex-direction: column;
@@ -2405,6 +2431,11 @@ table.w3-bordered tr.next-tr {
     to { transform: rotate(-360deg); }
 }
 
+@keyframes amulet-sand {
+    0%, 100% { opacity: 0.35; }
+    50% { opacity: 1; }
+}
+
 @keyframes amulet-sneer {
     0%, 35%, 100% { transform: scale(1, 1); }
     55%, 70% { transform: scale(1.07, 1.12); }
@@ -2432,6 +2463,7 @@ table.w3-bordered tr.next-tr {
     .quick-text { animation: quick-text-in 0.25s ease-out; }
     .auto-learning .quick-bar::before { animation: auto-learn-sweep 2.4s ease-in-out infinite; }
     .amulet-glare { animation: amulet-glare 6s ease-in-out infinite; }
+    .amulet-sand { animation: amulet-sand 3s ease-in-out infinite; }
 }
 
 /* The "Amulet effects" setting (and reduced motion) switches off every

@@ -5,7 +5,7 @@
 // observeActions lets dev tools (the playthrough recorder, src/dev/) see each
 // action as it happens. Nothing observes them in the game itself.
 
-import { rebirthOne as engineRebirthOne, rebirthTwo as engineRebirthTwo, signPact as engineSignPact,
+import { rebirthOne as engineRebirthOne, rebirthTwo as engineRebirthTwo, signPact as engineSignPact, unmakeTime as engineUnmakeTime,
     setAutoLearn as engineSetAutoLearn, setAutoPromote as engineSetAutoPromote, setAutoPurchase as engineSetAutoPurchase, setMisc, setPause, setProperty,
     setSkillSkipped as engineSetSkillSkipped, setBoundCategories as engineSetBoundCategories, setTask, setTimeWarping } from "../game/engine.ts"
 import { clearSave, importSave as engineImportSave } from "../game/save.ts"
@@ -26,6 +26,7 @@ export type PlayerAction =
     | {type: "rebirthOne"}
     | {type: "rebirthTwo"}
     | {type: "signPact"}
+    | {type: "unmakeTime"}
     | {type: "buyOffer", id: string}
     | {type: "setBoundCategories", categories: string[]}
     | {type: "importSave"}
@@ -96,6 +97,10 @@ export function rebirthTwo(): void {
 
 export function signPact(): void {
     act({type: "signPact"}, engineSignPact)
+}
+
+export function unmakeTime(): void {
+    act({type: "unmakeTime"}, engineUnmakeTime)
 }
 
 export function buyOffer(id: string): void {

@@ -92,6 +92,8 @@ body {
     /* Souls: hue 150 in OKLCH, away from the platinum coin (decision P14) */
     --pk-stat-soul: #2f7d45;
     --pk-stat-time: #8a48a2;
+    /* Echoes: hue 285 in OKLCH, the hourglass's violet */
+    --pk-stat-echo: #6358ba;
 
     /* Progress bars: the task buttons. Fills are the colour at about 28%
        over the track, so dark text stays readable */
