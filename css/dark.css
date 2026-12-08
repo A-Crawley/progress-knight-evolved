@@ -36,6 +36,7 @@ body.dark {
     --pk-stat-evil: #ed7379;
     --pk-stat-soul: #5cb472;
     --pk-stat-time: #c37fdc;
+    --pk-stat-echo: #9792ec;
 
     /* Fills are the colour at about 40% over the track, so white text stays readable */
     --pk-bar-track: #20242d;

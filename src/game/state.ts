@@ -28,6 +28,7 @@ export interface Life {
     peakCoins: number
     evil: number // the evil gained, 0 unless the life ended in evil
     souls: number // the souls gained, 0 unless the life ended in the Pact
+    echoes: number // the echoes gained, 0 unless the life ended by unmaking time
 }
 
 // Past lives kept; older ones are dropped
@@ -67,6 +68,9 @@ export interface GameData {
 
     lives: Life[] // finished lives, newest last
     lifePeakCoins: number // the most coins held in this life so far
+    // The oldest age, in years, that a finished life reached since time was
+    // last unmade (engine.ts, getLongestLife counts the life being lived)
+    longestLife: number
 
     currentJob: Job
     currentSkill: Skill
@@ -116,6 +120,8 @@ export const gameData: GameData = {
     // Saved since save version 5
     lives: [],
     lifePeakCoins: 0,
+    // Saved since save version 12
+    longestLife: 0,
 
     currentJob: notBuiltYet,
     currentSkill: notBuiltYet,

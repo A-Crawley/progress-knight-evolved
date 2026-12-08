@@ -493,3 +493,41 @@ test("bound categories are saved and loaded, and bad ones are dropped", async ()
     const one = await loadGame({ localStorage: { gameDataSave: JSON.stringify(unowned) } })
     assert.deepEqual(one.gameData.boundCategories, ["Magic"], "only as many as the bindings owned")
 })
+
+test("the longest life of the cycle and each life's echoes are saved and loaded", async () => {
+    const game = await loadGame()
+    Object.assign(game.gameData, { days: 365 * 612, souls: 1000 })
+    game.api.unmakeTime()
+    game.gameData.days = 365 * 540
+    game.api.signPact()
+    game.gameData.paused = true
+    game.api.saveGameData()
+    const saved = savedState(game)
+    assert.equal(saved.longestLife, 540)
+    assert.deepEqual(saved.lives.map(entry => entry.echoes), [24, 0])
+    const reloaded = await loadGame({ localStorage: { gameDataSave: game.window.localStorage.getItem("gameDataSave") } })
+    assert.equal(reloaded.gameData.longestLife, 540)
+    assert.deepEqual(Array.from(reloaded.gameData.lives, entry => entry.echoes), [24, 0])
+
+    for (const bad of [-1, "long", null]) {
+        const other = await loadGame({ localStorage: { gameDataSave: JSON.stringify({ ...saved, longestLife: bad }) } })
+        assert.equal(other.gameData.longestLife, 0, String(bad))
+    }
+})
+
+test("version 11 saves take the longest life from the lives since time was last unmade", async () => {
+    const save = JSON.parse(v5Raw)
+    save.version = 11
+    save.boundCategories = []
+    save.lives = [
+        life({ life: 1, end: "pact", age: 900 }),
+        life({ life: 2, end: "unmake", age: 800 }),
+        life({ life: 3, end: "pact", age: 520 }),
+        life({ life: 4, age: 610 }),
+        life({ life: 5, age: 450, echoes: -2 }),
+    ]
+    const game = await loadGame({ localStorage: { gameDataSave: JSON.stringify(save) } })
+    assert.equal(game.gameData.longestLife, 610)
+    assert.deepEqual(Array.from(game.gameData.lives, entry => [entry.life, entry.echoes]), [[1, 0], [2, 0], [3, 0], [4, 0]],
+        "lives from before echoes gained none, and bad echoes drop the life")
+})

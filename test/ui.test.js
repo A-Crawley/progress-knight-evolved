@@ -214,8 +214,9 @@ const unlockElementIds = {
 
 test("every unlock that isn't about categories reveals a part of the page", async () => {
     const game = await loadGame()
-    // The Pact's gate is two unlocks that only show anything together (amulet-tab tests)
-    const gates = ["pact_evil", "pact_age"]
+    // The Pact's and Unmake Time's gates are two unlocks each, that only show
+    // anything together (amulet-tab tests)
+    const gates = ["pact_evil", "pact_age", "unmake_souls", "unmake_age"]
     const unlocks = game.api.unlocks.filter(unlock => !unlock.category && !unlock.reveals && !gates.includes(unlock.id))
     assert.deepEqual(unlocks.map(unlock => unlock.id).sort(), Object.keys(unlockElementIds).sort())
     for (const unlock of unlocks) {

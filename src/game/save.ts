@@ -117,6 +117,7 @@ function startNewGame(): void {
         boundCategories: [],
         lives: [],
         lifePeakCoins: 0,
+        longestLife: 0,
         automation: {autoPromote: false, autoLearn: false, autoPurchase: false, skippedSkills: new Set<string>()},
     })
 }
@@ -149,9 +150,11 @@ export function exportSave(): string {
 //            automation.autoPurchase (saves without it load with it off)
 //            and each life's souls gained (lives without it gained none).
 //   11     - adds the categories bound by Bound memories and the bindings
+//   12     - adds the longest life since time was last unmade, and each
+//            life's echoes gained (lives without it gained none)
 // ---------------------------------------------------------------------------
 
-export const SAVE_VERSION = 11
+export const SAVE_VERSION = 12
 
 // What each version of a save looks like, as the game wrote it. A save read
 // from storage or imported by the player is only checked as far as
@@ -235,9 +238,13 @@ export interface SaveV11 extends Omit<SaveV10, "version"> {
     version: 11
     boundCategories: string[] // category names
 }
-type AnySave = LegacySave | SaveV2 | SaveV3 | SaveV4 | SaveV5 | SaveV10 | SaveV11
+export interface SaveV12 extends Omit<SaveV11, "version"> {
+    version: 12
+    longestLife: number // years
+}
+type AnySave = LegacySave | SaveV2 | SaveV3 | SaveV4 | SaveV5 | SaveV10 | SaveV11 | SaveV12
 
-export function serializeGameData(): SaveV11 {
+export function serializeGameData(): SaveV12 {
     const tasks: Record<string, SavedTask> = {}
     for (const name in gameData.taskData) {
         const task = gameData.taskData[name]
@@ -281,12 +288,13 @@ export function serializeGameData(): SaveV11 {
         mostHeld: {...gameData.mostHeld},
         ownedOffers: Array.from(gameData.ownedOffers),
         boundCategories: [...gameData.boundCategories],
+        longestLife: gameData.longestLife,
     }
 }
 
 // Converts any supported save into the current format. Throws if the save
 // can't be understood.
-export function migrateSave(input: unknown): SaveV11 {
+export function migrateSave(input: unknown): SaveV12 {
     if (input === null || typeof input !== "object" || Array.isArray(input)) {
         throw new Error("Save is not an object")
     }
@@ -300,6 +308,7 @@ export function migrateSave(input: unknown): SaveV11 {
     if (save.version === 4) save = migrateV4ToV5(save)
     if (save.version === 5) save = migrateV5ToV10(save)
     if (save.version === 10) save = migrateV10ToV11(save)
+    if (save.version === 11) save = migrateV11ToV12(save)
 
     if (save.version > SAVE_VERSION) {
         throw new Error("Save is from a newer version of the game")
@@ -413,7 +422,24 @@ function migrateV10ToV11(save: SaveV10): SaveV11 {
     return Object.assign({}, save, {version: 11 as const, boundCategories: []})
 }
 
-function validateSave(save: SaveV11): void {
+// Version 11 didn't keep the longest life since time was last unmade, so it
+// is the oldest age in the past lives kept since the last life that unmade
+// time or ascended (the history keeps the last 50 lives, so an older one
+// may be missed)
+function migrateV11ToV12(save: SaveV11): SaveV12 {
+    let longestLife = 0
+    if (Array.isArray(save.lives)) {
+        for (const life of save.lives as unknown[]) {
+            if (life === null || typeof life !== "object") continue
+            const {end, age} = life as Record<string, unknown>
+            if (end == "unmake" || end == "apotheosis") longestLife = 0
+            else if (isCount(age) && age > longestLife) longestLife = age
+        }
+    }
+    return Object.assign({}, save, {version: 12 as const, longestLife})
+}
+
+function validateSave(save: SaveV12): void {
     for (const key of ["coins", "days"] as const) {
         if (!isFiniteNumber(save[key])) throw new Error("Save has an invalid " + key)
     }
@@ -429,7 +455,7 @@ function isFiniteNumber(value: unknown): value is number {
 // Applies a current-format save on top of freshly initialised gameData.
 // Anything the save doesn't have, or that no longer exists in the game,
 // keeps its default value.
-function applySaveData(save: SaveV11): void {
+function applySaveData(save: SaveV12): void {
     for (const key of ["coins", "days", "evil", "rebirthOneCount", "rebirthTwoCount"] as const) {
         const value: unknown = save[key]
         if (isFiniteNumber(value)) gameData[key] = value
@@ -439,6 +465,7 @@ function applySaveData(save: SaveV11): void {
     if (Array.isArray(save.lives)) {
         gameData.lives = save.lives.map(readLife).filter((life): life is Life => life !== undefined).slice(-MAX_LIVES)
     }
+    if (isCount(save.longestLife)) gameData.longestLife = save.longestLife
     for (const key of ["paused", "timeWarpingEnabled"] as const) {
         const value: unknown = save[key]
         if (typeof value === "boolean") gameData[key] = value
@@ -528,7 +555,10 @@ function readLife(value: unknown): Life | undefined {
     // Souls gained came later in save version 10; lives without them gained none
     const souls = life.souls === undefined ? 0 : life.souls
     if (!isCount(souls)) return undefined
-    return {life: life.life, end: life.end as LifeEnd, age: life.age, job, skill, peakCoins: life.peakCoins, evil: life.evil, souls}
+    // Echoes gained came in save version 12; lives without them gained none
+    const echoes = life.echoes === undefined ? 0 : life.echoes
+    if (!isCount(echoes)) return undefined
+    return {life: life.life, end: life.end as LifeEnd, age: life.age, job, skill, peakCoins: life.peakCoins, evil: life.evil, souls, echoes}
 }
 
 function readBest(value: unknown): Life["job"] | undefined {

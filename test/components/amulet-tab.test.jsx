@@ -196,3 +196,54 @@ test("a life that ended in the Pact shows the souls it gained", async () => {
     game.rerender()
     assert.equal(pastRows()[0].at(-1), "Age 312 · signed the pact (+16 souls)")
 })
+
+test("Unmake Time is out of sight until the Pact has been signed, then glimpsed with its gate", async () => {
+    const game = await renderComponent("AmuletTab.tsx", "AmuletTab")
+    assert.equal(shown("unmakeTeaser"), false)
+    assert.equal(document.getElementById("unmakeCard"), null)
+
+    Object.assign(game.gameData, { pactCount: 1, souls: 40, days: 365 * 312 })
+    game.rerender()
+    assert.equal(shown("unmakeTeaser"), true)
+    assert.ok(screen.getByRole("img", { name: "Hold 100 souls: 40 of 100" }))
+    assert.ok(screen.getByRole("img", { name: "Reach age 500: 312 of 500" }))
+    assert.ok(screen.getByRole("img", { name: "An hourglass with its sand running upward" }))
+    const teaser = document.getElementById("unmakeTeaser")
+    for (const part of ["Rebirth IV", "Unmake Time", "Reward at 100 souls", "+10 echoes"]) {
+        assert.ok(squash(teaser).includes(part), part)
+    }
+    assert.equal(screen.queryByRole("button", { name: /Unmake now/ }), null, "nothing to unmake yet")
+})
+
+test("a ready Unmake Time shows its gain, takes the gold button from the Pact and unmakes", async () => {
+    const game = await renderComponent("AmuletTab.tsx", "AmuletTab")
+    Object.assign(game.gameData, { pactCount: 2, souls: 400, evil: 2840, days: 365 * 612 })
+    for (const name of ["Unmake souls", "Unmake age", "Pact evil", "Pact age", "Rebirth note 2"]) game.gameData.requirements[name].completed = true
+    game.rerender()
+
+    assert.equal(shown("unmakeTeaser"), false, "the glimpse gives way")
+    assert.equal(text("unmakeGainDisplay"), "+19", "(612 / 100) × 2 × (1 + log₁₀ 4) = 19.6")
+    const card = document.getElementById("unmakeCard")
+    for (const part of ["Rebirth IV · ready", "612 years", "You hold 400.", "unmade 0 times so far"]) {
+        assert.ok(squash(card).includes(part), part)
+    }
+    const unmake = screen.getByRole("button", { name: "Unmake now for 19 echoes" })
+    assert.ok(unmake.classList.contains("amulet-cta"))
+    assert.ok(document.getElementById("pactButton").classList.contains("quiet-button"), "the Pact steps back")
+    assert.ok(document.getElementById("rebirthOneButton").classList.contains("quiet-button"), "and Touch the eye")
+
+    fireEvent.click(unmake)
+    assert.equal(game.gameData.unmakeCount, 1)
+    assert.deepEqual([game.gameData.echoes, game.gameData.souls, game.gameData.evil], [19, 0, 0])
+    assert.equal(document.getElementById("unmakeCard"), null, "the next life has to reach the gate again")
+    assert.equal(shown("unmakeTeaser"), true)
+})
+
+test("a life that unmade time shows the echoes it gained", async () => {
+    const game = await renderComponent("AmuletTab.tsx", "AmuletTab")
+    Object.assign(game.gameData, { souls: 1000, days: 365 * 612 })
+    game.engine.unmakeTime()
+    game.gameData.requirements["Rebirth tab"].completed = true
+    game.rerender()
+    assert.equal(pastRows()[0].at(-1), "Age 612 · unmade time (+24 echoes)")
+})

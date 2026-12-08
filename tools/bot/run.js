@@ -3,7 +3,7 @@
 // would take a player (with and without time warping), the best job pay and
 // the Arcane, Dark magic and Infernal arts levels. It ends with a milestone
 // summary: the first life, and the real time, to reach each amount of evil
-// and souls, each age and each Pact.
+// and souls, each age, each Pact and each Unmake Time.
 //
 //   npm run bot -- [--lives 40] [--minutes 10] [--evil 500] [--out lives.jsonl]
 //
@@ -38,6 +38,7 @@ function row(report) {
         report.ended.padEnd(7),
         ("evil " + report.evil.toFixed(1)).padEnd(14),
         ("souls " + report.soulsAfter).padEnd(10),
+        ("echoes " + report.echoesAfter).padEnd(10),
         ("lifespan " + report.lifespan.toFixed(1)).padEnd(15),
         ("reached " + report.age.toFixed(1)).padEnd(14),
         hours(report.seconds).padStart(7) + " (" + hours(report.secondsWithoutWarping) + " unwarped)",
@@ -57,7 +58,7 @@ function levels(byId) {
 }
 
 function milestoneRow(milestone) {
-    const amount = milestone.kind == "pact" ? "pact #" + milestone.amount
+    const amount = milestone.kind == "pact" || milestone.kind == "unmake" ? milestone.kind + " #" + milestone.amount
         : milestone.kind + " " + milestone.amount.toLocaleString("en")
     const reached = milestone.life == null ? "not reached"
         : "life " + milestone.life + "  " + hours(milestone.seconds)
