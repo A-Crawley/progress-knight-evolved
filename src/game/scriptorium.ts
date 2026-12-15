@@ -166,6 +166,12 @@ function owesExtraCost(study: StudyDefinition): boolean {
     return study.extraCost !== undefined && !(study.id in gameData.scriptorium.progress)
 }
 
+// Whether a scribe is free and there is a study it can start, so the
+// player has a study to choose
+export function isScribeWaiting(): boolean {
+    return studies.some(study => canStartStudy(study.id))
+}
+
 // Whether a free scribe can start on a study now: the Scriptorium is open,
 // the study's requirements are met, it has a volume left and isn't being
 // worked on, and its extra cost, if still owed, can be paid

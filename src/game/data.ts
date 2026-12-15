@@ -251,6 +251,9 @@ const unlockList = [
     {id: "infernal_arts", name: "Infernal arts", category: "Infernal arts", hidesNext: true, requires: [{souls: 1}]},
     {id: "the_infernal_court", name: "The Infernal Court", category: "The Infernal Court", requires: [{souls: 1}]},
     {id: "the_hourwardens", name: "The Hourwardens", category: "The Hourwardens", requires: [{echoes: 1}]},
+    // The Scriptorium's tab is glimpsed halfway to the Arcane glimpse, which
+    // opens it (scriptorium.ts)
+    {id: "scriptorium_glimpse", name: "Scriptorium glimpse", permanent: true, requires: [{task: "concentration", level: 50}, {task: "meditation", level: 50}]},
     {id: "arcane_glimpse", name: "Arcane glimpse", reveals: ["The Arcane Association", "Magic"], permanent: true, requires: [{task: "concentration", level: 100}, {task: "meditation", level: 100}]},
     {id: "dark_glimpse", name: "Dark glimpse", reveals: ["Dark magic"], permanent: true, requires: [{age: 200}]},
     // Once the Pact can first be signed

@@ -122,6 +122,9 @@ body {
     --pk-cat-hourwardens: #6358ba;
     --pk-cat-properties: #00758d;
     --pk-cat-misc: #ac3a5a;
+    /* The Scriptorium's olive ink, OKLCH hue 110 at a lower chroma: clear of
+       Magic's purple, happiness's blue and the gold accent (hue 75) */
+    --pk-cat-scriptorium: #6d6e0a;
 
     /* Coins */
     /* Platinum and gold are deepened to pass 4.5:1 on white */
