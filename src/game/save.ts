@@ -7,7 +7,7 @@ import type { Life, LifeEnd, Currency, Vessel } from "./state.ts"
 import { Job, Skill } from "./classes.ts"
 import { getTaskById, getItemById, initGameData, setAutoPromote, setAutoLearn, setAutoPurchase, setBoundCategories, setBoundContracts, setSkillSkipped, getVesselSlotCount, vesselTasks } from "./engine.ts"
 import { getOffer } from "./prestige.ts"
-import { getStudy, getScribeCount } from "./scriptorium.ts"
+import { getStudy, getScribeCount, getMaxVolumes, getStudyCost } from "./scriptorium.ts"
 
 // When the game was last saved successfully, for the Settings tab. It isn't
 // part of the save.
@@ -160,8 +160,9 @@ export function exportSave(): string {
 //   13     - adds the Vessels (each one's task and level) and the Contracts
 //            bound to survive Unmake Time
 //   14     - adds the achievements earned
-//   15     - adds the Scriptorium: Insight held, the studies finished, the
-//            progress of those started and what each scribe works on
+//   15     - adds the Scriptorium: Insight held, the volumes finished of
+//            each study, the progress of those started and what each
+//            scribe works on
 // ---------------------------------------------------------------------------
 
 export const SAVE_VERSION = 15
@@ -265,8 +266,8 @@ export interface SaveV15 extends Omit<SaveV14, "version"> {
     version: 15
     scriptorium: {
         insight: number
-        studied: string[] // study ids (data.ts)
-        progress: Record<string, number> // Insight put in, by study id
+        volumes: Record<string, number> // volumes finished, by study id (data.ts)
+        progress: Record<string, number> // Insight put into the next volume, by study id
         scribes: (string | null)[] // study ids
     }
 }
@@ -322,7 +323,7 @@ export function serializeGameData(): SaveV15 {
         achievements: Array.from(gameData.achievements),
         scriptorium: {
             insight: gameData.scriptorium.insight,
-            studied: Array.from(gameData.scriptorium.studied),
+            volumes: {...gameData.scriptorium.volumes},
             progress: {...gameData.scriptorium.progress},
             scribes: [...gameData.scriptorium.scribes],
         },
@@ -492,7 +493,7 @@ function migrateV13ToV14(save: SaveV13): SaveV14 {
 
 // Version 14 had no Scriptorium, so it starts empty
 function migrateV14ToV15(save: SaveV14): SaveV15 {
-    return Object.assign({}, save, {version: 15 as const, scriptorium: {insight: 0, studied: [], progress: {}, scribes: []}})
+    return Object.assign({}, save, {version: 15 as const, scriptorium: {insight: 0, volumes: {}, progress: {}, scribes: []}})
 }
 
 function validateSave(save: SaveV15): void {
@@ -619,24 +620,28 @@ function applySaveData(save: SaveV15): void {
     }
 }
 
-// Studies the game no longer has are dropped, and so is the progress of a
-// finished study. The finished studies go first, as they say how many
-// scribes there are. A scribe keeps its study only if the study was started
-// and isn't finished or another scribe's.
+// Studies the game no longer has are dropped, volumes are whole and no
+// more than the study has, and a complete study has no progress. The
+// volumes go first, as they say how many scribes there are. A scribe keeps
+// its study only if the study was started and isn't complete or another
+// scribe's.
 function applyScriptorium(saved: unknown): void {
     if (saved === null || typeof saved !== "object") return
-    const {insight, studied, progress, scribes} = saved as Record<string, unknown>
+    const {insight, volumes, progress, scribes} = saved as Record<string, unknown>
     const scriptorium = gameData.scriptorium
     if (isCount(insight)) scriptorium.insight = insight
-    if (Array.isArray(studied)) {
-        for (const id of studied) {
-            if (typeof id === "string" && getStudy(id)) scriptorium.studied.add(id)
+    if (isRecord(volumes)) {
+        for (const [id, value] of Object.entries(volumes)) {
+            const study = getStudy(id)
+            if (study && isCount(value) && Number.isInteger(value) && value > 0) scriptorium.volumes[id] = Math.min(value, getMaxVolumes(study))
         }
     }
-    if (progress !== null && typeof progress === "object" && !Array.isArray(progress)) {
+    if (isRecord(progress)) {
         for (const [id, value] of Object.entries(progress)) {
             const study = getStudy(id)
-            if (study && !scriptorium.studied.has(id) && isCount(value)) scriptorium.progress[id] = Math.min(value, study.cost)
+            if (study && (scriptorium.volumes[id] ?? 0) < getMaxVolumes(study) && isCount(value)) {
+                scriptorium.progress[id] = Math.min(value, getStudyCost(study))
+            }
         }
     }
     if (Array.isArray(scribes)) {
@@ -676,6 +681,10 @@ function readBest(value: unknown): Life["job"] | undefined {
     const best = value as Record<string, unknown>
     if (typeof best.id !== "string" || !isCount(best.level)) return undefined
     return {id: best.id, level: best.level}
+}
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+    return value !== null && typeof value === "object" && !Array.isArray(value)
 }
 
 function isCount(value: unknown): value is number {
