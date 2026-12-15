@@ -34,8 +34,8 @@ test("the second scribe comes after the 1st Embrace evil and the third after the
     const needs = id => game.api.getStudy(id).requires.find(requirement => requirement.resets)
     assert.deepEqual(needs("second_scribe"), {resets: "rebirthTwoCount", count: 1})
     assert.deepEqual(needs("third_scribe"), {resets: "pactCount", count: 1})
-    game.gameData.scriptorium.studied.add("second_scribe")
-    game.gameData.scriptorium.studied.add("third_scribe")
+    game.gameData.scriptorium.volumes.second_scribe = 1
+    game.gameData.scriptorium.volumes.third_scribe = 1
     assert.equal(game.api.getScribeCount(), 3)
 })
 
@@ -55,7 +55,7 @@ async function loadRoute(studied) {
     game.api.setAutoPromote(true)
     game.gameData.lives.push({life: 1, end: "rebirth", age: 70, job: {id: "knight", level: 12}, skill: {id: "strength", level: 100},
         peakCoins: 0, evil: 0, souls: 0, echoes: 0})
-    if (studied) game.gameData.scriptorium.studied.add("remember_the_route")
+    if (studied) game.gameData.scriptorium.volumes.remember_the_route = 1
     game.gameData.taskData["Strength"].level = 5
     return game
 }
@@ -89,8 +89,16 @@ test("A steady hand: auto-learn trains the skill that levels soonest, not the lo
     game.api.setSkillWithLowestMaxXp()
     game.api.autoLearn()
     assert.notEqual(game.gameData.currentSkill.name, "Productivity", "the lowest level without it")
-    game.gameData.scriptorium.studied.add("a_steady_hand")
+    game.gameData.scriptorium.volumes.a_steady_hand = 1
     game.api.setSkillWithLowestMaxXp()
     game.api.autoLearn()
     assert.equal(game.gameData.currentSkill.name, "Productivity")
+})
+
+test("every study that boosts a stat has volumes, and the features have one", async () => {
+    const game = await loadEngine()
+    for (const study of game.api.studies) {
+        const volumes = game.api.getMaxVolumes(study)
+        assert.ok(study.effect.boost ? volumes >= 5 : volumes == 1, study.id + " has " + volumes)
+    }
 })
