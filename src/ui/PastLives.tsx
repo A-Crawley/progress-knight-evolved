@@ -5,7 +5,9 @@ import { memo, useState } from "react"
 import { getBestOfLife, getLifeNumber, getLifePeakCoins, getTaskById } from "../game/engine.ts"
 import { Job, Skill } from "../game/classes.ts"
 import { gameData } from "../game/state.ts"
-import type { Life, LifeBest, LifeEnd } from "../game/state.ts"
+import type { Life, LifeBest, LifeEnd, Vow } from "../game/state.ts"
+import { getTrial } from "../game/trials.ts"
+import { tierNames } from "./vowText.ts"
 import { sameData, useGameValue } from "./gameStore.ts"
 import { classNames } from "./classNames.ts"
 import { FormattedCoins } from "./CoinParts.tsx"
@@ -20,8 +22,16 @@ function bestText(best: LifeBest): string {
     return (getTaskById(best.id)?.name ?? "Unknown") + " " + best.level
 }
 
+// "Beggar's oath II"; a Trial the game no longer has is "Unknown vow"
+function vowText(vow: Vow): string {
+    const trial = getTrial(vow.trial)
+    return trial ? trial.name + " " + tierNames[vow.tier] : "Unknown vow"
+}
+
 function endedText(life: Life): string {
-    return "Age " + life.age + " · " + endTexts[life.end](life)
+    const age = "Age " + life.age + " · "
+    if (life.vow?.kept) return age + "kept the vow of " + vowText(life.vow)
+    return age + endTexts[life.end](life) + (life.vow ? " · " + vowText(life.vow) + " lapsed" : "")
 }
 
 const endTexts: Record<LifeEnd, (life: Life) => string> = {
@@ -62,7 +72,7 @@ function getRows(showAll: boolean): Row[] {
         job: bestText(getBestOfLife(Job)),
         skill: bestText(getBestOfLife(Skill)),
         peak: formatCoins(getLifePeakCoins()),
-        ended: "Living",
+        ended: gameData.vow ? "Living under " + vowText(gameData.vow) : "Living",
         living: true,
     })
     return rows

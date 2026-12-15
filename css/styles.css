@@ -3107,3 +3107,237 @@ body.effects-off .fx-anim::after {
         padding: var(--pk-space-6);
     }
 }
+
+/* Trials of the Eye (Trials.tsx, VowBanner.tsx) */
+
+/* A job, skill or item forsworn under this life's vow: struck out and
+   muted, with a note where the Active badge would be */
+.forsworn .progress-text,
+.forsworn button.item-button .name {
+    text-decoration: line-through;
+    color: var(--pk-text-muted);
+}
+
+.forsworn button.progress-bar {
+    cursor: not-allowed;
+}
+
+.forsworn .progress-fill {
+    background-color: var(--pk-bar-base);
+}
+
+.forsworn button.item-button {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--pk-space-2);
+}
+
+.forsworn-note {
+    font-size: var(--pk-text-xs);
+    color: var(--pk-text-muted);
+    white-space: nowrap;
+}
+
+/* The Amulet's list of Trials: a card per Trial. Open ones are raised,
+   glimpsed ones flat and outlined, like locked achievements. */
+.trials {
+    display: flex;
+    flex-direction: column;
+    gap: var(--pk-space-3);
+}
+
+.amulet .trials .card-label {
+    font-size: var(--pk-text-xs);
+}
+
+.trials-count {
+    margin-left: var(--pk-space-2);
+    font-weight: 600;
+    letter-spacing: normal;
+    text-transform: none;
+    color: var(--pk-text-secondary);
+}
+
+.trials-intro {
+    margin: 0;
+    color: var(--pk-text-muted);
+}
+
+.trial-list {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+    gap: var(--pk-space-3);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.trial {
+    display: flex;
+    flex-direction: column;
+    gap: var(--pk-space-2);
+    padding: var(--pk-space-4);
+    border-radius: var(--pk-radius);
+    background-color: var(--pk-raised);
+}
+
+.trial-glimpsed {
+    background-color: transparent;
+    box-shadow: inset 0 0 0 1px var(--pk-line);
+}
+
+.trial-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--pk-space-3);
+}
+
+.trial-name {
+    font-family: var(--pk-font-display);
+    font-size: var(--pk-text-base);
+    font-weight: 700;
+    color: var(--pk-text);
+}
+
+.trial-glimpsed .trial-name {
+    color: var(--pk-text-secondary);
+}
+
+.trial-vow {
+    color: var(--pk-text-secondary);
+}
+
+.trial-terms {
+    display: flex;
+    flex-direction: column;
+    gap: var(--pk-space-1);
+    margin: 0;
+}
+
+.trial-terms div {
+    display: flex;
+    gap: var(--pk-space-2);
+}
+
+.trial-terms dt {
+    flex: none;
+    width: 96px;
+    font-size: var(--pk-text-xs);
+    line-height: inherit;
+    color: var(--pk-text-muted);
+}
+
+.trial-terms dd {
+    margin: 0;
+    color: var(--pk-text);
+}
+
+.trial-glimpsed .trial-terms dd {
+    color: var(--pk-text-muted);
+}
+
+.trial-terms .trial-boon {
+    font-weight: 600;
+    color: var(--pk-gain-text);
+}
+
+.trial-take {
+    margin-top: auto;
+}
+
+.trial-note {
+    margin-top: auto;
+    font-size: var(--pk-text-xs);
+    color: var(--pk-text-muted);
+}
+
+.trial-living {
+    font-weight: 600;
+    color: var(--pk-accent-text);
+}
+
+/* Each tier a small square: gold once kept, outlined until then */
+.tier-marks {
+    display: inline-flex;
+    gap: var(--pk-space-1);
+}
+
+.tier-mark {
+    width: 8px;
+    height: 8px;
+    box-shadow: inset 0 0 0 1px var(--pk-text-muted);
+}
+
+.tier-mark.tier-kept {
+    background-color: var(--pk-accent);
+    box-shadow: none;
+}
+
+/* The vow in the header: the Trial and the progress to its goal, and the
+   gold Fulfil the vow button once the goal is met */
+.vow-banner {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--pk-space-2) var(--pk-space-4);
+    flex: 1 1 100%;
+    padding: var(--pk-space-2) var(--pk-space-3);
+    border-radius: var(--pk-radius);
+    background-color: var(--pk-raised);
+}
+
+.phone-header .vow-banner {
+    margin-top: var(--pk-space-2);
+}
+
+.vow-text {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: var(--pk-space-1) var(--pk-space-3);
+    color: var(--pk-text-secondary);
+}
+
+.vow-text b {
+    font-weight: 600;
+    color: var(--pk-text);
+}
+
+.vow-kicker {
+    font-size: var(--pk-text-xs);
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--pk-accent-text);
+}
+
+.vow-fulfil {
+    height: var(--pk-control-height);
+    padding: 0 var(--pk-space-4);
+    border: 0;
+    border-radius: var(--pk-radius);
+    background-color: var(--pk-accent);
+    color: var(--pk-on-accent);
+    font-family: inherit;
+    font-size: var(--pk-text-sm);
+    font-weight: 700;
+    cursor: pointer;
+}
+
+.vow-fulfil:hover {
+    background-color: color-mix(in srgb, var(--pk-text) 12%, var(--pk-accent));
+}
+
+@media (max-width: 639px) {
+    .trial-list {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .vow-fulfil {
+        width: 100%;
+        height: var(--pk-touch);
+    }
+}

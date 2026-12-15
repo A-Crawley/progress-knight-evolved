@@ -12,6 +12,7 @@ import { FormattedCoins } from "./CoinParts.tsx"
 import { formatCoins } from "./format.ts"
 import { getLifeShare } from "./life.ts"
 import { useFillBar } from "./fillBar.ts"
+import { VowBanner } from "./VowBanner.tsx"
 
 const signColors: Record<string, string> = {"+": "var(--pk-gain)", "-": "var(--pk-loss)", "": "var(--pk-text-muted)"}
 
@@ -63,6 +64,7 @@ export function PhoneHeader() {
             <div className="life-bar" role="img" aria-label={"Age " + age + " of " + lifespan}>
                 <div className="life-bar-fill" ref={lifeFill}></div>
             </div>
+            <VowBanner ids={false} />
             {lifeOver && <div className="phone-header-death">Age has caught up to you</div>}
         </header>
     )
