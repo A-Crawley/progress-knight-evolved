@@ -13,7 +13,7 @@
 
 import { trials, jobs, skills, items, startingItems, jobCategories, skillCategories, itemCategories } from "./data.ts"
 import { gameData } from "./state.ts"
-import type { Boost, GlobalStat, TrialDefinition, TrialRestriction, TrialOpening } from "./types.ts"
+import type { Boost, GlobalStat, TrialDefinition, TrialGoal, TrialRestriction, TrialOpening } from "./types.ts"
 
 // Most tiers a Trial has
 export const MAX_TRIAL_TIERS = 3
@@ -36,11 +36,29 @@ const forswearable = new Set<string>([
     ...Object.keys(jobCategories), ...Object.keys(skillCategories), ...Object.keys(itemCategories),
 ])
 
+// What a goal condition asks, and how much: its kind (with the task, for a
+// task level) and an amount that grows as the goal gets harder. A job to
+// reach counts by its place in the job list, so a later job is harder.
+function goalMeasure(goal: TrialGoal): {kind: string, amount: number} {
+    if ("reached" in goal) return {kind: "reached", amount: jobs.findIndex(job => job.id == goal.reached)}
+    if (goal.task !== undefined) return {kind: "task " + goal.task, amount: goal.level}
+    const [kind, amount] = Object.entries(goal)[0] as [string, number]
+    return {kind, amount}
+}
+
+// Whether a tier's goal asks the same things as the one before, each for more
+function isHarder(goal: readonly TrialGoal[], before: readonly TrialGoal[]): boolean {
+    return goal.length == before.length && goal.every((condition, index) => {
+        const now = goalMeasure(condition), then = goalMeasure(before[index])
+        return now.kind == then.kind && now.amount > then.amount
+    })
+}
+
 // Throws unless the Trials fit the rules above: unique ids, one to three
-// tiers, each opening on a later layer than the last, goals that aren't
-// empty, boons that raise their stat, and restrictions that leave a life
-// something to start with. (Goals' requirements are checked when the engine
-// builds them.)
+// tiers, each opening on a later layer than the last with a harder goal,
+// goals that aren't empty, boons that raise what they boost, and
+// restrictions that leave a life something to start with. (Goals'
+// requirements are checked when the engine builds them.)
 export function checkTrials(definitions: readonly TrialDefinition[]): void {
     const ids = new Set<string>()
     const features = new Set<string>()
@@ -51,20 +69,30 @@ export function checkTrials(definitions: readonly TrialDefinition[]): void {
         if (trial.tiers.length < 1 || trial.tiers.length > MAX_TRIAL_TIERS) fail("needs one to " + MAX_TRIAL_TIERS + " tiers")
 
         let lastLayer = -1
-        for (const tier of trial.tiers) {
+        trial.tiers.forEach((tier, index) => {
             const layer = openingResets.indexOf(tier.opensAt.resets)
             if (layer < 0) fail("opens on an unknown reset")
             if (!Number.isInteger(tier.opensAt.count) || tier.opensAt.count < 1) fail("has an invalid opening")
             if (layer <= lastLayer) fail("has a tier that opens no later than the one before it")
             lastLayer = layer
             if (tier.goal.length == 0) fail("has a tier with no goal")
-            if (tier.boon.feature !== undefined) {
-                if (features.has(tier.boon.feature)) fail("repeats the boon " + tier.boon.feature)
-                features.add(tier.boon.feature)
-            } else if (!(isFinite(tier.boon.multiplier) && tier.boon.multiplier > 1)) {
-                fail("has a boon that doesn't raise its stat")
+            for (const goal of tier.goal) {
+                if ("reached" in goal && !jobs.some(job => job.id == goal.reached)) fail("asks to reach unknown job " + goal.reached)
             }
-        }
+            if (index > 0 && !isHarder(tier.goal, trial.tiers[index - 1].goal)) fail("has a tier no harder than the one before it")
+            const boon = tier.boon
+            if (boon.feature !== undefined) {
+                if (features.has(boon.feature)) fail("repeats the boon " + boon.feature)
+                features.add(boon.feature)
+                return
+            }
+            if (!(isFinite(boon.multiplier) && boon.multiplier > 1)) fail("has a boon that doesn't raise what it boosts")
+            if (boon.boosts !== undefined && boon.boosts.length == 0) fail("has a boon that boosts nothing")
+            if (boon.beforeAge !== undefined && !(boon.beforeAge > 14)) fail("has a boon that ends before the life starts")
+            for (const id of boon.effectOf ?? []) {
+                if (!skills.some(skill => skill.id == id)) fail("boosts the effect of unknown skill " + id)
+            }
+        })
 
         const restriction = trial.restriction
         for (const name of restriction.forsworn ?? []) {
@@ -134,13 +162,35 @@ export function isForsworn(name: string): boolean {
     return definition !== undefined && isForswornBy(getRestriction(), definition.id)
 }
 
-// Every tier whose boon boosts a stat, in definition order, with its boost
-// and multiplier while kept (1 until then)
+// Every boost of a tier's boon, in definition order, with its multiplier
+// while the tier is kept (and, for a boon with beforeAge, while the life is
+// that young), and 1 otherwise
 export const boostingBoons: readonly {boost: Boost, effect: () => number}[] = trials.flatMap(trial =>
-    trial.tiers.flatMap((tier, index) => tier.boon.boost ? [{
-        boost: tier.boon.boost,
-        effect: () => getTiersKept(trial.id) > index ? tier.boon.multiplier as number : 1,
-    }] : []))
+    trial.tiers.flatMap((tier, index) => (tier.boon.boosts ?? []).map(boost => ({
+        boost,
+        effect: () => getTiersKept(trial.id) > index && (tier.boon.beforeAge === undefined || gameData.days < tier.boon.beforeAge * 365)
+            ? tier.boon.multiplier as number : 1,
+    }))))
+
+// The boons that boost skills' effects, by skill id: the Trial, the tier
+// and the multiplier
+const effectBoons: Record<string, {trial: string, tier: number, multiplier: number}[]> = Object.create(null)
+for (const trial of trials) {
+    trial.tiers.forEach((tier, index) => {
+        for (const id of tier.boon.effectOf ?? []) {
+            effectBoons[id] = [...effectBoons[id] ?? [], {trial: trial.id, tier: index, multiplier: tier.boon.multiplier as number}]
+        }
+    })
+}
+
+// What kept boons multiply a skill's (by id) effect past ×1 by, 1 for none
+export function getBoonEffectMultiplier(skillId: string): number {
+    let multiplier = 1
+    for (const boon of effectBoons[skillId] ?? []) {
+        if (getTiersKept(boon.trial) > boon.tier) multiplier *= boon.multiplier
+    }
+    return multiplier
+}
 
 // The product of every kept boon's boost to a global stat
 export function getBoonStatMultiplier(stat: GlobalStat): number {

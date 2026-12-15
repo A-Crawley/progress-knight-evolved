@@ -25,9 +25,8 @@ const lastLife = game => game.gameData.lives.at(-1)
 // One Trial definition with a change, for checkTrials
 const variant = (changes, tierChanges = {}) => [{...TRIALS[0], ...changes, tiers: [{...TRIALS[0].tiers[0], ...tierChanges}]}]
 
-test("the game has no Trials yet", async () => {
+test("a new game has no vow and no tiers kept", async () => {
     const game = await loadEngine()
-    assert.deepEqual(game.api.trials, [])
     assert.equal(game.gameData.vow, null)
     assert.deepEqual(game.gameData.trialTiersKept, {})
 })
@@ -47,7 +46,13 @@ test("Trials that break the rules are refused", async () => {
     rejects(variant({}, {opensAt: {resets: "rebirthOneCount", count: 1}}), /unknown reset/)
     rejects(variant({}, {opensAt: {resets: "pactCount", count: 0}}), /invalid opening/)
     rejects(variant({}, {goal: []}), /no goal/)
-    rejects(variant({}, {boon: {boost: {stat: "happiness"}, multiplier: 1}}), /doesn't raise/)
+    rejects(variant({}, {boon: {boosts: [{stat: "happiness"}], multiplier: 1}}), /doesn't raise/)
+    rejects(variant({}, {boon: {boosts: [], multiplier: 2}}), /boosts nothing/)
+    rejects(variant({}, {boon: {boosts: [{stat: "happiness"}], multiplier: 2, beforeAge: 14}}), /ends before the life starts/)
+    rejects(variant({}, {boon: {effectOf: ["nonsense"], multiplier: 2}}), /unknown skill nonsense/)
+    rejects(variant({}, {goal: [{reached: "nonsense"}]}), /unknown job nonsense/)
+    rejects([{...TRIALS[0], tiers: [TRIALS[0].tiers[0], {...TRIALS[0].tiers[1], goal: TRIALS[0].tiers[0].goal}]}], /no harder/)
+    rejects([{...TRIALS[0], tiers: [TRIALS[0].tiers[0], {...TRIALS[0].tiers[1], goal: [{age: 100}]}]}], /no harder/)
     rejects([TRIALS[1], {...TRIALS[1], id: "again"}], /repeats the boon/)
     rejects(variant({restriction: {forsworn: ["Nonsense"]}}), /forswears unknown Nonsense/)
     rejects(variant({restriction: {forsworn: ["Common work"]}}), /starting job/)
@@ -250,6 +255,45 @@ test("kept tiers and their boons survive every reset", async () => {
         assert.equal(game.api.hasBoon("test_feature"), true, reset)
     }
     assert.equal(game.api.hasBoon("nonsense"), false)
+})
+
+test("a goal can ask to reach a job in this life", async () => {
+    const game = await withTrialsOpen()
+    game.api.touchTheEyeUnderVow("test_reach")
+    assert.equal(game.api.isVowFulfillable(), false)
+    task(game, "Strength").level = 5
+    game.fastTicks(1)
+    assert.equal(game.api.isVowFulfillable(), true)
+})
+
+test("a goal is checked as it is now: coins spent no longer count", async () => {
+    const game = await withTrialsOpen()
+    game.api.touchTheEyeUnderVow("test_gain")
+    assert.equal(game.api.isVowFulfillable(), false)
+    game.gameData.coins = 1000
+    assert.equal(game.api.isVowFulfillable(), true)
+    game.gameData.coins = 999
+    assert.equal(game.api.isVowFulfillable(), false)
+})
+
+test("a boon can boost only the first years of a life", async () => {
+    const game = await withTrialsOpen()
+    const xp = () => task(game, "Beggar").getXpGain()
+    const before = xp()
+    game.gameData.trialTiersKept.test_reach = 1
+    assert.equal(xp(), before * 3)
+    game.gameData.days = 25 * 365
+    assert.equal(xp(), before)
+})
+
+test("a boon can boost what a skill's levels add to its effect", async () => {
+    const game = await withTrialsOpen()
+    task(game, "Concentration").level = 50
+    assert.equal(task(game, "Concentration").getEffect(), 1.5)
+    game.gameData.trialTiersKept.test_gain = 1
+    assert.equal(task(game, "Concentration").getEffect(), 2)
+    assert.equal(game.api.getBoonEffectMultiplier("concentration"), 2)
+    assert.equal(game.api.getBoonEffectMultiplier("productivity"), 1)
 })
 
 test("a boon only counts once its tier is kept", async () => {

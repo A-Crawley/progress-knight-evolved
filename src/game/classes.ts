@@ -2,6 +2,7 @@ import { itemCategories } from "./data.ts"
 import { gameData } from "./state.ts"
 import type { Currency } from "./state.ts"
 import { getBaseLog, applyMultipliers, applySpeed, daysToYears, getMaxLevelMultiplier } from "./rules.ts"
+import { getBoonEffectMultiplier } from "./trials.ts"
 import type { JobDefinition, SkillDefinition, ItemDefinition } from "./types.ts"
 
 // Fields are declared, not initialised here, so the objects are built
@@ -83,16 +84,18 @@ export class Skill extends Task {
         super(baseData)
     }
 
+    // Kept Trial boons (trials.ts) can multiply the share the levels add
     getEffect(): number {
         const curve = this.baseData.effectCurve
+        const boon = getBoonEffectMultiplier(this.baseData.id)
         if (curve && curve.type == "log") {
-            return 1 + getBaseLog(curve.base, this.level + 1) / (curve.divisor ?? 1)
+            return 1 + getBaseLog(curve.base, this.level + 1) / (curve.divisor ?? 1) * boon
         }
         if (curve && curve.type == "logReduction") {
-            const multiplier = 1 - getBaseLog(curve.base, this.level + 1) / curve.divisor
+            const multiplier = 1 - getBaseLog(curve.base, this.level + 1) / curve.divisor * boon
             return multiplier < curve.minimum ? curve.minimum : multiplier
         }
-        return 1 + this.baseData.effect * this.level
+        return 1 + this.baseData.effect * this.level * boon
     }
 
     getEffectDescription(): string {

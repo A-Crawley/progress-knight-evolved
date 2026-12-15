@@ -4,7 +4,7 @@
 import { namesById, jobBaseData } from "../game/data.ts"
 import { gameData } from "../game/state.ts"
 import { daysToYears } from "../game/rules.ts"
-import type { RequirementSpec, TrialOpening } from "../game/types.ts"
+import type { RequirementSpec, TrialGoal, TrialOpening } from "../game/types.ts"
 import { format } from "./format.ts"
 
 export const tierNames = ["I", "II", "III"]
@@ -34,7 +34,8 @@ function isJobReached(spec: RequirementSpec): boolean {
 }
 
 // "Merchant level 50", "Reach Knight", "Live to 100", "Hold 2.5k evil"
-function conditionText(spec: RequirementSpec): string {
+function conditionText(spec: TrialGoal): string {
+    if ("reached" in spec) return "Reach " + namesById[spec.reached]
     if (spec.task !== undefined) {
         const name = namesById[spec.task]
         return isJobReached(spec) ? "Reach " + name : name + " level " + spec.level
@@ -45,12 +46,16 @@ function conditionText(spec: RequirementSpec): string {
     return "Hold " + format(amount) + " " + currency
 }
 
-export function goalText(goal: readonly RequirementSpec[]): string {
+export function goalText(goal: readonly TrialGoal[]): string {
     return goal.map(conditionText).join(" and ")
 }
 
 // How far this life is towards a goal: "Merchant 32 of 50", "Age 64 of 100"
-function conditionProgress(spec: RequirementSpec): string {
+function conditionProgress(spec: TrialGoal): string {
+    if ("reached" in spec) {
+        const name = namesById[spec.reached]
+        return gameData.requirements[name].completed ? name + " reached" : "Reach " + name
+    }
     if (spec.task !== undefined) {
         const name = namesById[spec.task]
         const level = gameData.taskData[name].level
@@ -63,6 +68,6 @@ function conditionProgress(spec: RequirementSpec): string {
     return format(Math.floor(Math.min(gameData[currency], amount))) + " of " + format(amount) + " " + currency
 }
 
-export function goalProgress(goal: readonly RequirementSpec[]): string {
+export function goalProgress(goal: readonly TrialGoal[]): string {
     return goal.map(conditionProgress).join(" · ")
 }

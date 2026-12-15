@@ -149,11 +149,20 @@ export interface TrialRestriction {
     readonly lifespan?: number
 }
 
-// A kept tier's boon: multiplies a stat like a prestige offer, or switches
-// on a feature the game checks for by name (hasBoon)
+// One condition of a Trial's goal: a requirement, as an unlock has, or a
+// job (by id) reached in this life, its unlock requirement met
+export type TrialGoal = RequirementSpec | {readonly reached: string}
+
+// A kept tier's boon. Every kind is optional but one of them is needed.
+// boosts: multiplies each stat by multiplier, like a prestige offer; with
+//   beforeAge, only while the life is younger than that (years)
+// effectOf: multiplies what these skills' (by id) levels add to their
+//   effect, the share past ×1
+// feature: switches on a feature the game checks for by name (hasBoon)
 export type TrialBoon =
-    | {readonly boost: Boost, readonly multiplier: number, readonly feature?: never}
-    | {readonly feature: string, readonly boost?: never, readonly multiplier?: never}
+    | {readonly boosts: readonly Boost[], readonly multiplier: number, readonly beforeAge?: number, readonly effectOf?: never, readonly feature?: never}
+    | {readonly effectOf: readonly string[], readonly multiplier: number, readonly boosts?: never, readonly beforeAge?: never, readonly feature?: never}
+    | {readonly feature: string, readonly boosts?: never, readonly effectOf?: never, readonly multiplier?: never, readonly beforeAge?: never}
 
 // When a tier opens: once that reset has happened this many times
 export interface TrialOpening {
@@ -162,9 +171,8 @@ export interface TrialOpening {
 }
 
 export interface TrialTier {
-    // What must be reached in the life, all at once. Same kind of
-    // requirement as an unlock's.
-    readonly goal: readonly RequirementSpec[]
+    // What must be reached in the life, all at once
+    readonly goal: readonly TrialGoal[]
     readonly boon: TrialBoon
     readonly boonText: string // the boon, as the Amulet shows it
     readonly opensAt: TrialOpening
