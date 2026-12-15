@@ -6,6 +6,7 @@ import type { CSSProperties } from "react"
 import { headerRowColors, itemCategories, tooltips } from "../game/data.ts"
 import { selectProperty, setAutoPurchase, toggleMisc } from "./actions.ts"
 import { isAutoPurchaseAvailable } from "../game/engine.ts"
+import { isForsworn } from "../game/trials.ts"
 import { Checkbox } from "./Checkbox.tsx"
 import { gameData } from "../game/state.ts"
 import { sameData, shallowEqual, useGameValue } from "./gameStore.ts"
@@ -96,20 +97,23 @@ function getRow(name: string, categoryName: string) {
         multiplier: effect.multiplier.replace(/\.0$/, ""),
         what: effect.what,
         expense: expense == 0 ? null : formatCoins(expense),
+        // Struck out while this life's vow forswears it
+        forsworn: isForsworn(name),
     }
 }
 
 const ItemRow = memo(function ItemRow({name, isProperty, categoryName}: {name: string, isProperty: boolean, categoryName: string}) {
-    const {hidden, active: isActive, affordable, multiplier, what, expense} = useGameValue(() => getRow(name, categoryName), sameData)
+    const {hidden, active: isActive, affordable, multiplier, what, expense, forsworn} = useGameValue(() => getRow(name, categoryName), sameData)
     const tooltipId = "tip-" + removeSpaces(name)
     const longPress = useLongPressTooltip()
     return (
-        <tr id={"row " + name} className={classNames(hidden && "hidden")}
+        <tr id={"row " + name} className={classNames(hidden && "hidden", forsworn && "forsworn")}
             style={{"--cat": headerRowColors[categoryName as keyof typeof headerRowColors]} as CSSProperties}>
             <td>
-                <button type="button" className={classNames("item-button tooltip", longPress.shown && "tooltip-open")} disabled={!affordable} aria-pressed={isActive} aria-describedby={tooltipId} {...longPress.handlers}
+                <button type="button" className={classNames("item-button tooltip", longPress.shown && "tooltip-open")} disabled={!affordable || forsworn} aria-pressed={isActive} aria-describedby={tooltipId} {...longPress.handlers}
                     onClick={() => isProperty ? selectProperty(name) : toggleMisc(name)}>
                     <span className="name">{name}</span>
+                    {forsworn && <span className="forsworn-note">Forsworn under your vow</span>}
                     {/* Phones show the tick inside the button (hidden from 640px) */}
                     {isActive && <CheckIcon className="item-tick" />}
                     <span className="tooltipText" id={tooltipId} aria-hidden="true">{tooltips[name]}</span>

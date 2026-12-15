@@ -24,7 +24,7 @@
 // they refer to are checked against the ids that exist (see the end of
 // this file), so a typo fails npm run typecheck.
 
-import type { JobDefinition, SkillDefinition, ItemDefinition, UnlockDefinition, OfferDefinition, AchievementDefinition, StudyBranch, StudyDefinition } from "./types.ts"
+import type { JobDefinition, SkillDefinition, ItemDefinition, UnlockDefinition, OfferDefinition, AchievementDefinition, StudyBranch, StudyDefinition, TrialDefinition } from "./types.ts"
 
 function definitionsByName<T extends {name: string}>(definitions: readonly T[]): Record<string, T> {
     const byName: Record<string, T> = {}
@@ -527,6 +527,85 @@ const achievementList = [
 ] as const satisfies readonly AchievementDefinition[]
 export const achievements: readonly AchievementDefinition[] = achievementList
 
+// Trials of the Eye (trials.ts): lives lived under a vow for a boon that is
+// kept for good. Each Trial has up to three tiers, each opening a prestige
+// layer after the last, with a harder goal and a bigger boon.
+//
+// The goals and boons are placeholders until the bot measures them
+// (GAME-140). Tier I opens through the Embrace evil cycles and the Pacts;
+// each later tier on the next layer up.
+const embraced = (count: number) => ({resets: "rebirthTwoCount", count}) as const
+const firstPact = {resets: "pactCount", count: 1} as const
+const thirdPact = {resets: "pactCount", count: 3} as const
+const firstUnmake = {resets: "unmakeCount", count: 1} as const
+const firstApotheosis = {resets: "apotheosisCount", count: 1} as const
+
+const trialList = [
+    {id: "beggars_oath", name: "Beggar's oath", vow: "Common work only",
+        restriction: {forsworn: ["Military", "The Arcane Association", "The Infernal Court", "The Hourwardens"]},
+        tiers: [
+            {goal: [{task: "merchant", level: 50}], boon: {boosts: [{stat: "income", of: "Common work"}], multiplier: 2}, boonText: "Common work pay ×2", opensAt: embraced(1)},
+            {goal: [{task: "merchant", level: 150}], boon: {boosts: [{stat: "income", of: "Common work"}], multiplier: 3}, boonText: "Common work pay ×3", opensAt: firstPact},
+            {goal: [{task: "merchant", level: 400}], boon: {boosts: [{stat: "income", of: "Common work"}], multiplier: 5}, boonText: "Common work pay ×5", opensAt: firstUnmake},
+        ]},
+    // Without Concentration there is no Battle tactics, so no Veteran
+    // footman: the Military line stops at Footman
+    {id: "the_unlettered", name: "The unlettered", vow: "Fundamentals skills forsworn",
+        restriction: {forsworn: ["Fundamentals"]},
+        tiers: [
+            {goal: [{task: "footman", level: 50}], boon: {effectOf: ["concentration", "productivity"], multiplier: 1.25}, boonText: "Concentration and Productivity effect +25%", opensAt: embraced(1)},
+            {goal: [{task: "footman", level: 200}], boon: {effectOf: ["concentration", "productivity"], multiplier: 1.5}, boonText: "Concentration and Productivity effect +50%", opensAt: firstPact},
+            {goal: [{task: "footman", level: 500}], boon: {effectOf: ["concentration", "productivity"], multiplier: 2}, boonText: "Concentration and Productivity effect ×2", opensAt: firstUnmake},
+        ]},
+    {id: "ascetic", name: "Ascetic", vow: "Homeless, with no Misc items",
+        restriction: {forsworn: ["Properties", "Misc"]},
+        tiers: [
+            {goal: [{task: "meditation", level: 75}], boon: {boosts: [{stat: "happiness"}], multiplier: 1.5}, boonText: "Happiness ×1.5", opensAt: embraced(3)},
+            {goal: [{task: "meditation", level: 250}], boon: {boosts: [{stat: "happiness"}], multiplier: 2}, boonText: "Happiness ×2", opensAt: firstPact},
+            {goal: [{task: "meditation", level: 600}], boon: {boosts: [{stat: "happiness"}], multiplier: 3}, boonText: "Happiness ×3", opensAt: firstUnmake},
+        ]},
+    // Holy and Legendary knight need Mana control, a Magic skill, so the
+    // line stops at Elite knight
+    {id: "iron_will", name: "Iron will", vow: "Magic skills forsworn",
+        restriction: {forsworn: ["Magic"]},
+        tiers: [
+            {goal: [{task: "elite_knight", level: 1}], boon: {boosts: [{stat: "income", of: "Military"}, {stat: "xp", of: "Military"}], multiplier: 2}, boonText: "Military pay and xp ×2", opensAt: embraced(5)},
+            {goal: [{task: "elite_knight", level: 100}], boon: {boosts: [{stat: "income", of: "Military"}, {stat: "xp", of: "Military"}], multiplier: 3}, boonText: "Military pay and xp ×3", opensAt: firstPact},
+            {goal: [{task: "elite_knight", level: 250}], boon: {boosts: [{stat: "income", of: "Military"}, {stat: "xp", of: "Military"}], multiplier: 5}, boonText: "Military pay and xp ×5", opensAt: firstUnmake},
+        ]},
+    {id: "short_candle", name: "Short candle", vow: "Your lifespan is fixed at 50",
+        restriction: {lifespan: 50},
+        tiers: [
+            {goal: [{reached: "apprentice_mage"}], boon: {boosts: [{stat: "xp", of: "all"}], multiplier: 3, beforeAge: 25}, boonText: "Xp in the first 25 years ×3", opensAt: embraced(8)},
+            {goal: [{reached: "mage"}], boon: {boosts: [{stat: "xp", of: "all"}], multiplier: 2, beforeAge: 25}, boonText: "Xp in the first 25 years ×2 more", opensAt: firstPact},
+            {goal: [{reached: "wizard"}], boon: {boosts: [{stat: "xp", of: "all"}], multiplier: 2, beforeAge: 25}, boonText: "Xp in the first 25 years ×2 more", opensAt: firstUnmake},
+        ]},
+    {id: "blind_eye", name: "Blind eye", vow: "No max-level bonus",
+        restriction: {noMaxLevelBonus: true},
+        tiers: [
+            {goal: [{age: 80}], boon: {boosts: [{stat: "maxLevelBonus"}], multiplier: 1.1}, boonText: "Max-level bonus +10%", opensAt: embraced(12)},
+            {goal: [{age: 150}], boon: {boosts: [{stat: "maxLevelBonus"}], multiplier: 1.15}, boonText: "Max-level bonus +15%", opensAt: firstPact},
+            {goal: [{age: 300}], boon: {boosts: [{stat: "maxLevelBonus"}], multiplier: 1.25}, boonText: "Max-level bonus +25%", opensAt: firstUnmake},
+        ]},
+    {id: "hollow_heart", name: "Hollow heart", vow: "Dark magic forsworn",
+        restriction: {forsworn: ["Dark magic"]},
+        tiers: [
+            {goal: [{age: 90}], boon: {boosts: [{stat: "evilGain"}], multiplier: 1.25}, boonText: "Evil gain ×1.25", opensAt: firstPact},
+            {goal: [{age: 250}], boon: {boosts: [{stat: "evilGain"}], multiplier: 1.5}, boonText: "Evil gain ×1.5", opensAt: firstUnmake},
+            {goal: [{age: 500}], boon: {boosts: [{stat: "evilGain"}], multiplier: 2}, boonText: "Evil gain ×2", opensAt: firstApotheosis},
+        ]},
+    // The souls passive only counts when evil is embraced, which a Trial life
+    // never does, so Penance gives up what souls do within a life instead
+    {id: "penance", name: "Penance", vow: "Infernal arts forsworn, and souls don't multiply evil gain",
+        restriction: {forsworn: ["Infernal arts"], noSoulsPassive: true},
+        tiers: [
+            {goal: [{task: "strength", level: 100}], boon: {boosts: [{stat: "soulGain"}], multiplier: 1.2}, boonText: "Soul gain ×1.2", opensAt: thirdPact},
+            {goal: [{task: "strength", level: 300}], boon: {boosts: [{stat: "soulGain"}], multiplier: 1.5}, boonText: "Soul gain ×1.5", opensAt: firstUnmake},
+            {goal: [{task: "strength", level: 700}], boon: {boosts: [{stat: "soulGain"}], multiplier: 2}, boonText: "Soul gain ×2", opensAt: firstApotheosis},
+        ]},
+] as const satisfies readonly TrialDefinition[]
+export const trials: readonly TrialDefinition[] = trialList
+
 // What a new life starts with (ids)
 export const startingItems: {readonly job: JobId, readonly skill: SkillId, readonly property: PropertyId} = {job: "beggar", skill: "concentration", property: "homeless"}
 
@@ -599,3 +678,12 @@ export type _AchievementPropertiesExist = Expect<AchievementProperty, PropertyId
 export type _AchievementUnlocksExist = Expect<AchievementUnlock, (typeof unlockList)[number]["id"]>
 type StudyTarget = Extract<Extract<(typeof studyList)[number]["effect"], {boost: unknown}>["boost"], {of: string}>["of"]
 export type _StudyTargetsExist = Expect<StudyTarget, BoostTarget>
+type TrialList = (typeof trialList)[number]
+type TrialGoalOf = TrialList["tiers"][number]["goal"][number]
+type TrialBoonOf = TrialList["tiers"][number]["boon"]
+export type _TrialGoalTasksExist = Expect<Extract<TrialGoalOf, {task: string}>["task"], TaskId>
+export type _TrialGoalJobsExist = Expect<Extract<TrialGoalOf, {reached: string}>["reached"], JobId>
+export type _TrialBoonSkillsExist = Expect<Extract<TrialBoonOf, {effectOf: unknown}>["effectOf"][number], SkillId>
+type TrialBoostTarget = Extract<Extract<TrialBoonOf, {boosts: unknown}>["boosts"][number], {of: string}>["of"]
+export type _TrialBoostTargetsExist = Expect<TrialBoostTarget, BoostTarget>
+export type _TrialForswornExist = Expect<Extract<TrialList["restriction"], {forsworn: unknown}>["forsworn"][number], Category | TaskId | (typeof itemList)[number]["id"]>

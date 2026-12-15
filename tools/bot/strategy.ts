@@ -32,11 +32,15 @@
 //   the Pact if it's ready (2,500 evil
 //   at 300), the first time and then whenever lifespan has levelled off;
 //   else embrace evil if it reached 200, the same way; else touch the eye.
+// - Under a vow (Trials of the Eye), leave whatever it forswears alone, and
+//   fulfil the vow as soon as its goal is met.
 
 import { itemCategories, jobs, namesById, skills, unlocks } from "../../src/game/data.ts"
 import { gameData } from "../../src/game/state.ts"
 import { getOpenOffers, buyOffer, ownsOffer } from "../../src/game/prestige.ts"
 import { bindVessel, getVesselLevelCost, getVessels, raiseVessel, setBoundContracts } from "../../src/game/engine.ts"
+import { fulfilVow, isVowFulfillable } from "../../src/game/engine.ts"
+import { isForsworn } from "../../src/game/trials.ts"
 import { getIncome, getLifeNumber, setBoundCategories, isAutoPurchaseAvailable, isPactReady, isUnlocked, isUnmakeReady, rebirthOne, rebirthTwo, setAutoPurchase, signPact, unmakeTime, update } from "../../src/game/engine.ts"
 import { applyStatBoosts, getLifespan, isAlive, updateSpeed } from "../../src/game/rules.ts"
 import { canStartStudy, getFreeScribeCount, getScribeCount, getStudyCost, getStudyProgress, getStudyStatMultiplier, startStudy } from "../../src/game/scriptorium.ts"
@@ -58,6 +62,11 @@ function unlocked(name: string): boolean {
     return gameData.requirements[name].isCompleted()
 }
 
+// Unlocked, and not forsworn under this life's vow
+function usable(name: string): boolean {
+    return unlocked(name) && !isForsworn(name)
+}
+
 function task(definition: JobDefinition): Job {
     return gameData.taskData[definition.name] as Job
 }
@@ -73,14 +82,14 @@ export function shop(): void {
     let property = gameData.itemData["Homeless"]
     for (const name of itemCategories["Properties"]) {
         const item = gameData.itemData[name]
-        if (unlocked(name) && item.getExpense() <= budget && item.getExpense() >= property.getExpense()) property = item
+        if (usable(name) && item.getExpense() <= budget && item.getExpense() >= property.getExpense()) property = item
     }
     gameData.currentProperty = property
     gameData.currentMisc = []
     let spent = property.getExpense()
     for (const name of itemCategories["Misc"]) {
         const item = gameData.itemData[name]
-        if (unlocked(name) && spent + item.getExpense() <= budget) {
+        if (usable(name) && spent + item.getExpense() <= budget) {
             gameData.currentMisc.push(item)
             spent += item.getExpense()
         }
@@ -91,7 +100,7 @@ export function shop(): void {
 function topOf(category: string): Job | null {
     let top: Job | null = null
     for (const job of jobs) {
-        if (job.category == category && unlocked(job.name)) top = task(job)
+        if (job.category == category && usable(job.name)) top = task(job)
     }
     return top
 }
@@ -100,7 +109,7 @@ function topOf(category: string): Job | null {
 function bestPaid(): Job {
     let best = gameData.currentJob
     for (const job of jobs) {
-        if (unlocked(job.name) && task(job).getIncome() > best.getIncome()) best = task(job)
+        if (usable(job.name) && task(job).getIncome() > best.getIncome()) best = task(job)
     }
     return best
 }
@@ -114,7 +123,7 @@ export function chooseJob(): void {
     const arcane = jobs.filter(job => job.category == ARCANE)
     for (let i = 0; i < arcane.length - 1; i++) {
         const current = arcane[i], next = arcane[i + 1]
-        if (!unlocked(current.name) || unlocked(next.name)) continue
+        if (!usable(current.name) || unlocked(next.name)) continue
         const waiting = next.requires.some(spec => spec.task == current.id && task(current).level < spec.level)
         if (waiting) {
             gameData.currentJob = task(current)
@@ -128,7 +137,7 @@ export function chooseJob(): void {
 // with every other skill, Mana control stalls near 1,800, so with Master
 // wizard open the bot trains Mana control alone until Chairman opens.
 function chairmanSkill(): Skill | null {
-    if (!unlocked("Master wizard") || unlocked("Chairman")) return null
+    if (!unlocked("Master wizard") || unlocked("Chairman") || isForsworn("Mana control")) return null
     return gameData.taskData[namesById["mana_control"]] as Skill
 }
 
@@ -155,7 +164,7 @@ export function chooseSkill(): void {
     let lowest: Skill | null = null
     let lowestShare = Infinity
     for (const skill of skills) {
-        if (!unlocked(skill.name)) continue
+        if (!usable(skill.name)) continue
         const share = levelOf(skill.id) / (SKILL_WEIGHTS[skill.id] ?? 1)
         if (share < lowestShare) {
             lowest = gameData.taskData[skill.name] as Skill
@@ -328,7 +337,7 @@ export interface LifeReport {
     // The unlocked job that paid most per day at the end, worked or not
     bestJob: string
     bestPay: number
-    ended: "unmake" | "pact" | "evil" | "rebirth"
+    ended: "unmake" | "pact" | "evil" | "rebirth" | "vow" // vow: fulfilled
 }
 
 function levelsOf(category: string): Record<string, number> {
@@ -382,7 +391,8 @@ function shouldUnmakeTime(lifespan: number): boolean {
 // Plays the life being lived to its end, then ends it: by unmaking time or
 // signing the Pact if ready, in evil if it reached 200, each once rebuilding
 // has levelled off (the first Pact and evil at once), else by touching the
-// eye. A life is cut short after maxSteps. onStep, if given, is called after every step,
+// eye. A life under a vow ends as soon as the vow can be fulfilled, by
+// fulfilling it. A life is cut short after maxSteps. onStep, if given, is called after every step,
 // before the life is ended (the playthrough analysis watches the bot's
 // unlocks with it); it mustn't change the game.
 export function playLife(maxSteps = Infinity, onStep?: () => void): LifeReport {
@@ -392,7 +402,7 @@ export function playLife(maxSteps = Infinity, onStep?: () => void): LifeReport {
     const studiedBefore = volumesStudied()
     let studiedLate = 0
     let steps = 0
-    while (isAlive() && steps < maxSteps) {
+    while (isAlive() && steps < maxSteps && !isVowFulfillable()) {
         const studied = volumesStudied()
         step(steps)
         steps++
@@ -403,8 +413,11 @@ export function playLife(maxSteps = Infinity, onStep?: () => void): LifeReport {
     const lifespan = getLifespan() / 365
     const rebuilt = rebuildLifespan()
     const best = bestPaid()
-    const ended = shouldUnmakeTime(rebuilt) ? "unmake" : shouldSignPact(rebuilt) ? "pact" : shouldEmbraceEvil(rebuilt) ? "evil" : "rebirth"
-    lastLifespan = ended == "rebirth" ? rebuilt : 0
+    const ended = isVowFulfillable() ? "vow" : shouldUnmakeTime(rebuilt) ? "unmake" : shouldSignPact(rebuilt) ? "pact"
+        : shouldEmbraceEvil(rebuilt) ? "evil" : "rebirth"
+    // A Trial life is cut short (or forswears much), so it isn't a rebuild
+    // life to compare the next one with
+    if (gameData.vow === null) lastLifespan = ended == "rebirth" ? rebuilt : 0
     const report: LifeReport = {
         life,
         lifespan,
@@ -436,7 +449,8 @@ export function playLife(maxSteps = Infinity, onStep?: () => void): LifeReport {
         soulsAfter: gameData.souls,
         echoesAfter: gameData.echoes,
     }
-    if (ended == "unmake") {
+    if (ended == "vow") fulfilVow()
+    else if (ended == "unmake") {
         spendSoulsOnVessels()
         unmakeTime()
     }

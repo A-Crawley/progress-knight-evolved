@@ -19,18 +19,23 @@ afterEach(() => {
 
 // file: the component's file in src/ui (e.g. "App.tsx"); component: its
 // export (e.g. "App"). options.studies: the Scriptorium's studies in place
-// of the game's own (see test/fixtures/studies.json).
+// of the game's own (see test/fixtures/studies.json). options.trials: the
+// same for the Trials of the Eye (test/fixtures/trials.json).
 async function renderComponent(file, component, props = {}, options = {}) {
     globalThis.IS_REACT_ACT_ENVIRONMENT = true
     vi.resetModules()
     const dataModule = path.join(ROOT, "src/game/data.ts")
-    if (options.studies) vi.doMock(dataModule, async importOriginal => ({...await importOriginal(), studies: options.studies}))
+    const replaced = {}
+    if (options.studies) replaced.studies = options.studies
+    if (options.trials) replaced.trials = options.trials
+    const mocked = Object.keys(replaced).length > 0
+    if (mocked) vi.doMock(dataModule, async importOriginal => ({...await importOriginal(), ...replaced}))
     const engine = await import(path.join(ROOT, "src/game/engine.ts"))
     const { gameData } = await import(path.join(ROOT, "src/game/state.ts"))
     const store = await import(path.join(ROOT, "src/ui/gameStore.ts"))
     const bars = await import(path.join(ROOT, "src/ui/fillBar.ts"))
     const module = await import(path.join(ROOT, "src/ui", file))
-    if (options.studies) vi.doUnmock(dataModule)
+    if (mocked) vi.doUnmock(dataModule)
 
     // A new game, as the page starts one
     engine.initGameData()

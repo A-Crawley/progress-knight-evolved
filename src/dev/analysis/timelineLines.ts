@@ -29,6 +29,8 @@ function describeAction(action: PlayerAction): string {
         case "setAutoPurchase": return "auto-purchase " + (action.enabled ? "on" : "off")
         case "setSkillSkipped": return (action.skipped ? "skips " : "unskips ") + action.name
         case "rebirthOne": return "touched the eye (rebirth)"
+        case "touchTheEyeUnderVow": return "touched the eye under the vow of " + action.trial + " (rebirth)"
+        case "fulfilVow": return "fulfilled the vow (rebirth)"
         case "rebirthTwo": return "embraced evil (rebirth)"
         case "signPact": return "signed the pact (rebirth)"
         case "unmakeTime": return "unmade time (rebirth)"

@@ -3,15 +3,16 @@
 // Nothing here touches the page (no document or window), so the game can
 // also run without a browser. ui.js shows this state on the page.
 
-import { jobs, skills, items, unlocks, achievements, startingItems, namesById, idsByName, jobBaseData, jobCategories, skillBaseData, skillCategories, itemBaseData, itemCategories } from "./data.ts"
+import { jobs, skills, items, unlocks, achievements, trials, startingItems, namesById, idsByName, jobBaseData, jobCategories, skillBaseData, skillCategories, itemBaseData, itemCategories } from "./data.ts"
 import { gameData, MAX_LIVES, currencies } from "./state.ts"
-import type { LifeBest, LifeEnd, Currency, Vessel } from "./state.ts"
+import type { LifeBest, LifeEnd, Currency, Vessel, Life } from "./state.ts"
 import { boostingOffers, getOfferEffect, clearShop, ownsOffer, getOffer, getShopOffers, AUTO_PURCHASE_OFFER } from "./prestige.ts"
 import { boostingStudies, getActiveStudies, getStudy, getStudyCost, getStudyEffect, getStudyProgress, isScriptoriumOpen, isStudied, progressStudies } from "./scriptorium.ts"
+import { boostingBoons, getTrial, getVowTrial, getRestriction, isForsworn, isTrialOpen, getNextTier } from "./trials.ts"
 import { updateSpeed, getSourceEffect, applyStatBoosts, applySpeed, daysToYears, getLifespan } from "./rules.ts"
 import { Job, Skill, Item, TaskRequirement, CoinRequirement, AgeRequirement, CurrencyRequirement } from "./classes.ts"
 import type { Requirement } from "./classes.ts"
-import type { AchievementDefinition, AnyDefinition, Boost, JobDefinition, SkillDefinition, ItemDefinition, TargetedStat,
+import type { AchievementDefinition, AnyDefinition, TrialDefinition, TrialGoal, Boost, JobDefinition, SkillDefinition, ItemDefinition, TargetedStat,
     TaskRequirementSpec, CoinRequirementSpec, AgeRequirementSpec } from "./types.ts"
 
 export let skillWithLowestMaxXp: Skill | null = null
@@ -92,6 +93,9 @@ function getBoostEffects(stat: TargetedStat, entity: Job | Skill | Item): (() =>
         for (const study of boostingStudies) {
             if (matches(study.effect.boost as Boost, scope)) effects.push(getStudyEffect(study))
         }
+        for (const boon of boostingBoons) {
+            if (matches(boon.boost, scope)) effects.push(boon.effect)
+        }
     }
     return effects
 }
@@ -109,9 +113,10 @@ function getSouls() {
     return gameData.souls
 }
 
-// Souls multiply the evil gained, 1 + souls / 10
+// Souls multiply the evil gained, 1 + souls / 10, unless a vow forswears it
 export function getEvilGain() {
-    return applyStatBoosts("evilGain", 1) * (1 + gameData.souls / 10)
+    const soulsPassive = getRestriction().noSoulsPassive ? 1 : 1 + gameData.souls / 10
+    return applyStatBoosts("evilGain", 1) * soulsPassive
 }
 
 // What signing the Pact gains: the square root of a tenth of the evil held,
@@ -372,12 +377,15 @@ export function setSkillSkipped(skillName: string, skipped: boolean): void {
     skipped ? gameData.automation.skippedSkills.add(id) : gameData.automation.skippedSkills.delete(id)
 }
 
+// Jobs, skills and items forsworn under this life's vow can't be taken up
 export function setTask(taskName: string): void {
+    if (isForsworn(taskName)) return
     const task = gameData.taskData[taskName]
     task instanceof Job ? gameData.currentJob = task : gameData.currentSkill = task
 }
 
 export function setProperty(propertyName: string): void {
+    if (isForsworn(propertyName)) return
     const property = gameData.itemData[propertyName]
     gameData.currentProperty = property
 }
@@ -390,7 +398,7 @@ export function setMisc(miscName: string): void {
                 gameData.currentMisc.splice(i, 1)
             }
         }
-    } else {
+    } else if (!isForsworn(miscName)) {
         gameData.currentMisc.push(misc)
     }
 }
@@ -481,7 +489,7 @@ export function autoPromote() {
     if (!gameData.automation.autoPromote) return
     if (isStudied(REMEMBER_THE_ROUTE)) followLastRoute()
     const nextEntity = getNextEntity(gameData.taskData, jobCategories, gameData.currentJob.name)
-    if (nextEntity == null) return
+    if (nextEntity == null || isForsworn(nextEntity.name)) return
     const requirement = gameData.requirements[nextEntity.name]
     // The next entity in a job category is a job
     if (requirement.isCompleted()) gameData.currentJob = nextEntity as Job
@@ -500,15 +508,14 @@ export function setSkillWithLowestMaxXp() {
     for (const skillName in gameData.taskData) {
         const skill = gameData.taskData[skillName]
         const requirement = gameData.requirements[skillName]
-        if (skill instanceof Skill && requirement.isCompleted() && !checkSkillSkipped(skill)) {
+        if (skill instanceof Skill && requirement.isCompleted() && !checkSkillSkipped(skill) && !isForsworn(skillName)) {
             // With A steady hand, the days to the skill's next level
             xpDict[skill.name] = steadyHand ? skill.getXpLeft() / skill.getXpGain() : skill.level
         }
     }
 
     if (Object.keys(xpDict).length == 0) {
-        // The starting skill (checked in data.ts)
-        skillWithLowestMaxXp = getTaskById(startingItems.skill) as Skill
+        skillWithLowestMaxXp = getStartingSkill()
         return
     }
 
@@ -555,7 +562,7 @@ export function isAutoPurchaseAvailable(): boolean {
 export function autoPurchase(): void {
     if (!gameData.automation.autoPurchase || !isAutoPurchaseAvailable()) return
     const budget = getIncome() * AUTO_PURCHASE_BUDGET
-    const unlocked = (name: string) => gameData.requirements[name].completed
+    const unlocked = (name: string) => gameData.requirements[name].completed && !isForsworn(name)
 
     // Properties are listed cheapest first; the starting one is free
     let property = getItemById(startingItems.property) as Item
@@ -657,10 +664,11 @@ export function getLifeNumber(): number {
     return gameData.rebirthOneCount + gameData.rebirthTwoCount + gameData.pactCount + gameData.unmakeCount + gameData.apotheosisCount + 1
 }
 
-// Writes the life that is ending into the history, before the reset
-function recordLife(end: LifeEnd, gained: {evil?: number, souls?: number, echoes?: number} = {}): void {
+// Writes the life that is ending into the history, before the reset. A vow
+// it was lived under ends with it: kept only when it is fulfilled.
+function recordLife(end: LifeEnd, gained: {evil?: number, souls?: number, echoes?: number} = {}, kept = false): void {
     gameData.longestLife = getLongestLife()
-    gameData.lives.push({
+    const life: Life = {
         life: getLifeNumber(),
         end: end,
         age: daysToYears(gameData.days),
@@ -670,7 +678,10 @@ function recordLife(end: LifeEnd, gained: {evil?: number, souls?: number, echoes
         evil: gained.evil ?? 0,
         souls: gained.souls ?? 0,
         echoes: gained.echoes ?? 0,
-    })
+    }
+    if (gameData.vow) life.vow = {...gameData.vow, kept}
+    gameData.vow = null
+    gameData.lives.push(life)
     if (gameData.lives.length > MAX_LIVES) gameData.lives.splice(0, gameData.lives.length - MAX_LIVES)
 }
 
@@ -692,6 +703,95 @@ export function rebirthTwo() {
     resetEvilLayer()
     gameData.evil += evilGain
     updateMostHeld()
+}
+
+// Trials of the Eye (trials.ts). A vow is taken at Touch the eye, for the
+// life that follows.
+
+// A check of one condition of a Trial's goal (types.ts, TrialGoal). A
+// requirement is read as it is now (getCondition), never from completed, so
+// it holds nothing over from an earlier life; a job reached is its unlock,
+// which every life starts without. Building a requirement checks it
+// (unknown tasks).
+function goalCheck(trial: TrialDefinition, goal: TrialGoal): () => boolean {
+    if ("reached" in goal) {
+        const name = namesById[goal.reached]
+        return () => gameData.requirements[name].completed
+    }
+    const requirement = createRequirement({id: trial.id, name: trial.name, requires: [goal]})
+    return () => requirement.requirements.every(condition => requirement.getCondition(condition))
+}
+
+// The checks of each Trial's tiers' goals, by Trial id then tier
+const vowGoals: Record<string, (() => boolean)[][]> = Object.create(null)
+for (const trial of trials) {
+    vowGoals[trial.id] = trial.tiers.map(tier => tier.goal.map(goal => goalCheck(trial, goal)))
+}
+
+// Whether this life's vow has reached its goal, so it can be fulfilled
+export function isVowFulfillable(): boolean {
+    const checks = gameData.vow ? vowGoals[gameData.vow.trial]?.[gameData.vow.tier] : undefined
+    return checks !== undefined && checks.every(check => check())
+}
+
+// Whether a vow can be taken on this Trial now (trials.ts, isTrialOpen)
+export function canTakeVow(trialId: string): boolean {
+    const trial = getTrial(trialId)
+    return trial !== undefined && isTrialOpen(trial)
+}
+
+// Touches the eye, then lives the next life under the Trial's next tier. A
+// vow already running lapses with the life it was lived under. Returns
+// whether the vow was taken.
+export function touchTheEyeUnderVow(trialId: string): boolean {
+    if (!canTakeVow(trialId)) return false
+    const trial = getTrial(trialId) as TrialDefinition
+    rebirthOne()
+    gameData.vow = {trial: trial.id, tier: getNextTier(trial) as number}
+    keepToVow()
+    return true
+}
+
+// Ends a life whose vow has reached its goal as a Touch the eye, keeps the
+// tier and so grants its boon. Returns whether it was fulfilled.
+export function fulfilVow(): boolean {
+    if (!isVowFulfillable()) return false
+    const vow = gameData.vow as {trial: string, tier: number}
+    recordLife("rebirth", {}, true)
+    gameData.trialTiersKept[vow.trial] = Math.max(gameData.trialTiersKept[vow.trial] ?? 0, vow.tier + 1)
+    gameData.rebirthOneCount += 1
+
+    resetLife()
+    return true
+}
+
+// The job and skill a life starts with: the starting ones, unless the vow
+// forswears them. Then the first job or skill that needs nothing and isn't
+// forsworn (checked in trials.ts).
+function getStartingJob(): Job {
+    const starting = getTaskById(startingItems.job) as Job
+    return isForsworn(starting.name) ? firstFreeTask(jobs) as Job : starting
+}
+
+function getStartingSkill(): Skill {
+    const starting = getTaskById(startingItems.skill) as Skill
+    return isForsworn(starting.name) ? firstFreeTask(skills) as Skill : starting
+}
+
+function firstFreeTask(definitions: readonly (JobDefinition | SkillDefinition)[]): Job | Skill {
+    const definition = definitions.find(definition => definition.requires.length == 0 && !isForsworn(definition.name))
+    return gameData.taskData[(definition as JobDefinition | SkillDefinition).name]
+}
+
+// Leaves whatever the vow forswears: the job and skill go back to the
+// life's starting ones, the property to the starting one, and forsworn Misc
+// items are put away
+function keepToVow(): void {
+    if (!getVowTrial()) return
+    if (isForsworn(gameData.currentJob.name)) gameData.currentJob = getStartingJob()
+    if (isForsworn(gameData.currentSkill.name)) gameData.currentSkill = getStartingSkill()
+    if (isForsworn(gameData.currentProperty.name)) gameData.currentProperty = getItemById(startingItems.property) as Item
+    gameData.currentMisc = gameData.currentMisc.filter(item => !isForsworn(item.name))
 }
 
 // The resets above Rebirth II. Nothing in the game calls them yet: the

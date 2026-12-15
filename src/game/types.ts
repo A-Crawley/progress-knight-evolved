@@ -132,6 +132,60 @@ export interface AchievementDefinition {
     readonly condition: AchievementCondition
 }
 
+// Trials of the Eye (trials.ts): a life lived under a vow, a restriction,
+// to reach a goal. Keeping the vow clears the tier and grants its boon for
+// good.
+
+// What a vow rules out for the life. Every part is optional.
+// forsworn: categories, or job, skill or item ids, that can't be taken up.
+//   The starting property never is: there is always somewhere to sleep.
+// noMaxLevelBonus: max levels give no xp bonus
+// noSoulsPassive: souls don't multiply the evil gained
+// lifespan: the life ends at this age, in years, whatever boosts lifespan
+export interface TrialRestriction {
+    readonly forsworn?: readonly string[]
+    readonly noMaxLevelBonus?: true
+    readonly noSoulsPassive?: true
+    readonly lifespan?: number
+}
+
+// One condition of a Trial's goal: a requirement, as an unlock has, or a
+// job (by id) reached in this life, its unlock requirement met
+export type TrialGoal = RequirementSpec | {readonly reached: string}
+
+// A kept tier's boon. Every kind is optional but one of them is needed.
+// boosts: multiplies each stat by multiplier, like a prestige offer; with
+//   beforeAge, only while the life is younger than that (years)
+// effectOf: multiplies what these skills' (by id) levels add to their
+//   effect, the share past ×1
+// feature: switches on a feature the game checks for by name (hasBoon)
+export type TrialBoon =
+    | {readonly boosts: readonly Boost[], readonly multiplier: number, readonly beforeAge?: number, readonly effectOf?: never, readonly feature?: never}
+    | {readonly effectOf: readonly string[], readonly multiplier: number, readonly boosts?: never, readonly beforeAge?: never, readonly feature?: never}
+    | {readonly feature: string, readonly boosts?: never, readonly effectOf?: never, readonly multiplier?: never, readonly beforeAge?: never}
+
+// When a tier opens: once that reset has happened this many times
+export interface TrialOpening {
+    readonly resets: "rebirthTwoCount" | "pactCount" | "unmakeCount" | "apotheosisCount"
+    readonly count: number
+}
+
+export interface TrialTier {
+    // What must be reached in the life, all at once
+    readonly goal: readonly TrialGoal[]
+    readonly boon: TrialBoon
+    readonly boonText: string // the boon, as the Amulet shows it
+    readonly opensAt: TrialOpening
+}
+
+export interface TrialDefinition {
+    readonly id: string
+    readonly name: string
+    readonly vow: string // the restriction, as the Amulet shows it
+    readonly restriction: TrialRestriction
+    readonly tiers: readonly TrialTier[] // I, II and III, at most three
+}
+
 // The Scriptorium's five branches of studies (scriptorium.ts)
 export type StudyBranch = "annals" | "ledgers" | "martial" | "grimoires" | "notes"
 
