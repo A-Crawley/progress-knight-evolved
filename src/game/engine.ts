@@ -11,7 +11,7 @@ import { boostingBoons, getTrial, getVowTrial, getRestriction, isForsworn, isTri
 import { updateSpeed, getSourceEffect, applyStatBoosts, applySpeed, daysToYears, getLifespan } from "./rules.ts"
 import { Job, Skill, Item, TaskRequirement, CoinRequirement, AgeRequirement, CurrencyRequirement } from "./classes.ts"
 import type { Requirement } from "./classes.ts"
-import type { AchievementDefinition, AnyDefinition, TrialDefinition, Boost, JobDefinition, SkillDefinition, ItemDefinition, TargetedStat,
+import type { AchievementDefinition, AnyDefinition, TrialDefinition, TrialGoal, Boost, JobDefinition, SkillDefinition, ItemDefinition, TargetedStat,
     TaskRequirementSpec, CoinRequirementSpec, AgeRequirementSpec } from "./types.ts"
 
 export let skillWithLowestMaxXp: Skill | null = null
@@ -637,25 +637,30 @@ export function rebirthTwo() {
 // Trials of the Eye (trials.ts). A vow is taken at Touch the eye, for the
 // life that follows.
 
-// The goal of each Trial's tiers, built like unlock requirements, by Trial
-// id then tier. Building them checks the goals' requirements (unknown
-// tasks, mixed kinds).
-const vowGoals: Record<string, Requirement[]> = Object.create(null)
-for (const trial of trials) {
-    vowGoals[trial.id] = trial.tiers.map((tier, index) => createRequirement({id: trial.id, name: trial.name + " tier " + (index + 1), requires: tier.goal}))
+// A check of one condition of a Trial's goal (types.ts, TrialGoal). A
+// requirement is read as it is now (getCondition), never from completed, so
+// it holds nothing over from an earlier life; a job reached is its unlock,
+// which every life starts without. Building a requirement checks it
+// (unknown tasks).
+function goalCheck(trial: TrialDefinition, goal: TrialGoal): () => boolean {
+    if ("reached" in goal) {
+        const name = namesById[goal.reached]
+        return () => gameData.requirements[name].completed
+    }
+    const requirement = createRequirement({id: trial.id, name: trial.name, requires: [goal]})
+    return () => requirement.requirements.every(condition => requirement.getCondition(condition))
 }
 
-// The goal of the vow this life is lived under, if any. Its conditions are
-// read as they are now (getCondition), never from completed, so it holds
-// nothing over from an earlier life.
-export function getVowGoal(): Requirement | undefined {
-    return gameData.vow ? vowGoals[gameData.vow.trial]?.[gameData.vow.tier] : undefined
+// The checks of each Trial's tiers' goals, by Trial id then tier
+const vowGoals: Record<string, (() => boolean)[][]> = Object.create(null)
+for (const trial of trials) {
+    vowGoals[trial.id] = trial.tiers.map(tier => tier.goal.map(goal => goalCheck(trial, goal)))
 }
 
 // Whether this life's vow has reached its goal, so it can be fulfilled
 export function isVowFulfillable(): boolean {
-    const goal = getVowGoal()
-    return goal !== undefined && goal.requirements.every(condition => goal.getCondition(condition))
+    const checks = gameData.vow ? vowGoals[gameData.vow.trial]?.[gameData.vow.tier] : undefined
+    return checks !== undefined && checks.every(check => check())
 }
 
 // Whether a vow can be taken on this Trial now (trials.ts, isTrialOpen)

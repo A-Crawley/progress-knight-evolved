@@ -50,7 +50,7 @@ test("each Trial shows its vow, its next goal and boon, and its tiers", async ()
     // Not open yet: glimpsed, with what opens it
     assert.match(trialCard("Test late").textContent, /Opens at the 1st Unmake Time/)
     assert.equal(within(trialCard("Test late")).queryByRole("button"), null)
-    assert.match(screen.getByText(/tiers kept/).textContent, /0 of 8 tiers kept/)
+    assert.match(screen.getByText(/tiers kept/).textContent, /0 of 10 tiers kept/)
 })
 
 test("a vow is taken with a quiet button once the eye is ready, and Touch the eye keeps the gold", async () => {
