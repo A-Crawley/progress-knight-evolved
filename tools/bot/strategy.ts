@@ -39,7 +39,7 @@ import { getOpenOffers, buyOffer, ownsOffer } from "../../src/game/prestige.ts"
 import { bindVessel, getVesselLevelCost, getVessels, raiseVessel, setBoundContracts } from "../../src/game/engine.ts"
 import { getIncome, getLifeNumber, setBoundCategories, isAutoPurchaseAvailable, isPactReady, isUnlocked, isUnmakeReady, rebirthOne, rebirthTwo, setAutoPurchase, signPact, unmakeTime, update } from "../../src/game/engine.ts"
 import { applyStatBoosts, getLifespan, isAlive, updateSpeed } from "../../src/game/rules.ts"
-import { canStartStudy, getFreeScribeCount, getScribeCount, getStudyCost, getStudyProgress, getStudyStatMultiplier, startStudy } from "../../src/game/scriptorium.ts"
+import { SCRIBE_STUDIES, canStartStudy, getFreeScribeCount, getScribeCount, getStudyCost, getStudyProgress, getStudyStatMultiplier, startStudy } from "../../src/game/scriptorium.ts"
 import { studies } from "../../src/game/data.ts"
 import type { StudyDefinition } from "../../src/game/types.ts"
 import type { Job, Skill } from "../../src/game/classes.ts"
@@ -244,10 +244,11 @@ export function fillVessels(reserve = reserveOf("souls")): void {
 }
 
 // What a study's extra cost leaves of its currency, which must keep the
-// reserve. Echoes have none.
+// reserve. Echoes have none, and a scribe is worth dipping into it: souls
+// rarely pass the 100 kept for Unmake Time, so the third scribe never came.
 function keepsReserve(study: StudyDefinition): boolean {
     const extra = study.extraCost
-    if (!extra || study.id in gameData.scriptorium.progress) return true
+    if (!extra || study.id in gameData.scriptorium.progress || SCRIBE_STUDIES.includes(study.id)) return true
     const reserve = extra.currency == "echoes" ? 0 : reserveOf(extra.currency)
     return gameData[extra.currency] - extra.amount >= reserve
 }
