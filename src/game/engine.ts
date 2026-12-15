@@ -7,7 +7,7 @@ import { jobs, skills, items, unlocks, achievements, startingItems, namesById, i
 import { gameData, MAX_LIVES, currencies } from "./state.ts"
 import type { LifeBest, LifeEnd, Currency, Vessel } from "./state.ts"
 import { boostingOffers, getOfferEffect, clearShop, ownsOffer, getOffer, getShopOffers, AUTO_PURCHASE_OFFER } from "./prestige.ts"
-import { boostingStudies, getActiveStudies, getStudy, getStudyEffect, getStudyProgress, isScriptoriumOpen, progressStudies } from "./scriptorium.ts"
+import { boostingStudies, getActiveStudies, getStudy, getStudyEffect, getStudyProgress, isScriptoriumOpen, isStudied, progressStudies } from "./scriptorium.ts"
 import { updateSpeed, getSourceEffect, applyStatBoosts, applySpeed, daysToYears, getLifespan } from "./rules.ts"
 import { Job, Skill, Item, TaskRequirement, CoinRequirement, AgeRequirement, CurrencyRequirement } from "./classes.ts"
 import type { Requirement } from "./classes.ts"
@@ -459,8 +459,28 @@ function getNextEntity<T>(data: Record<string, T>, categoryType: Record<string, 
     return nextEntity
 }
 
+// Scribe's notes studies (data.ts) that change the automation: auto-promote
+// climbs the last life's ladder, and auto-learn trains the skill that levels
+// soonest
+export const REMEMBER_THE_ROUTE = "remember_the_route"
+export const A_STEADY_HAND = "a_steady_hand"
+
+// With Remember the route, auto-promote moves to the ladder (job category)
+// of the last life's best job as soon as a job on it is open, at the highest
+// one open, and climbs it from there
+function followLastRoute(): void {
+    const lastLife = gameData.lives[gameData.lives.length - 1]
+    const lastJob = getTaskById(lastLife?.job.id)
+    if (!(lastJob instanceof Job)) return
+    const ladder = jobCategories[lastJob.baseData.category]
+    if (ladder.includes(gameData.currentJob.name)) return
+    const highest = [...ladder].reverse().find(name => gameData.requirements[name].isCompleted())
+    if (highest) gameData.currentJob = gameData.taskData[highest] as Job
+}
+
 export function autoPromote() {
     if (!gameData.automation.autoPromote) return
+    if (isStudied(REMEMBER_THE_ROUTE)) followLastRoute()
     const nextEntity = getNextEntity(gameData.taskData, jobCategories, gameData.currentJob.name)
     if (nextEntity == null) return
     const requirement = gameData.requirements[nextEntity.name]
@@ -472,14 +492,18 @@ function checkSkillSkipped(skill: Skill): boolean {
     return gameData.automation.skippedSkills.has(skill.baseData.id)
 }
 
+// The skill auto-learn trains: the lowest level, or with A steady hand the
+// one that levels soonest
 export function setSkillWithLowestMaxXp() {
     const xpDict: Record<string, number> = {}
+    const steadyHand = isStudied(A_STEADY_HAND)
 
     for (const skillName in gameData.taskData) {
         const skill = gameData.taskData[skillName]
         const requirement = gameData.requirements[skillName]
         if (skill instanceof Skill && requirement.isCompleted() && !checkSkillSkipped(skill)) {
-            xpDict[skill.name] = skill.level //skill.getMaxXp() / skill.getXpGain()
+            // With A steady hand, the days to the skill's next level
+            xpDict[skill.name] = steadyHand ? skill.getXpLeft() / skill.getXpGain() : skill.level
         }
     }
 
