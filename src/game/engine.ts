@@ -7,7 +7,7 @@ import { jobs, skills, items, unlocks, achievements, startingItems, namesById, i
 import { gameData, MAX_LIVES, currencies } from "./state.ts"
 import type { LifeBest, LifeEnd, Currency, Vessel } from "./state.ts"
 import { boostingOffers, getOfferEffect, clearShop, ownsOffer, getOffer, getShopOffers, AUTO_PURCHASE_OFFER } from "./prestige.ts"
-import { boostingStudies, getActiveStudies, getStudy, getStudyEffect, getStudyProgress, isScriptoriumOpen, progressStudies } from "./scriptorium.ts"
+import { boostingStudies, getActiveStudies, getStudy, getStudyCost, getStudyEffect, getStudyProgress, isScriptoriumOpen, progressStudies } from "./scriptorium.ts"
 import { updateSpeed, getSourceEffect, applyStatBoosts, applySpeed, daysToYears, getLifespan } from "./rules.ts"
 import { Job, Skill, Item, TaskRequirement, CoinRequirement, AgeRequirement, CurrencyRequirement } from "./classes.ts"
 import type { Requirement } from "./classes.ts"
@@ -186,7 +186,7 @@ export function getInsightRate(): number {
 export function getStudyDaysLeft(id: string): number {
     const study = getStudy(id)
     if (!study) return Infinity
-    const left = study.cost - getStudyProgress(id)
+    const left = getStudyCost(study) - getStudyProgress(id)
     if (left <= 0) return 0
     const share = getInsightRate() / Math.max(1, getActiveStudies().length)
     return share > 0 ? left / share : Infinity
