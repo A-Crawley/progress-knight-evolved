@@ -22,7 +22,7 @@ function echoes(count: number): string {
     return count == 1 ? "echo" : "echoes"
 }
 
-// Echoes' passive with this many echoes held: "The first 100 years pass ×2.5 faster"
+// Echoes' passive with this many echoes held: "The first 200 years pass ×2.5 faster"
 function passive(held: number): string {
     return "The first " + ECHO_YEARS + " years pass ×" + Number(getEchoSpeedMultiplier(held).toFixed(1)) + " faster"
 }
