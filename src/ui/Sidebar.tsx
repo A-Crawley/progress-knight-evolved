@@ -8,6 +8,8 @@ import { gameData } from "../game/state.ts"
 import { items, skills } from "../game/data.ts"
 import { ECHO_YEARS, getEchoSpeedMultiplier, getSourceEffect } from "../game/rules.ts"
 import { getExpense, getHappiness, getIncome, getNet, getTaskById, isUnlocked } from "../game/engine.ts"
+import { getScribes, getStudy, getStudyProgress, isScriptoriumOpen } from "../game/scriptorium.ts"
+import { studyTimeLeft } from "./ScriptoriumTab.tsx"
 import { setAutoLearn, setAutoPromote, toggleTimeWarp } from "./actions.ts"
 import { sameData, shallowEqual, useGameValue } from "./gameStore.ts"
 import { FormattedCoins } from "./CoinParts.tsx"
@@ -26,6 +28,7 @@ export function Sidebar() {
                 <QuickTask kind="Job" className="job" />
                 <QuickTask kind="Skill" className="skill" />
             </section>
+            <Scribes />
             <Stats />
         </aside>
     )
@@ -128,6 +131,42 @@ function Stats() {
                 <label className="automation-row">Auto-learn <Checkbox className="automation-check" id="autoLearn" checked={stats.autoLearn} onToggle={setAutoLearn} /></label>
             </div>
         </section>
+    )
+}
+
+function getScribeList() {
+    return {open: isScriptoriumOpen(), scribes: getScribes()}
+}
+
+// Each scribe's study and the time it has left, once the Scriptorium is open
+function Scribes() {
+    const {open, scribes} = useGameValue(getScribeList, sameData)
+    return (
+        <section id="scribesDisplay" className={classNames("card", !open && "hidden")}>
+            <h2 className="card-label">Scriptorium</h2>
+            {scribes.map((study, scribe) => <ScribeBar key={scribe} study={study} />)}
+        </section>
+    )
+}
+
+function ScribeBar({study}: {study: string | null}) {
+    const name = study === null ? null : getStudy(study)?.name ?? study
+    const timeLeft = useGameValue(() => study === null ? "" : studyTimeLeft(study))
+    const fill = useRef<HTMLDivElement>(null)
+    useFillBar(fill, () => {
+        const definition = study === null ? undefined : getStudy(study)
+        return definition ? getStudyProgress(definition.id) / definition.cost : 0
+    }, study ?? "")
+    return (
+        <div className="quick-task scribe">
+            <div className="quick-bar">
+                <div ref={fill} className="quick-fill"></div>
+                <div className="quick-text">
+                    <span className="name">{name ?? "A free scribe"}</span>
+                </div>
+            </div>
+            <span className="card-note">{name === null ? "Choose a study in the Scriptorium" : timeLeft == "paused" ? "Study · paused" : "Study · " + timeLeft + " left"}</span>
+        </div>
     )
 }
 
