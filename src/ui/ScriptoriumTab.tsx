@@ -8,8 +8,8 @@ import { studyBranches, namesById } from "../game/data.ts"
 import { gameData } from "../game/state.ts"
 import { getGameSpeed } from "../game/rules.ts"
 import { getInsightRate, getStudyDaysLeft, isUnlocked } from "../game/engine.ts"
-import { canStartStudy, getActiveStudies, getBranchStudies, getFreeScribeCount, getScribeCount, getStudy, getStudyProgress,
-    isScriptoriumOpen, isStudied, meetsStudyRequirements } from "../game/scriptorium.ts"
+import { canStartStudy, getActiveStudies, getBranchStudies, getFreeScribeCount, getMaxVolumes, getScribeCount, getStudy, getStudyCost,
+    getStudyProgress, getVolumeMultiplier, getVolumes, isScriptoriumOpen, isStudied, isStudyComplete, meetsStudyRequirements } from "../game/scriptorium.ts"
 import type { StudyBranch, StudyDefinition, StudyRequirement, StudyReset } from "../game/types.ts"
 import { startStudy, stopStudy } from "./actions.ts"
 import { sameData, shallowEqual, useGameValue } from "./gameStore.ts"
@@ -47,6 +47,24 @@ function ordinal(n: number): string {
     return n + suffix
 }
 
+const ROMAN = ["I", "II", "III", "IV", "V", "VI", "VII", "VIII", "IX", "X", "XI", "XII", "XIII", "XIV", "XV", "XVI", "XVII", "XVIII", "XIX", "XX"]
+
+// "Water clock", or with volumes the one a scribe would study next, "Water clock III"
+function studyTitle(study: StudyDefinition): string {
+    if (getMaxVolumes(study) == 1) return study.name
+    const volume = Math.min(getVolumes(study.id) + 1, getMaxVolumes(study))
+    return study.name + " " + (ROMAN[volume - 1] ?? volume)
+}
+
+// What a study does: its description, and with volumes what each adds and
+// what the volumes finished give now, "Lifespan ×1.05 a volume · ×1.1 now"
+function effectText(study: StudyDefinition): string {
+    if (getMaxVolumes(study) == 1) return study.description
+    const volumes = getVolumes(study.id)
+    const now = volumes > 0 ? " · ×" + Number(getVolumeMultiplier(study, volumes).toFixed(2)) + " now" : ""
+    return study.description + " a volume" + now
+}
+
 function isRequirementMet(requirement: StudyRequirement): boolean {
     return requirement.study !== undefined ? isStudied(requirement.study) : gameData[requirement.resets] >= requirement.count
 }
@@ -74,7 +92,7 @@ function isGlimpsed(study: StudyDefinition): boolean {
 type StudyState = "studied" | "active" | "open" | "locked"
 
 function getStudyState(study: StudyDefinition): StudyState | null {
-    if (isStudied(study.id)) return "studied"
+    if (isStudyComplete(study)) return "studied"
     if (getActiveStudies().includes(study.id)) return "active"
     if (meetsStudyRequirements(study)) return "open"
     return isGlimpsed(study) ? "locked" : null
@@ -134,7 +152,7 @@ function getBranch(branch: StudyBranch) {
     const rows = all.map(study => ({id: study.id, state: getStudyState(study)})).filter(row => row.state !== null)
     return {
         rows: rows as {id: string, state: StudyState}[],
-        studied: all.filter(study => isStudied(study.id)).length,
+        studied: all.filter(isStudyComplete).length,
         total: all.length,
         toFind: all.length - rows.length,
     }
@@ -184,8 +202,8 @@ function StudyRow({id, state}: {id: string, state: StudyState}) {
                     <svg role="img" aria-label="Studied" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"></path></svg>
                     {study.name}
                 </span>
-                <span>{study.description}</span>
-                <span className="prestige-status">Studied</span>
+                <span>{effectText(study)}</span>
+                <span className="prestige-status">{getMaxVolumes(study) > 1 ? "All " + getMaxVolumes(study) + " volumes" : "Studied"}</span>
             </div>
         )
     }
@@ -197,6 +215,9 @@ function getBar(study: StudyDefinition, active: boolean) {
     const owesExtra = study.extraCost !== undefined && !(study.id in gameData.scriptorium.progress)
     const extra = study.extraCost
     return {
+        title: studyTitle(study),
+        effect: effectText(study),
+        cost: getStudyCost(study),
         progress: Math.floor(progress),
         canStart: canStartStudy(study.id),
         noScribe: getFreeScribeCount() == 0,
@@ -209,10 +230,10 @@ function getBar(study: StudyDefinition, active: boolean) {
 function StudyBar({study, active}: {study: StudyDefinition, active: boolean}) {
     const bar = useGameValue(() => getBar(study, active), shallowEqual)
     const fill = useRef<HTMLSpanElement>(null)
-    useFillBar(fill, () => getStudyProgress(study.id) / study.cost, String(active))
+    useFillBar(fill, () => getStudyProgress(study.id) / getStudyCost(study), bar.title + active)
     // Short amounts in the bar, "75.0k / 150.0k Insight", and in full on hover
     const extra = bar.extraCost ? " · " + bar.extraCost : ""
-    const cost = format(study.cost) + " Insight" + extra
+    const cost = format(bar.cost) + " Insight" + extra
     const status = active ? (bar.timeLeft == "paused" ? "Paused" : bar.timeLeft + " left")
         : bar.canStart ? "Ready"
         : bar.extraShort ? bar.extraShort + " more"
@@ -220,17 +241,17 @@ function StudyBar({study, active}: {study: StudyDefinition, active: boolean}) {
     return (
         <div className={classNames("prestige-row", active && "study-active")}>
             <button type="button" className="prestige-bar study-bar" disabled={!active && !bar.canStart}
-                title={active ? "Stop studying " + study.name + ". Its progress is kept." : study.name + ": " + whole(study.cost) + " Insight" + extra}
+                title={active ? "Stop studying " + bar.title + ". Its progress is kept." : bar.title + ": " + whole(bar.cost) + " Insight" + extra}
                 onClick={() => active ? stopStudy(study.id) : startStudy(study.id)}>
                 <span ref={fill} aria-hidden="true" className={classNames("study-fill", active && "current")}></span>
                 <span className="prestige-bar-text">
-                    <span className="study-name">{study.name}</span>
+                    <span className="study-name">{bar.title}</span>
                     {active || bar.progress > 0
                         ? <span className="prestige-price study-cost study-progress">{format(bar.progress)} / {cost}</span>
                         : <span className={classNames("study-cost", !bar.canStart && "prestige-price")}>{cost}</span>}
                 </span>
             </button>
-            <span>{study.description}</span>
+            <span>{bar.effect}</span>
             <span className={classNames("prestige-status", (active || bar.canStart) && "prestige-ready")}>{status}</span>
         </div>
     )
