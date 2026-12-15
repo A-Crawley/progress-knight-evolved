@@ -9,6 +9,7 @@ const jobs = Array.from(game.api.jobs)
 const skills = Array.from(game.api.skills)
 const items = Array.from(game.api.items)
 const unlocks = Array.from(game.api.unlocks)
+const studies = Array.from(game.api.studies)
 const all = [...jobs, ...skills, ...items, ...unlocks]
 
 test("ids are unique, stable-looking and every definition has a name", async () => {
@@ -52,11 +53,12 @@ test("reveals unlocks only reveal categories that exist", async () => {
 })
 
 test("boosts use known stats and only target things that exist", async () => {
-    const stats = new Set(["xp", "income", "expense", "happiness", "lifespan", "gameSpeed", "evilGain", "soulGain", "echoGain", "maxLevelBonus"])
+    const stats = new Set(["xp", "income", "expense", "happiness", "lifespan", "gameSpeed", "evilGain", "soulGain", "echoGain", "maxLevelBonus", "insightGain"])
     const targets = new Set(["all", "jobs", "skills", "items",
         ...[...jobs, ...skills, ...items].map(definition => definition.category),
         ...[...jobs, ...skills].map(definition => definition.id)])
-    for (const definition of [...skills, ...items]) {
+    const studyBoosts = studies.filter(study => study.effect.boost).map(study => ({name: study.name, boosts: [study.effect.boost]}))
+    for (const definition of [...skills, ...items, ...studyBoosts]) {
         for (const boost of definition.boosts || []) {
             assert.ok(stats.has(boost.stat), `${definition.name} boosts unknown stat ${boost.stat}`)
             const needsTarget = ["xp", "income", "expense"].includes(boost.stat)

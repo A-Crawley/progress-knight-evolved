@@ -1,12 +1,13 @@
 // Saving, loading, importing and exporting game data.
 
 import { namesById, idsByName, achievements } from "./data.ts"
-import { gameData, MAX_LIVES } from "./state.ts"
+import { gameData, MAX_LIVES, newScriptorium } from "./state.ts"
 import { lifeEnds, currencies } from "./state.ts"
 import type { Life, LifeEnd, Currency, Vessel, Vow } from "./state.ts"
 import { Job, Skill } from "./classes.ts"
 import { getTaskById, getItemById, initGameData, setAutoPromote, setAutoLearn, setAutoPurchase, setBoundCategories, setBoundContracts, setSkillSkipped, getVesselSlotCount, vesselTasks } from "./engine.ts"
 import { getOffer } from "./prestige.ts"
+import { getStudy, getScribeCount, getMaxVolumes, getStudyCost } from "./scriptorium.ts"
 import { getTrial } from "./trials.ts"
 
 // When the game was last saved successfully, for the Settings tab. It isn't
@@ -119,6 +120,7 @@ function startNewGame(): void {
         vessels: [],
         boundContracts: [],
         achievements: new Set<string>(),
+        scriptorium: newScriptorium(),
         trialTiersKept: {},
         vow: null,
         lives: [],
@@ -161,11 +163,14 @@ export function exportSave(): string {
 //   13     - adds the Vessels (each one's task and level) and the Contracts
 //            bound to survive Unmake Time
 //   14     - adds the achievements earned
-//   15     - adds the Trial tiers kept, the vow this life is lived under,
+//   15     - adds the Scriptorium: Insight held, the volumes finished of
+//            each study, the progress of those started and what each
+//            scribe works on
+//   16     - adds the Trial tiers kept, the vow this life is lived under,
 //            and each life's vow (lives without one had none)
 // ---------------------------------------------------------------------------
 
-export const SAVE_VERSION = 15
+export const SAVE_VERSION = 16
 
 // What each version of a save looks like, as the game wrote it. A save read
 // from storage or imported by the player is only checked as far as
@@ -264,12 +269,21 @@ export interface SaveV14 extends Omit<SaveV13, "version"> {
 }
 export interface SaveV15 extends Omit<SaveV14, "version"> {
     version: 15
+    scriptorium: {
+        insight: number
+        volumes: Record<string, number> // volumes finished, by study id (data.ts)
+        progress: Record<string, number> // Insight put into the next volume, by study id
+        scribes: (string | null)[] // study ids
+    }
+}
+export interface SaveV16 extends Omit<SaveV15, "version"> {
+    version: 16
     trialTiersKept: Record<string, number> // by Trial id (data.ts)
     vow: Vow | null
 }
-type AnySave = LegacySave | SaveV2 | SaveV3 | SaveV4 | SaveV5 | SaveV10 | SaveV11 | SaveV12 | SaveV13 | SaveV14 | SaveV15
+type AnySave = LegacySave | SaveV2 | SaveV3 | SaveV4 | SaveV5 | SaveV10 | SaveV11 | SaveV12 | SaveV13 | SaveV14 | SaveV15 | SaveV16
 
-export function serializeGameData(): SaveV15 {
+export function serializeGameData(): SaveV16 {
     const tasks: Record<string, SavedTask> = {}
     for (const name in gameData.taskData) {
         const task = gameData.taskData[name]
@@ -317,6 +331,12 @@ export function serializeGameData(): SaveV15 {
         vessels: gameData.vessels.map(vessel => ({...vessel})),
         boundContracts: [...gameData.boundContracts],
         achievements: Array.from(gameData.achievements),
+        scriptorium: {
+            insight: gameData.scriptorium.insight,
+            volumes: {...gameData.scriptorium.volumes},
+            progress: {...gameData.scriptorium.progress},
+            scribes: [...gameData.scriptorium.scribes],
+        },
         trialTiersKept: {...gameData.trialTiersKept},
         vow: gameData.vow ? {...gameData.vow} : null,
     }
@@ -324,7 +344,7 @@ export function serializeGameData(): SaveV15 {
 
 // Converts any supported save into the current format. Throws if the save
 // can't be understood.
-export function migrateSave(input: unknown): SaveV15 {
+export function migrateSave(input: unknown): SaveV16 {
     if (input === null || typeof input !== "object" || Array.isArray(input)) {
         throw new Error("Save is not an object")
     }
@@ -342,6 +362,7 @@ export function migrateSave(input: unknown): SaveV15 {
     if (save.version === 12) save = migrateV12ToV13(save)
     if (save.version === 13) save = migrateV13ToV14(save)
     if (save.version === 14) save = migrateV14ToV15(save)
+    if (save.version === 15) save = migrateV15ToV16(save)
 
     if (save.version > SAVE_VERSION) {
         throw new Error("Save is from a newer version of the game")
@@ -483,12 +504,17 @@ function migrateV13ToV14(save: SaveV13): SaveV14 {
     return Object.assign({}, save, {version: 14 as const, achievements: []})
 }
 
-// Version 14 had no Trials
+// Version 14 had no Scriptorium, so it starts empty
 function migrateV14ToV15(save: SaveV14): SaveV15 {
-    return Object.assign({}, save, {version: 15 as const, trialTiersKept: {}, vow: null})
+    return Object.assign({}, save, {version: 15 as const, scriptorium: {insight: 0, volumes: {}, progress: {}, scribes: []}})
 }
 
-function validateSave(save: SaveV15): void {
+// Version 15 had no Trials
+function migrateV15ToV16(save: SaveV15): SaveV16 {
+    return Object.assign({}, save, {version: 16 as const, trialTiersKept: {}, vow: null})
+}
+
+function validateSave(save: SaveV16): void {
     for (const key of ["coins", "days"] as const) {
         if (!isFiniteNumber(save[key])) throw new Error("Save has an invalid " + key)
     }
@@ -504,7 +530,7 @@ function isFiniteNumber(value: unknown): value is number {
 // Applies a current-format save on top of freshly initialised gameData.
 // Anything the save doesn't have, or that no longer exists in the game,
 // keeps its default value.
-function applySaveData(save: SaveV15): void {
+function applySaveData(save: SaveV16): void {
     for (const key of ["coins", "days", "evil", "rebirthOneCount", "rebirthTwoCount"] as const) {
         const value: unknown = save[key]
         if (isFiniteNumber(value)) gameData[key] = value
@@ -597,6 +623,7 @@ function applySaveData(save: SaveV15): void {
         }
     }
 
+    applyScriptorium(save.scriptorium)
     // Trials the game no longer has are dropped, and no more tiers are kept
     // than a Trial has
     const tiersKept: unknown = save.trialTiersKept
@@ -621,6 +648,36 @@ function applySaveData(save: SaveV15): void {
                 if (getTaskById(id) instanceof Skill) setSkillSkipped(namesById[id], true)
             }
         }
+    }
+}
+
+// Studies the game no longer has are dropped, volumes are whole and no
+// more than the study has, and a complete study has no progress. The
+// volumes go first, as they say how many scribes there are. A scribe keeps
+// its study only if the study was started and isn't complete or another
+// scribe's.
+function applyScriptorium(saved: unknown): void {
+    if (saved === null || typeof saved !== "object") return
+    const {insight, volumes, progress, scribes} = saved as Record<string, unknown>
+    const scriptorium = gameData.scriptorium
+    if (isCount(insight)) scriptorium.insight = insight
+    if (isRecord(volumes)) {
+        for (const [id, value] of Object.entries(volumes)) {
+            const study = getStudy(id)
+            if (study && isCount(value) && Number.isInteger(value) && value > 0) scriptorium.volumes[id] = Math.min(value, getMaxVolumes(study))
+        }
+    }
+    if (isRecord(progress)) {
+        for (const [id, value] of Object.entries(progress)) {
+            const study = getStudy(id)
+            if (study && (scriptorium.volumes[id] ?? 0) < getMaxVolumes(study) && isCount(value)) {
+                scriptorium.progress[id] = Math.min(value, getStudyCost(study))
+            }
+        }
+    }
+    if (Array.isArray(scribes)) {
+        scriptorium.scribes = scribes.slice(0, getScribeCount()).map((id: unknown, scribe) =>
+            typeof id === "string" && id in scriptorium.progress && scribes.indexOf(id) == scribe ? id : null)
     }
 }
 
@@ -669,6 +726,10 @@ function readBest(value: unknown): Life["job"] | undefined {
     const best = value as Record<string, unknown>
     if (typeof best.id !== "string" || !isCount(best.level)) return undefined
     return {id: best.id, level: best.level}
+}
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+    return value !== null && typeof value === "object" && !Array.isArray(value)
 }
 
 function isCount(value: unknown): value is number {
