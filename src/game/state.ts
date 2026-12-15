@@ -20,6 +20,19 @@ export interface Vessel {
     level: number
 }
 
+// The Scriptorium (scriptorium.ts). Nothing in it is ever reset.
+export interface Scriptorium {
+    insight: number // held: what no scribe has put into a study yet
+    studied: Set<string> // the finished studies (ids)
+    // The Insight put into each study started and not finished, by id. A
+    // study is here from when a scribe first starts it, so its extra cost
+    // is only ever paid once.
+    progress: Record<string, number>
+    // The study (by id) each scribe works on, or null while one is free.
+    // There may be fewer entries than scribes (getScribes, scriptorium.ts).
+    scribes: (string | null)[]
+}
+
 export interface LifeBest {
     id: string
     level: number
@@ -83,6 +96,8 @@ export interface GameData {
     // kept through every reset.
     achievements: Set<string>
 
+    scriptorium: Scriptorium
+
     lives: Life[] // finished lives, newest last
     lifePeakCoins: number // the most coins held in this life so far
     // The oldest age, in years, that a finished life reached since time was
@@ -103,6 +118,11 @@ export interface GameData {
         autoPurchase: boolean
         skippedSkills: Set<string> // skill ids
     }
+}
+
+// An empty Scriptorium, as a new game has
+export function newScriptorium(): Scriptorium {
+    return {insight: 0, studied: new Set<string>(), progress: Object.create(null), scribes: []}
 }
 
 // The current job, skill, items and the requirements only exist once
@@ -139,6 +159,9 @@ export const gameData: GameData = {
 
     // Saved since save version 14
     achievements: new Set<string>(),
+
+    // Saved since save version 15
+    scriptorium: newScriptorium(),
 
     // Saved since save version 5
     lives: [],

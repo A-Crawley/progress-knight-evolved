@@ -2,7 +2,7 @@
 
 // What a skill or item multiplies by its effect
 export type TargetedStat = "xp" | "income" | "expense"
-export type GlobalStat = "happiness" | "lifespan" | "gameSpeed" | "evilGain" | "soulGain" | "echoGain" | "maxLevelBonus"
+export type GlobalStat = "happiness" | "lifespan" | "gameSpeed" | "evilGain" | "soulGain" | "echoGain" | "maxLevelBonus" | "insightGain"
 export type Stat = TargetedStat | GlobalStat
 
 // xp, income and expense boosts say what they apply to ("all", "jobs",
@@ -130,4 +130,37 @@ export interface AchievementDefinition {
     // ones always show.
     readonly shownAfter?: string
     readonly condition: AchievementCondition
+}
+
+// The Scriptorium's five branches of studies (scriptorium.ts)
+export type StudyBranch = "annals" | "ledgers" | "martial" | "grimoires" | "notes"
+
+// The resets a study can wait for, as their counts in state.ts
+export type StudyReset = "rebirthOneCount" | "rebirthTwoCount" | "pactCount" | "unmakeCount" | "apotheosisCount"
+
+// What a study needs before a scribe can work on it. All of a study's
+// requirements must be met.
+// study: that study (by id) is finished
+// resets: that reset has happened at least count times
+export type StudyRequirement =
+    | {readonly study: string, readonly resets?: never, readonly count?: never}
+    | {readonly resets: StudyReset, readonly count: number, readonly study?: never}
+
+// A study's cost beyond Insight, in a prestige currency, paid when a scribe
+// first starts on it
+export interface StudyExtraCost {
+    readonly currency: "evil" | "souls" | "echoes"
+    readonly amount: number
+}
+
+export interface StudyDefinition {
+    readonly id: string
+    readonly name: string
+    readonly description: string // its effect, as the Scriptorium tab shows it
+    readonly branch: StudyBranch
+    readonly cost: number // Insight
+    readonly extraCost?: StudyExtraCost
+    readonly requires: readonly StudyRequirement[]
+    // The same shapes as a prestige offer's effect
+    readonly effect: OfferEffect
 }
