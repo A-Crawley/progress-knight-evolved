@@ -168,7 +168,7 @@ function BranchSection({branch}: {branch: StudyBranch}) {
                     <h2>{studyBranches[branch]}</h2>
                     <p className="prestige-note">{branchNotes[branch]}</p>
                 </div>
-                <span className="prestige-note">{studied} of {total} studied</span>
+                <span className="prestige-note">{studied} of {total} complete</span>
             </div>
             <div className="prestige-offers">
                 {rows.map(({id, state}) => <StudyRow key={id} id={id} state={state} />)}
