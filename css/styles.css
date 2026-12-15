@@ -2003,6 +2003,19 @@ table.w3-bordered tr.next-tr {
     background-color: color-mix(in srgb, var(--offer) var(--pk-bar-tint), var(--pk-bar-track));
 }
 
+/* One line in the bar: the cost keeps its width and the name gives way */
+.study-name {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.study-cost {
+    flex-shrink: 0;
+    white-space: nowrap;
+}
+
 .study-fill.current {
     background-color: color-mix(in srgb, var(--pk-accent) calc(var(--pk-bar-tint) + 5%), var(--pk-bar-track));
 }
@@ -2012,7 +2025,7 @@ table.w3-bordered tr.next-tr {
     color: var(--pk-text-muted);
 }
 
-.scriptorium-track > div {
+.amulet-track.scriptorium-track > div {
     background-color: var(--offer);
 }
 
