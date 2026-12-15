@@ -210,7 +210,7 @@ const itemList = [
         tooltip: "A tower of glass and brass where the sand runs upwards. From its top you can watch the years go by, and none of them touch you."},
 
     // Misc
-    {id: "book", name: "Book", category: "Misc", expense: 10, effect: 1.5, description: "Skill xp", boosts: [{stat: "xp", of: "skills"}], requires: [{coins: 0}],
+    {id: "book", name: "Book", category: "Misc", expense: 10, effect: 1.5, description: "Skill xp and Insight", boosts: [{stat: "xp", of: "skills"}, {stat: "insightGain"}], requires: [{coins: 0}],
         tooltip: "A place to write down all your thoughts and discoveries, allowing you to learn a lot more quickly."},
     {id: "dumbbells", name: "Dumbbells", category: "Misc", expense: 50, effect: 1.5, description: "Strength xp", boosts: [{stat: "xp", of: "strength"}], requires: [{coins: 5000}],
         tooltip: "Heavy tools used in strenuous exercise to toughen up and accumulate strength even faster than before. "},
@@ -222,9 +222,9 @@ const itemList = [
         tooltip: "Keeps your household clean at all times and also prepares three delicious meals per day, leaving you in a happier, stress-free mood."},
     {id: "sapphire_charm", name: "Sapphire charm", category: "Misc", expense: 50000, effect: 3, description: "Magic xp", boosts: [{stat: "xp", of: "Magic"}], requires: [{coins: 5000000}],
         tooltip: "Embedded with a rare sapphire, this charm activates more mana channels within your body, providing a much easier time learning magic."},
-    {id: "study_desk", name: "Study desk", category: "Misc", expense: 1000000, effect: 2, description: "Skill xp", boosts: [{stat: "xp", of: "skills"}], requires: [{coins: 100000000}],
+    {id: "study_desk", name: "Study desk", category: "Misc", expense: 1000000, effect: 2, description: "Skill xp and Insight", boosts: [{stat: "xp", of: "skills"}, {stat: "insightGain"}], requires: [{coins: 100000000}],
         tooltip: "A dedicated area which provides many fine stationery and equipment designed for furthering your progress in research."},
-    {id: "library", name: "Library", category: "Misc", expense: 10000000, effect: 1.5, description: "Skill xp", boosts: [{stat: "xp", of: "skills"}], requires: [{coins: 1000000000}],
+    {id: "library", name: "Library", category: "Misc", expense: 10000000, effect: 1.5, description: "Skill xp and Insight", boosts: [{stat: "xp", of: "skills"}, {stat: "insightGain"}], requires: [{coins: 1000000000}],
         tooltip: "Stores a collection of books, each containing vast amounts of information from basic life skills to complex magic spells."},
     // Gated by souls
     {id: "soul_lantern", name: "Soul lantern", category: "Misc", expense: 20000000, effect: 1.5, description: "Infernal arts xp", boosts: [{stat: "xp", of: "Infernal arts"}], requires: [{souls: 1}],
@@ -371,7 +371,102 @@ export const studyBranches: Record<StudyBranch, string> = {
     notes: "Scribe's notes",
 }
 
+// Costs climb along each branch and with each layer, so a study takes about
+// an hour or two at the stage it opens. Every study that boosts a stat has
+// volumes, so there is always more to study: 8 for those open from the
+// start, 6 for those that open with Embrace evil and 5 for those that open
+// with the Pact or Unmake Time. All placeholders for balancing (GAME-136).
+// The id vow_keeper is kept for a Scribe's notes study that
+// comes with Trials.
 const studyList = [
+    // Annals: lifespan and time
+    {id: "annals_of_the_long_lived", name: "Annals of the long-lived", description: "Lifespan ×1.05", branch: "annals", cost: 40000, volumes: 8,
+        requires: [], effect: {boost: {stat: "lifespan"}, multiplier: 1.05}},
+    {id: "water_clock", name: "Water clock", description: "Game speed ×1.05", branch: "annals", cost: 80000, volumes: 8,
+        requires: [{study: "annals_of_the_long_lived"}], effect: {boost: {stat: "gameSpeed"}, multiplier: 1.05}},
+    {id: "chronicle_of_kings", name: "Chronicle of kings", description: "Lifespan ×1.05", branch: "annals", cost: 150000, volumes: 8,
+        requires: [{study: "annals_of_the_long_lived"}], effect: {boost: {stat: "lifespan"}, multiplier: 1.05}},
+    {id: "elixir_recipes", name: "Elixir recipes", description: "Lifespan ×1.1", branch: "annals", cost: 600000, volumes: 6,
+        requires: [{study: "chronicle_of_kings"}, {resets: "rebirthTwoCount", count: 1}], effect: {boost: {stat: "lifespan"}, multiplier: 1.1}},
+    {id: "sundial_treatise", name: "Sundial treatise", description: "Game speed ×1.1", branch: "annals", cost: 1500000, volumes: 6,
+        requires: [{study: "water_clock"}, {resets: "rebirthTwoCount", count: 5}], effect: {boost: {stat: "gameSpeed"}, multiplier: 1.1}},
+    {id: "deathless_genealogies", name: "Deathless genealogies", description: "Lifespan ×1.1", branch: "annals", cost: 8000000, volumes: 5,
+        requires: [{study: "elixir_recipes"}, {resets: "pactCount", count: 1}], effect: {boost: {stat: "lifespan"}, multiplier: 1.1}},
+    {id: "hourglass_studies", name: "Hourglass studies", description: "Game speed ×1.1", branch: "annals", cost: 20000000, volumes: 5,
+        requires: [{study: "sundial_treatise"}, {resets: "pactCount", count: 3}], effect: {boost: {stat: "gameSpeed"}, multiplier: 1.1}},
+    {id: "annals_of_the_unmade", name: "Annals of the unmade", description: "Lifespan ×1.15", branch: "annals", cost: 200000000, volumes: 5,
+        requires: [{study: "deathless_genealogies"}, {resets: "unmakeCount", count: 1}], effect: {boost: {stat: "lifespan"}, multiplier: 1.15}},
+
+    // Ledgers: coins and items
+    {id: "thrifty_accounts", name: "Thrifty accounts", description: "Upkeep ×0.9", branch: "ledgers", cost: 40000, volumes: 8,
+        requires: [], effect: {boost: {stat: "expense", of: "items"}, multiplier: 0.9}},
+    {id: "merchants_eye", name: "Merchant's eye", description: "Common work pay ×1.5", branch: "ledgers", cost: 60000, volumes: 8,
+        requires: [{study: "thrifty_accounts"}], effect: {boost: {stat: "income", of: "Common work"}, multiplier: 1.5}},
+    {id: "double_entry", name: "Double entry", description: "Job pay ×1.1", branch: "ledgers", cost: 120000, volumes: 8,
+        requires: [{study: "thrifty_accounts"}], effect: {boost: {stat: "income", of: "jobs"}, multiplier: 1.1}},
+    {id: "academy_bursary", name: "Academy bursary", description: "Arcane Association pay ×1.5", branch: "ledgers", cost: 300000, volumes: 8,
+        requires: [{study: "double_entry"}], effect: {boost: {stat: "income", of: "The Arcane Association"}, multiplier: 1.5}},
+    {id: "usurers_tables", name: "Usurer's tables", description: "Job pay ×1.2", branch: "ledgers", cost: 1000000, volumes: 6,
+        requires: [{study: "double_entry"}, {resets: "rebirthTwoCount", count: 1}], effect: {boost: {stat: "income", of: "jobs"}, multiplier: 1.2}},
+    {id: "haggling_primer", name: "Haggling primer", description: "Upkeep ×0.85", branch: "ledgers", cost: 2500000, volumes: 6,
+        requires: [{study: "merchants_eye"}, {resets: "rebirthTwoCount", count: 8}], effect: {boost: {stat: "expense", of: "items"}, multiplier: 0.85}},
+    {id: "infernal_tithe_rolls", name: "Infernal tithe rolls", description: "Infernal Court pay ×1.5", branch: "ledgers", cost: 10000000, volumes: 5,
+        requires: [{study: "usurers_tables"}, {resets: "pactCount", count: 1}], effect: {boost: {stat: "income", of: "The Infernal Court"}, multiplier: 1.5}},
+    {id: "hourwardens_payroll", name: "Hourwardens' payroll", description: "Hourwardens pay ×1.5", branch: "ledgers", cost: 250000000, volumes: 5,
+        requires: [{study: "infernal_tithe_rolls"}, {resets: "unmakeCount", count: 1}], effect: {boost: {stat: "income", of: "The Hourwardens"}, multiplier: 1.5}},
+
+    // Martial treatises: Military and Combat
+    {id: "drill_manual", name: "Drill manual", description: "Strength xp ×1.5", branch: "martial", cost: 40000, volumes: 8,
+        requires: [], effect: {boost: {stat: "xp", of: "strength"}, multiplier: 1.5}},
+    {id: "siege_lore", name: "Siege lore", description: "Military pay ×1.5", branch: "martial", cost: 70000, volumes: 8,
+        requires: [{study: "drill_manual"}], effect: {boost: {stat: "income", of: "Military"}, multiplier: 1.5}},
+    {id: "field_journals", name: "Field journals", description: "Military xp ×1.5", branch: "martial", cost: 100000, volumes: 8,
+        requires: [{study: "drill_manual"}], effect: {boost: {stat: "xp", of: "Military"}, multiplier: 1.5}},
+    {id: "on_tactics", name: "On tactics", description: "Battle tactics xp ×2", branch: "martial", cost: 250000, volumes: 8,
+        requires: [{study: "field_journals"}], effect: {boost: {stat: "xp", of: "battle_tactics"}, multiplier: 2}},
+    {id: "knights_codex", name: "Knight's codex", description: "Combat xp ×1.5", branch: "martial", cost: 800000, volumes: 6,
+        requires: [{study: "siege_lore"}, {resets: "rebirthTwoCount", count: 1}], effect: {boost: {stat: "xp", of: "Combat"}, multiplier: 1.5}},
+    {id: "war_chronicles", name: "War chronicles", description: "Military pay ×2", branch: "martial", cost: 2000000, volumes: 6,
+        requires: [{study: "knights_codex"}, {resets: "rebirthTwoCount", count: 10}], effect: {boost: {stat: "income", of: "Military"}, multiplier: 2}},
+    {id: "legends_of_old", name: "Legends of old", description: "Military xp ×2", branch: "martial", cost: 12000000, volumes: 5,
+        requires: [{study: "on_tactics"}, {resets: "pactCount", count: 1}], effect: {boost: {stat: "xp", of: "Military"}, multiplier: 2}},
+    {id: "unending_drill", name: "Unending drill", description: "Combat xp ×2", branch: "martial", cost: 150000000, volumes: 5,
+        requires: [{study: "war_chronicles"}, {resets: "unmakeCount", count: 1}], effect: {boost: {stat: "xp", of: "Combat"}, multiplier: 2}},
+
+    // Grimoires: Magic, Dark magic and the Infernal arts
+    {id: "novices_primer", name: "Novice's primer", description: "Fundamentals xp ×1.5", branch: "grimoires", cost: 40000, volumes: 8,
+        requires: [], effect: {boost: {stat: "xp", of: "Fundamentals"}, multiplier: 1.5}},
+    {id: "mana_diagrams", name: "Mana diagrams", description: "Magic xp ×1.5", branch: "grimoires", cost: 90000, volumes: 8,
+        requires: [{study: "novices_primer"}], effect: {boost: {stat: "xp", of: "Magic"}, multiplier: 1.5}},
+    {id: "arcane_syllabus", name: "Arcane syllabus", description: "Arcane Association xp ×1.5", branch: "grimoires", cost: 200000, volumes: 8,
+        requires: [{study: "mana_diagrams"}], effect: {boost: {stat: "xp", of: "The Arcane Association"}, multiplier: 1.5}},
+    {id: "margin_heresies", name: "Margin heresies", description: "Dark magic xp ×1.25", branch: "grimoires", cost: 500000, volumes: 6,
+        requires: [{study: "mana_diagrams"}, {resets: "rebirthTwoCount", count: 1}], effect: {boost: {stat: "xp", of: "Dark magic"}, multiplier: 1.25}},
+    {id: "black_annotations", name: "Black annotations", description: "Evil gain ×1.1", branch: "grimoires", cost: 1500000, volumes: 6, extraCost: {currency: "evil", amount: 50},
+        requires: [{study: "margin_heresies"}, {resets: "rebirthTwoCount", count: 5}], effect: {boost: {stat: "evilGain"}, multiplier: 1.1}},
+    {id: "soul_cartography", name: "Soul cartography", description: "Soul gain ×1.1", branch: "grimoires", cost: 6000000, volumes: 5, extraCost: {currency: "souls", amount: 5},
+        requires: [{study: "black_annotations"}, {resets: "pactCount", count: 1}], effect: {boost: {stat: "soulGain"}, multiplier: 1.1}},
+    {id: "infernal_glossary", name: "Infernal glossary", description: "Infernal arts xp ×1.5", branch: "grimoires", cost: 15000000, volumes: 5,
+        requires: [{study: "margin_heresies"}, {resets: "pactCount", count: 2}], effect: {boost: {stat: "xp", of: "Infernal arts"}, multiplier: 1.5}},
+    {id: "book_of_echoes", name: "Book of echoes", description: "Echo gain ×1.1", branch: "grimoires", cost: 300000000, volumes: 5, extraCost: {currency: "echoes", amount: 5},
+        requires: [{study: "soul_cartography"}, {resets: "unmakeCount", count: 1}], effect: {boost: {stat: "echoGain"}, multiplier: 1.1}},
+
+    // Scribe's notes: the Scriptorium itself, and quality of life. The
+    // scribes and the routes are features (scriptorium.ts, engine.ts).
+    {id: "margin_notes", name: "Margin notes", description: "Insight ×1.25", branch: "notes", cost: 50000, volumes: 8,
+        requires: [], effect: {boost: {stat: "insightGain"}, multiplier: 1.25}},
+    {id: "remember_the_route", name: "Remember the route", description: "Auto-promote climbs your last life's ladder", branch: "notes", cost: 100000,
+        requires: [{study: "margin_notes"}], effect: {feature: true}},
+    {id: "second_scribe", name: "Second scribe", description: "A second scribe", branch: "notes", cost: 400000,
+        requires: [{study: "margin_notes"}, {resets: "rebirthTwoCount", count: 1}], effect: {feature: true}},
+    {id: "a_steady_hand", name: "A steady hand", description: "Auto-learn trains the skill that levels soonest", branch: "notes", cost: 1000000,
+        requires: [{study: "remember_the_route"}, {resets: "rebirthTwoCount", count: 3}], effect: {feature: true}},
+    {id: "fair_copies", name: "Fair copies", description: "Insight ×1.5", branch: "notes", cost: 3000000, volumes: 6, extraCost: {currency: "evil", amount: 100},
+        requires: [{study: "second_scribe"}, {resets: "rebirthTwoCount", count: 10}], effect: {boost: {stat: "insightGain"}, multiplier: 1.5}},
+    {id: "third_scribe", name: "Third scribe", description: "A third scribe", branch: "notes", cost: 10000000, extraCost: {currency: "souls", amount: 10},
+        requires: [{study: "second_scribe"}, {resets: "pactCount", count: 1}], effect: {feature: true}},
+    {id: "bound_folios", name: "Bound folios", description: "Insight ×2", branch: "notes", cost: 250000000, volumes: 5,
+        requires: [{study: "fair_copies"}, {resets: "unmakeCount", count: 1}], effect: {boost: {stat: "insightGain"}, multiplier: 2}},
 ] as const satisfies readonly StudyDefinition[]
 export const studies: readonly StudyDefinition[] = studyList
 
@@ -497,3 +592,5 @@ type AchievementUnlock = Extract<(typeof achievementList)[number], {shownAfter: 
 export type _AchievementJobsExist = Expect<AchievementJob, JobId>
 export type _AchievementPropertiesExist = Expect<AchievementProperty, PropertyId>
 export type _AchievementUnlocksExist = Expect<AchievementUnlock, (typeof unlockList)[number]["id"]>
+type StudyTarget = Extract<Extract<(typeof studyList)[number]["effect"], {boost: unknown}>["boost"], {of: string}>["of"]
+export type _StudyTargetsExist = Expect<StudyTarget, BoostTarget>

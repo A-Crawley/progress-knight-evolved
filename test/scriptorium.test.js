@@ -1,6 +1,6 @@
-// The Scriptorium engine: Insight, scribes and studies. The game has no
-// studies yet, so most of these load the test-only ones in
-// fixtures/studies.json.
+// The Scriptorium engine: Insight, scribes and studies. Most of these load
+// the test-only studies in fixtures/studies.json, so they don't change when
+// the game's own are rebalanced.
 
 import { test } from "vitest"
 import assert from "node:assert/strict"
@@ -27,9 +27,8 @@ function setSkillLevels(game, level) {
 
 const close = (actual, expected, message) => assert.ok(Math.abs(actual - expected) < 1e-9, message + ": " + actual + " is not " + expected)
 
-test("the game has no studies yet, and five branches", async () => {
+test("the Scriptorium has five branches", async () => {
     const game = await loadEngine()
-    assert.deepEqual(game.api.studies, [])
     assert.deepEqual(Object.keys(game.api.studyBranches), ["annals", "ledgers", "martial", "grimoires", "notes"])
 })
 

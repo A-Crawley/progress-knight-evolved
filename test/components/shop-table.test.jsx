@@ -18,7 +18,7 @@ test("properties and misc items with their effect and expense", async () => {
     await renderComponent("ShopTable.tsx", "ShopTable")
     assert.equal(text(row("Tent").querySelector(".effect")), "×1.4 happiness")
     assert.equal(text(row("Tent").querySelector(".expense")), "15c")
-    assert.equal(text(row("Book").querySelector(".effect")), "×1.5 skill xp")
+    assert.equal(text(row("Book").querySelector(".effect")), "×1.5 skill xp and insight")
     assert.equal(text(row("Book").querySelector(".expense")), "10c")
     assert.equal(text(row("Book").querySelector(".name")), "Book")
     assert.ok(row("Wooden hut").classList.contains("hidden"), "locked until enough coins")
