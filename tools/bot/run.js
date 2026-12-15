@@ -49,6 +49,7 @@ function row(report) {
             + (report.superImmortality ? " super " + report.superImmortality : ""),
         levels(report.darkMagic),
         levels(report.infernalArts),
+        report.vessels.length ? "vessels " + report.vessels.join(" ") : "",
     ].join("  ")
 }
 

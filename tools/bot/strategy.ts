@@ -268,6 +268,8 @@ export interface LifeReport {
     // Every Dark magic and Infernal arts skill's level, by id
     darkMagic: Record<string, number>
     infernalArts: Record<string, number>
+    // Each Vessel's task and level, as "chairman 10"
+    vessels: string[]
     job: string
     // The unlocked job that paid most per day at the end, worked or not
     bestJob: string
@@ -355,6 +357,7 @@ export function playLife(maxSteps = Infinity, onStep?: () => void): LifeReport {
         chairman: levelOf("chairman"),
         darkMagic: levelsOf("Dark magic"),
         infernalArts: levelsOf("Infernal arts"),
+        vessels: getVessels().map(vessel => (vessel.task ?? "empty") + " " + vessel.level),
         job: gameData.currentJob.name,
         bestJob: best.name,
         bestPay: best.getIncome(),
