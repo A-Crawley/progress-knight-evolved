@@ -5,8 +5,8 @@
 
 import { jobs, skills, items, unlocks, startingItems, namesById, idsByName, jobBaseData, jobCategories, skillBaseData, skillCategories, itemBaseData, itemCategories } from "./data.ts"
 import { gameData, MAX_LIVES, currencies } from "./state.ts"
-import type { LifeBest, LifeEnd, Currency } from "./state.ts"
-import { boostingOffers, getOfferEffect, clearShop, ownsOffer, AUTO_PURCHASE_OFFER } from "./prestige.ts"
+import type { LifeBest, LifeEnd, Currency, Vessel } from "./state.ts"
+import { boostingOffers, getOfferEffect, clearShop, ownsOffer, getOffer, AUTO_PURCHASE_OFFER } from "./prestige.ts"
 import { updateSpeed, getSourceEffect, applyStatBoosts, applySpeed, daysToYears, getLifespan } from "./rules.ts"
 import { Job, Skill, Item, TaskRequirement, CoinRequirement, AgeRequirement, CurrencyRequirement } from "./classes.ts"
 import type { Requirement } from "./classes.ts"
@@ -226,6 +226,100 @@ export function getBoundCategories(): string[] {
 export function setBoundCategories(categories: readonly string[]): void {
     const chosen = categories.filter((category, index) => bindableCategories.includes(category) && categories.indexOf(category) == index)
     gameData.boundCategories = chosen.slice(0, getBindingCount())
+}
+
+// The Vessels (data.ts): each slot offer owned is one Vessel, and the
+// highest cap offer owned is the most levels a Vessel can hold
+const VESSEL_SLOT_OFFERS = ["first_vessel", "second_vessel", "third_vessel", "fourth_vessel"]
+const VESSEL_CAPS: Record<string, number> = {first_vessel: 10, deeper_vessel: 25, wider_vessel: 50, brimmed_vessel: 100}
+
+// Every job and skill id, the tasks a Vessel can hold
+export const vesselTasks: readonly string[] = [...jobs, ...skills].map(task => task.id)
+
+export function getVesselSlotCount(): number {
+    return VESSEL_SLOT_OFFERS.filter(ownsOffer).length
+}
+
+// The most levels a Vessel can hold, 0 before the first Vessel
+export function getVesselCap(): number {
+    return Math.max(0, ...Object.keys(VESSEL_CAPS).filter(ownsOffer).map(id => VESSEL_CAPS[id]))
+}
+
+// One Vessel per slot owned, empty ones included
+export function getVessels(): Vessel[] {
+    const vessels: Vessel[] = []
+    for (let slot = 0; slot < getVesselSlotCount(); slot++) vessels.push(gameData.vessels[slot] ?? {task: null, level: 0})
+    return vessels
+}
+
+// The souls the level-th level of a Vessel costs: each level one more than
+// the last, so filling a Vessel to 10 costs 55 and to 100 costs 5,050. A
+// placeholder for balancing (GAME-132).
+export function getVesselLevelCost(level: number): number {
+    return level
+}
+
+function isVesselSlot(slot: number): boolean {
+    return Number.isInteger(slot) && slot >= 0 && slot < getVesselSlotCount()
+}
+
+// Binds a job or skill (by id) to a Vessel. A Vessel that held another task
+// loses its level; a task already in another Vessel can't be bound twice.
+// Returns whether it was bound.
+export function bindVessel(slot: number, taskId: string): boolean {
+    if (!isVesselSlot(slot) || !vesselTasks.includes(taskId)) return false
+    const vessels = getVessels()
+    if (vessels[slot].task == taskId) return true
+    if (vessels.some(vessel => vessel.task == taskId)) return false
+    vessels[slot] = {task: taskId, level: 0}
+    gameData.vessels = vessels
+    return true
+}
+
+// Empties a Vessel. Its souls are not given back.
+export function releaseVessel(slot: number): void {
+    if (!isVesselSlot(slot)) return
+    const vessels = getVessels()
+    vessels[slot] = {task: null, level: 0}
+    gameData.vessels = vessels
+}
+
+// Whether a Vessel's next level can be bought now: it holds a task, is
+// below the cap, and the souls are there
+export function canRaiseVessel(slot: number): boolean {
+    if (!isVesselSlot(slot)) return false
+    const vessel = getVessels()[slot]
+    return vessel.task !== null && vessel.level < getVesselCap() && gameData.souls >= getVesselLevelCost(vessel.level + 1)
+}
+
+// Pays souls for a Vessel's next level. Returns whether it was raised.
+export function raiseVessel(slot: number): boolean {
+    if (!canRaiseVessel(slot)) return false
+    const vessels = getVessels()
+    const vessel = vessels[slot]
+    gameData.souls -= getVesselLevelCost(vessel.level + 1)
+    vessels[slot] = {task: vessel.task, level: vessel.level + 1}
+    gameData.vessels = vessels
+    return true
+}
+
+// The Vessels that let Contracts survive Unmake Time, one Contract each
+const BOUND_CONTRACT_OFFERS = ["bound_contract", "second_bound_contract"]
+
+export function getBoundContractCount(): number {
+    return BOUND_CONTRACT_OFFERS.filter(ownsOffer).length
+}
+
+// The Contracts (offer ids) bound now, as many as the bound contracts owned allow
+export function getBoundContracts(): string[] {
+    return gameData.boundContracts.slice(0, getBoundContractCount())
+}
+
+// Chooses the bound Contracts, in order, like setBoundCategories. Only those
+// owned when time is unmade survive, so the choice can change at any time.
+export function setBoundContracts(ids: readonly string[]): void {
+    const chosen = ids.filter((id, index) => getOffer(id)?.layer == "contracts" && ids.indexOf(id) == index)
+    gameData.boundContracts = chosen.slice(0, getBoundContractCount())
 }
 
 export function setSkillSkipped(skillName: string, skipped: boolean): void {
@@ -588,6 +682,11 @@ function resetLife() {
         task.level = 0
         task.xp = 0
     }
+    // Each Vessel's task starts the new life at the Vessel's level
+    for (const vessel of getVessels()) {
+        const task = getTaskById(vessel.task ?? undefined)
+        if (task) task.level = vessel.level
+    }
 
     for (const key in gameData.requirements) {
         const requirement = gameData.requirements[key]
@@ -624,22 +723,29 @@ function resetPactLayer() {
     gameData.boundCategories = []
 }
 
-// Unmaking time's layer: souls and the Contracts bought with them, so the
-// new life has no Inheritance either, and the longest life of the cycle
+// Unmaking time's layer: souls and the Contracts bought with them, except
+// the bound ones (Bound contract, a Vessel), and the longest life of the
+// cycle. The new life has Inheritance's coins only if it was bound.
 function resetUnmakeLayer() {
     resetPactLayer()
     gameData.souls = 0
     gameData.longestLife = 0
+    const kept = getBoundContracts().filter(ownsOffer)
     clearShop("contracts")
-    gameData.coins = 0
+    for (const id of kept) gameData.ownedOffers.add(id)
+    gameData.coins = ownsOffer("inheritance") ? INHERITANCE : 0
 }
 
-// Apotheosis's layer: echoes and the Vessels bought with them. Laws, bought
-// with divinity, are never lost.
+// Apotheosis's layer: echoes, and the Vessels bought with souls and what
+// they hold. The Vessels go before the layers below are reset, so the new
+// life starts without their levels and no Contract survives. Laws, bought
+// with echoes, are never lost.
 function resetApotheosisLayer() {
+    clearShop("vessels")
+    gameData.vessels = []
+    gameData.boundContracts = []
     resetUnmakeLayer()
     gameData.echoes = 0
-    clearShop("vessels")
 }
 
 // Whether an unlock (by id, see data.ts) has been reached. Only reads the
