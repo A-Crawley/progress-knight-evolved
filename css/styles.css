@@ -2016,6 +2016,27 @@ table.w3-bordered tr.next-tr {
     white-space: nowrap;
 }
 
+/* Room in the bar for a name and its progress */
+.scriptorium .prestige-row {
+    grid-template-columns: minmax(240px, 360px) minmax(0, 1fr) 88px;
+}
+
+/* Phones: the fill shows the progress, so the bar keeps the name; the
+   Insight purse sits on the left, under the title */
+@media (max-width: 639px) {
+    .scriptorium .prestige-row {
+        grid-template-columns: minmax(0, 1fr) auto;
+    }
+
+    .study-progress {
+        display: none;
+    }
+
+    .scriptorium-head .prestige-purse {
+        align-items: flex-start;
+    }
+}
+
 .study-fill.current {
     background-color: color-mix(in srgb, var(--pk-accent) calc(var(--pk-bar-tint) + 5%), var(--pk-bar-track));
 }

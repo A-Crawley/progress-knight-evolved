@@ -226,7 +226,7 @@ function StudyBar({study, active}: {study: StudyDefinition, active: boolean}) {
                 <span className="prestige-bar-text">
                     <span className="study-name">{study.name}</span>
                     {active || bar.progress > 0
-                        ? <span className="prestige-price study-cost">{format(bar.progress)} / {cost}</span>
+                        ? <span className="prestige-price study-cost study-progress">{format(bar.progress)} / {cost}</span>
                         : <span className={classNames("study-cost", !bar.canStart && "prestige-price")}>{cost}</span>}
                 </span>
             </button>
