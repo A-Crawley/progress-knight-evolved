@@ -79,6 +79,10 @@ export interface GameData {
     vessels: Vessel[]
     boundContracts: string[] // offer ids
 
+    // The achievements earned (ids, see data.ts). Never cleared: they are
+    // kept through every reset.
+    achievements: Set<string>
+
     lives: Life[] // finished lives, newest last
     lifePeakCoins: number // the most coins held in this life so far
     // The oldest age, in years, that a finished life reached since time was
@@ -132,6 +136,9 @@ export const gameData: GameData = {
     // Saved since save version 13
     vessels: [],
     boundContracts: [],
+
+    // Saved since save version 14
+    achievements: new Set<string>(),
 
     // Saved since save version 5
     lives: [],

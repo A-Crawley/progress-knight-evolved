@@ -24,7 +24,7 @@
 // they refer to are checked against the ids that exist (see the end of
 // this file), so a typo fails npm run typecheck.
 
-import type { JobDefinition, SkillDefinition, ItemDefinition, UnlockDefinition, OfferDefinition } from "./types.ts"
+import type { JobDefinition, SkillDefinition, ItemDefinition, UnlockDefinition, OfferDefinition, AchievementDefinition } from "./types.ts"
 
 function definitionsByName<T extends {name: string}>(definitions: readonly T[]): Record<string, T> {
     const byName: Record<string, T> = {}
@@ -351,6 +351,58 @@ const offerList = [
 ] as const satisfies readonly OfferDefinition[]
 export const prestigeOffers: readonly OfferDefinition[] = offerList
 
+// Achievements: cosmetic marks of what the player has done, each earned once
+// and kept for good, through every reset (engine.ts, awardAchievements).
+// They give no bonus. Their conditions name no soul or echo amounts, so the
+// prestige layers can be rebalanced without touching them. Each layer's
+// are shown once the layer is glimpsed (shownAfter, an unlock id).
+const achievementList = [
+    // A life
+    {id: "the_eye_opens", name: "The eye opens", hint: "Touch the eye",
+        flavour: "It was watching all along.", condition: {resets: "rebirthOneCount"}},
+    {id: "centenarian", name: "Centenarian", hint: "Live to 100",
+        flavour: "The bells rang for someone else.", condition: {age: 100}},
+    {id: "living_legend", name: "Living legend", hint: "Rise to Legendary knight",
+        flavour: "The songs get your name mostly right.", condition: {reached: "legendary_knight"}},
+    {id: "the_chair", name: "The chair", hint: "Rise to Chairman",
+        flavour: "Minutes were taken. Nobody read them.", condition: {reached: "chairman"}},
+    {id: "palatial", name: "Palatial", hint: "Live in a Grand palace",
+        flavour: "Somewhere in it is a room you have never seen.", condition: {living: "grand_palace"}},
+
+    // Embrace evil
+    {id: "embraced", name: "Embraced", hint: "Embrace evil", shownAfter: "dark_glimpse",
+        flavour: "The amulet smiles back.", condition: {resets: "rebirthTwoCount"}},
+    {id: "some_things_stay", name: "Some things stay", hint: "Bind a category with a Tithe", shownAfter: "dark_glimpse",
+        flavour: "Forgetting is optional, for a price.", condition: {bound: "category"}},
+    {id: "tithed_in_full", name: "Tithed in full", hint: "Own every Tithe at once", shownAfter: "dark_glimpse",
+        flavour: "The collection plate has never been so warm.", condition: {allOffers: "tithes"}},
+
+    // The Pact
+    {id: "signed", name: "Signed", hint: "Sign the Pact", shownAfter: "infernal_glimpse",
+        flavour: "The ink was not ink.", condition: {resets: "pactCount"}},
+    {id: "from_the_bottom", name: "From the bottom", hint: "Rise to Duke of the Pit", shownAfter: "infernal_glimpse",
+        flavour: "The view is excellent.", condition: {reached: "duke_of_the_pit"}},
+    {id: "hearth_and_brimstone", name: "Hearth and brimstone", hint: "Live in Brimstone keep", shownAfter: "infernal_glimpse",
+        flavour: "Heating is included.", condition: {living: "brimstone_keep"}},
+    {id: "the_fine_print", name: "The fine print", hint: "Own every Contract at once", shownAfter: "infernal_glimpse",
+        flavour: "You read all of it. Nobody does.", condition: {allOffers: "contracts"}},
+
+    // Unmake Time
+    {id: "unmade", name: "Unmade", hint: "Unmake time", shownAfter: "hourwardens_glimpse",
+        flavour: "It happened, and then it hadn't.", condition: {resets: "unmakeCount"}},
+    {id: "brimming", name: "Brimming", hint: "Fill a Vessel to its limit", shownAfter: "hourwardens_glimpse",
+        flavour: "Not one more drop.", condition: {fullVessel: true}},
+    {id: "a_kept_promise", name: "A kept promise", hint: "Bind a Contract to survive Unmake Time", shownAfter: "hourwardens_glimpse",
+        flavour: "Some deals outlast the hours.", condition: {bound: "contract"}},
+    {id: "every_clock_asks", name: "Every clock asks", hint: "Rise to Keeper of Hours", shownAfter: "hourwardens_glimpse",
+        flavour: "Midnight now checks with you first.", condition: {reached: "keeper_of_hours"}},
+    {id: "top_of_the_hour", name: "Top of the hour", hint: "Live in Hourglass spire", shownAfter: "hourwardens_glimpse",
+        flavour: "The sand falls upward on Sundays.", condition: {living: "hourglass_spire"}},
+    {id: "room_for_everything", name: "Room for everything", hint: "Own every Vessel offer at once", shownAfter: "hourwardens_glimpse",
+        flavour: "Everything you have ever been, kept.", condition: {allOffers: "vessels"}},
+] as const satisfies readonly AchievementDefinition[]
+export const achievements: readonly AchievementDefinition[] = achievementList
+
 // What a new life starts with (ids)
 export const startingItems: {readonly job: JobId, readonly skill: SkillId, readonly property: PropertyId} = {job: "beggar", skill: "concentration", property: "homeless"}
 
@@ -414,3 +466,10 @@ export type _BoostTargetsExist = Expect<BoostedTarget, BoostTarget>
 export type _UnlockedCategoriesExist = Expect<UnlockedCategory, Category>
 type OfferTarget = Extract<Extract<(typeof offerList)[number]["effect"], {boost: unknown}>["boost"], {of: string}>["of"]
 export type _OfferTargetsExist = Expect<OfferTarget, BoostTarget>
+type AchievementCondition = (typeof achievementList)[number]["condition"]
+type AchievementJob = Extract<AchievementCondition, {reached: string}>["reached"]
+type AchievementProperty = Extract<AchievementCondition, {living: string}>["living"]
+type AchievementUnlock = Extract<(typeof achievementList)[number], {shownAfter: string}>["shownAfter"]
+export type _AchievementJobsExist = Expect<AchievementJob, JobId>
+export type _AchievementPropertiesExist = Expect<AchievementProperty, PropertyId>
+export type _AchievementUnlocksExist = Expect<AchievementUnlock, (typeof unlockList)[number]["id"]>

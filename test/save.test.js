@@ -568,5 +568,25 @@ test("version 12 saves load with no Vessels", async () => {
     Object.assign(save, { version: 12, boundCategories: [], longestLife: 0 })
     const game = await loadGame({ localStorage: { gameDataSave: JSON.stringify(save) } })
     assert.deepEqual([game.gameData.vessels, game.gameData.boundContracts], [[], []])
-    assert.equal(savedState(game).version, 13)
+    assert.equal(savedState(game).version, game.api.SAVE_VERSION)
+})
+
+test("achievements are saved, and unknown ones are dropped", async () => {
+    const game = await loadGame()
+    game.gameData.achievements.add("the_eye_opens")
+    game.gameData.achievements.add("centenarian")
+    game.api.saveGameData()
+    const saved = savedState(game)
+    assert.deepEqual(saved.achievements, ["the_eye_opens", "centenarian"])
+    const reloaded = await loadGame({ localStorage: { gameDataSave: JSON.stringify({ ...saved, achievements: ["centenarian", "nonsense", 3] }) } })
+    assert.deepEqual([...reloaded.gameData.achievements], ["centenarian"])
+    assert.equal(reloaded.errors.length, 0, reloaded.errors.join("\n"))
+})
+
+test("version 13 saves load with no achievements, and earn what their state already meets", async () => {
+    const save = JSON.parse(v5Raw)
+    Object.assign(save, { version: 13, boundCategories: [], longestLife: 0, vessels: [], boundContracts: [], rebirthOneCount: 2, rebirthTwoCount: 1 })
+    const game = await loadGame({ localStorage: { gameDataSave: JSON.stringify(save) } })
+    assert.deepEqual([...game.gameData.achievements], ["the_eye_opens", "embraced"])
+    assert.equal(savedState(game).version, 14)
 })
