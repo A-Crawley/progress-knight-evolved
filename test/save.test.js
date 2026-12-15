@@ -30,6 +30,7 @@ const v4Raw = fs.readFileSync(path.join(import.meta.dirname, "fixtures", "v4-sav
 const v5Raw = fs.readFileSync(path.join(import.meta.dirname, "fixtures", "v5-save.json"), "utf8")
 const v10Raw = fs.readFileSync(path.join(import.meta.dirname, "fixtures", "v10-save.json"), "utf8")
 const OFFERS = JSON.parse(fs.readFileSync(path.join(import.meta.dirname, "fixtures", "prestige-offers.json"), "utf8"))
+const TRIALS = JSON.parse(fs.readFileSync(path.join(import.meta.dirname, "fixtures", "trials.json"), "utf8"))
 
 function savedState(game) {
     return JSON.parse(JSON.stringify(game.api.serializeGameData()))
@@ -588,5 +589,56 @@ test("version 13 saves load with no achievements, and earn what their state alre
     Object.assign(save, { version: 13, boundCategories: [], longestLife: 0, vessels: [], boundContracts: [], rebirthOneCount: 2, rebirthTwoCount: 1 })
     const game = await loadGame({ localStorage: { gameDataSave: JSON.stringify(save) } })
     assert.deepEqual([...game.gameData.achievements], ["the_eye_opens", "embraced"])
-    assert.equal(savedState(game).version, 14)
+    assert.equal(savedState(game).version, game.api.SAVE_VERSION)
+})
+
+test("the Trial tiers kept, the vow and each life's vow are saved", async () => {
+    const game = await loadGame({ trials: TRIALS })
+    game.api.rebirthTwo()
+    game.api.touchTheEyeUnderVow("test_blind")
+    game.gameData.days = 20 * 365
+    game.api.fulfilVow()
+    game.api.touchTheEyeUnderVow("test_common")
+    game.api.saveGameData()
+    const saved = savedState(game)
+    assert.deepEqual(saved.trialTiersKept, { test_blind: 1 })
+    assert.deepEqual(saved.vow, { trial: "test_common", tier: 0 })
+    assert.deepEqual(saved.lives.map(life => life.vow), [undefined, undefined, { trial: "test_blind", tier: 0, kept: true }, undefined])
+
+    const reloaded = await loadGame({ trials: TRIALS, localStorage: { gameDataSave: game.window.localStorage.getItem("gameDataSave") } })
+    assert.deepEqual(reloaded.gameData.trialTiersKept, { test_blind: 1 })
+    assert.deepEqual(reloaded.gameData.vow, { trial: "test_common", tier: 0 })
+    assert.deepEqual(reloaded.gameData.lives.map(life => life.vow), [undefined, undefined, { trial: "test_blind", tier: 0, kept: true }, undefined])
+    assert.equal(reloaded.errors.length, 0, reloaded.errors.join("\n"))
+})
+
+test("unknown Trials, tiers a Trial doesn't have and malformed vows are dropped", async () => {
+    const game = await loadGame({ trials: TRIALS })
+    const save = {
+        ...savedState(game),
+        trialTiersKept: { test_blind: 5, test_common: 1.5, nonsense: 1, test_short: -1, test_ascetic: 1 },
+        vow: { trial: "test_blind", tier: 1 },
+    }
+    save.lives = [{ ...save.lives[0], life: 1, end: "rebirth", age: 20, job: { id: "beggar", level: 1 }, skill: { id: "concentration", level: 1 },
+        peakCoins: 0, evil: 0, vow: { trial: "gone", tier: 0, kept: true } },
+    { life: 2, end: "rebirth", age: 20, job: { id: "beggar", level: 1 }, skill: { id: "concentration", level: 1 },
+        peakCoins: 0, evil: 0, vow: { trial: "test_blind", tier: "x", kept: true } }]
+    const reloaded = await loadGame({ trials: TRIALS, localStorage: { gameDataSave: JSON.stringify(save) } })
+    assert.deepEqual(reloaded.gameData.trialTiersKept, { test_blind: 1, test_ascetic: 1 })
+    assert.equal(reloaded.gameData.vow, null)
+    // A life's vow on a Trial the game no longer has is kept, like an unknown task
+    assert.deepEqual(reloaded.gameData.lives.map(life => life.vow), [{ trial: "gone", tier: 0, kept: true }, undefined])
+
+    const unknownVow = await loadGame({ trials: TRIALS, localStorage: { gameDataSave: JSON.stringify({ ...save, vow: { trial: "nonsense", tier: 0 } }) } })
+    assert.equal(unknownVow.gameData.vow, null)
+})
+
+test("version 14 saves load with no Trials kept and no vow", async () => {
+    const save = JSON.parse(v5Raw)
+    Object.assign(save, { version: 14, boundCategories: [], longestLife: 0, vessels: [], boundContracts: [], achievements: [] })
+    const game = await loadGame({ trials: TRIALS, localStorage: { gameDataSave: JSON.stringify(save) } })
+    assert.deepEqual(game.gameData.trialTiersKept, {})
+    assert.equal(game.gameData.vow, null)
+    assert.equal(savedState(game).version, 15)
+    assert.equal(game.errors.length, 0, game.errors.join("\n"))
 })

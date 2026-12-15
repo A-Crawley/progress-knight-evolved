@@ -3,10 +3,11 @@
 import { namesById, idsByName, achievements } from "./data.ts"
 import { gameData, MAX_LIVES } from "./state.ts"
 import { lifeEnds, currencies } from "./state.ts"
-import type { Life, LifeEnd, Currency, Vessel } from "./state.ts"
+import type { Life, LifeEnd, Currency, Vessel, Vow } from "./state.ts"
 import { Job, Skill } from "./classes.ts"
 import { getTaskById, getItemById, initGameData, setAutoPromote, setAutoLearn, setAutoPurchase, setBoundCategories, setBoundContracts, setSkillSkipped, getVesselSlotCount, vesselTasks } from "./engine.ts"
 import { getOffer } from "./prestige.ts"
+import { getTrial } from "./trials.ts"
 
 // When the game was last saved successfully, for the Settings tab. It isn't
 // part of the save.
@@ -118,6 +119,8 @@ function startNewGame(): void {
         vessels: [],
         boundContracts: [],
         achievements: new Set<string>(),
+        trialTiersKept: {},
+        vow: null,
         lives: [],
         lifePeakCoins: 0,
         longestLife: 0,
@@ -158,9 +161,11 @@ export function exportSave(): string {
 //   13     - adds the Vessels (each one's task and level) and the Contracts
 //            bound to survive Unmake Time
 //   14     - adds the achievements earned
+//   15     - adds the Trial tiers kept, the vow this life is lived under,
+//            and each life's vow (lives without one had none)
 // ---------------------------------------------------------------------------
 
-export const SAVE_VERSION = 14
+export const SAVE_VERSION = 15
 
 // What each version of a save looks like, as the game wrote it. A save read
 // from storage or imported by the player is only checked as far as
@@ -257,9 +262,14 @@ export interface SaveV14 extends Omit<SaveV13, "version"> {
     version: 14
     achievements: string[] // ids (data.ts)
 }
-type AnySave = LegacySave | SaveV2 | SaveV3 | SaveV4 | SaveV5 | SaveV10 | SaveV11 | SaveV12 | SaveV13 | SaveV14
+export interface SaveV15 extends Omit<SaveV14, "version"> {
+    version: 15
+    trialTiersKept: Record<string, number> // by Trial id (data.ts)
+    vow: Vow | null
+}
+type AnySave = LegacySave | SaveV2 | SaveV3 | SaveV4 | SaveV5 | SaveV10 | SaveV11 | SaveV12 | SaveV13 | SaveV14 | SaveV15
 
-export function serializeGameData(): SaveV14 {
+export function serializeGameData(): SaveV15 {
     const tasks: Record<string, SavedTask> = {}
     for (const name in gameData.taskData) {
         const task = gameData.taskData[name]
@@ -292,7 +302,7 @@ export function serializeGameData(): SaveV14 {
             autoPurchase: gameData.automation.autoPurchase,
             skippedSkills: Array.from(gameData.automation.skippedSkills),
         },
-        lives: gameData.lives.map(life => ({...life, job: {...life.job}, skill: {...life.skill}})),
+        lives: gameData.lives.map(life => ({...life, job: {...life.job}, skill: {...life.skill}, ...(life.vow ? {vow: {...life.vow}} : {})})),
         lifePeakCoins: gameData.lifePeakCoins,
         souls: gameData.souls,
         echoes: gameData.echoes,
@@ -307,12 +317,14 @@ export function serializeGameData(): SaveV14 {
         vessels: gameData.vessels.map(vessel => ({...vessel})),
         boundContracts: [...gameData.boundContracts],
         achievements: Array.from(gameData.achievements),
+        trialTiersKept: {...gameData.trialTiersKept},
+        vow: gameData.vow ? {...gameData.vow} : null,
     }
 }
 
 // Converts any supported save into the current format. Throws if the save
 // can't be understood.
-export function migrateSave(input: unknown): SaveV14 {
+export function migrateSave(input: unknown): SaveV15 {
     if (input === null || typeof input !== "object" || Array.isArray(input)) {
         throw new Error("Save is not an object")
     }
@@ -329,6 +341,7 @@ export function migrateSave(input: unknown): SaveV14 {
     if (save.version === 11) save = migrateV11ToV12(save)
     if (save.version === 12) save = migrateV12ToV13(save)
     if (save.version === 13) save = migrateV13ToV14(save)
+    if (save.version === 14) save = migrateV14ToV15(save)
 
     if (save.version > SAVE_VERSION) {
         throw new Error("Save is from a newer version of the game")
@@ -470,7 +483,12 @@ function migrateV13ToV14(save: SaveV13): SaveV14 {
     return Object.assign({}, save, {version: 14 as const, achievements: []})
 }
 
-function validateSave(save: SaveV14): void {
+// Version 14 had no Trials
+function migrateV14ToV15(save: SaveV14): SaveV15 {
+    return Object.assign({}, save, {version: 15 as const, trialTiersKept: {}, vow: null})
+}
+
+function validateSave(save: SaveV15): void {
     for (const key of ["coins", "days"] as const) {
         if (!isFiniteNumber(save[key])) throw new Error("Save has an invalid " + key)
     }
@@ -486,7 +504,7 @@ function isFiniteNumber(value: unknown): value is number {
 // Applies a current-format save on top of freshly initialised gameData.
 // Anything the save doesn't have, or that no longer exists in the game,
 // keeps its default value.
-function applySaveData(save: SaveV14): void {
+function applySaveData(save: SaveV15): void {
     for (const key of ["coins", "days", "evil", "rebirthOneCount", "rebirthTwoCount"] as const) {
         const value: unknown = save[key]
         if (isFiniteNumber(value)) gameData[key] = value
@@ -579,6 +597,20 @@ function applySaveData(save: SaveV14): void {
         }
     }
 
+    // Trials the game no longer has are dropped, and no more tiers are kept
+    // than a Trial has
+    const tiersKept: unknown = save.trialTiersKept
+    if (tiersKept && typeof tiersKept === "object") {
+        for (const [id, kept] of Object.entries(tiersKept)) {
+            const trial = getTrial(id)
+            if (trial && isCount(kept) && Number.isInteger(kept) && kept > 0) gameData.trialTiersKept[id] = Math.min(kept, trial.tiers.length)
+        }
+    }
+    // A vow on a Trial the game no longer has, or on a tier it doesn't have,
+    // is dropped: the life goes on without it
+    const vow = readVow(save.vow)
+    if (vow && vow.tier < (getTrial(vow.trial)?.tiers.length ?? 0)) gameData.vow = vow
+
     const automation = save.automation
     if (automation && typeof automation === "object") {
         if (typeof automation.autoPromote === "boolean") setAutoPromote(automation.autoPromote)
@@ -608,7 +640,21 @@ function readLife(value: unknown): Life | undefined {
     // Echoes gained came in save version 12; lives without them gained none
     const echoes = life.echoes === undefined ? 0 : life.echoes
     if (!isCount(echoes)) return undefined
-    return {life: life.life, end: life.end as LifeEnd, age: life.age, job, skill, peakCoins: life.peakCoins, evil: life.evil, souls, echoes}
+    const read: Life = {life: life.life, end: life.end as LifeEnd, age: life.age, job, skill, peakCoins: life.peakCoins, evil: life.evil, souls, echoes}
+    // Vows came in save version 15. Like a task, a Trial the game no longer
+    // has is shown as unknown.
+    const vow = readVow(life.vow)
+    if (vow && typeof (life.vow as Record<string, unknown>).kept === "boolean") {
+        read.vow = {...vow, kept: (life.vow as Record<string, unknown>).kept as boolean}
+    }
+    return read
+}
+
+function readVow(value: unknown): Vow | undefined {
+    if (value === null || typeof value !== "object") return undefined
+    const vow = value as Record<string, unknown>
+    if (typeof vow.trial !== "string" || !isCount(vow.tier) || !Number.isInteger(vow.tier)) return undefined
+    return {trial: vow.trial, tier: vow.tier}
 }
 
 function readVessel(value: unknown): Vessel {
