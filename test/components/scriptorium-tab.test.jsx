@@ -84,7 +84,8 @@ test("a finished volume opens the next, dearer one, and says what the volumes gi
     const game = await loadScriptorium()
     game.gameData.scriptorium.volumes.test_first = 1
     game.rerender()
-    assert.deepEqual(rows("annals"), ["First pages II200 InsightLifespan ×2 a volume · ×2 nowReady"])
+    // The second volume costs 100 × VOLUME_COST_GROWTH (1.3)
+    assert.deepEqual(rows("annals"), ["First pages II130 InsightLifespan ×2 a volume · ×2 nowReady"])
     assert.deepEqual(rows("martial"), ["Second pages200 InsightStrength xp ×3Ready"], "one volume opens what needs the study")
 })
 

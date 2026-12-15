@@ -156,7 +156,8 @@ export function isUnmakeReady(): boolean {
 }
 
 // The Insight a day of life adds for each power of ten that the skill
-// levels add up to (getInsightRate). A placeholder for balancing (GAME-136).
+// levels add up to (getInsightRate). Study costs are tuned against it
+// (GAME-136).
 export const INSIGHT_PER_DAY = 1
 
 // The sum of every skill's level in this life

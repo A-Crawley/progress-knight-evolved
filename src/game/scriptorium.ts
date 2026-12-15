@@ -14,9 +14,10 @@ import type { GlobalStat, StudyBranch, StudyDefinition, StudyReset } from "./typ
 // The studies that each add a scribe to the one the Scriptorium starts with
 export const SCRIBE_STUDIES = ["second_scribe", "third_scribe"]
 
-// Each volume of a study costs this many times the one before. A
-// placeholder for balancing (GAME-136).
-export const VOLUME_COST_GROWTH = 2
+// Each volume of a study costs this many times the one before. Low enough
+// that the early studies' last volumes still come in the Pact's lives
+// (GAME-136).
+export const VOLUME_COST_GROWTH = 1.3
 
 const studyResets: readonly StudyReset[] = ["rebirthOneCount", "rebirthTwoCount", "pactCount", "unmakeCount", "apotheosisCount"]
 const extraCurrencies = ["evil", "souls", "echoes"]
