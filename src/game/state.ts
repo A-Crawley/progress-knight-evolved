@@ -26,6 +26,20 @@ export interface Vow {
     tier: number
 }
 
+// The Scriptorium (scriptorium.ts). Nothing in it is ever reset.
+export interface Scriptorium {
+    insight: number // held: what no scribe has put into a study yet
+    // The volumes finished of each study (by id) with at least one
+    volumes: Record<string, number>
+    // The Insight put into the next volume of each study started, by id. A
+    // study is here from when a scribe first starts the volume, so its
+    // extra cost is only paid once a volume.
+    progress: Record<string, number>
+    // The study (by id) each scribe works on, or null while one is free.
+    // There may be fewer entries than scribes (getScribes, scriptorium.ts).
+    scribes: (string | null)[]
+}
+
 export interface LifeBest {
     id: string
     level: number
@@ -90,6 +104,8 @@ export interface GameData {
     // kept through every reset.
     achievements: Set<string>
 
+    scriptorium: Scriptorium
+
     // Trials of the Eye (trials.ts): how many tiers of each Trial (by id)
     // were kept, and the vow this life is lived under, if any. Never cleared.
     trialTiersKept: Record<string, number>
@@ -115,6 +131,11 @@ export interface GameData {
         autoPurchase: boolean
         skippedSkills: Set<string> // skill ids
     }
+}
+
+// An empty Scriptorium, as a new game has
+export function newScriptorium(): Scriptorium {
+    return {insight: 0, volumes: Object.create(null), progress: Object.create(null), scribes: []}
 }
 
 // The current job, skill, items and the requirements only exist once
@@ -153,6 +174,9 @@ export const gameData: GameData = {
     achievements: new Set<string>(),
 
     // Saved since save version 15
+    scriptorium: newScriptorium(),
+
+    // Saved since save version 16
     trialTiersKept: {},
     vow: null,
 

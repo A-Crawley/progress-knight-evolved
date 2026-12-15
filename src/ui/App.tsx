@@ -12,19 +12,37 @@ import { ShopTable } from "./ShopTable.tsx"
 import { AmuletTab } from "./AmuletTab.tsx"
 import { PrestigeTab, getOpenShops } from "./PrestigeTab.tsx"
 import { SettingsTab } from "./SettingsTab.tsx"
+import { ScriptoriumTab } from "./ScriptoriumTab.tsx"
+import { isScriptoriumOpen, isScribeWaiting } from "../game/scriptorium.ts"
 import { AchievementToast } from "./AchievementToast.tsx"
 import { classNames } from "./classNames.ts"
 
-export type TabName = "jobs" | "skills" | "shop" | "rebirth" | "prestige" | "settings"
+export type TabName = "jobs" | "skills" | "shop" | "rebirth" | "prestige" | "scriptorium" | "settings"
 
-// unlock: the unlock (data.ts) that shows the tab; shown: what shows it instead
-const tabs: {name: TabName, label: string, id?: string, unlock?: string, shown?: () => boolean, end?: boolean}[] = [
+// unlock: the unlock (data.ts) that shows the tab; shown: what shows it
+// instead. phoneLabel: a shorter label for the phone's tab bar. dot: when
+// the tab button shows a gold dot, asking the player to come and choose.
+interface TabInfo {
+    name: TabName
+    label: string
+    phoneLabel?: string
+    id?: string
+    unlock?: string
+    shown?: () => boolean
+    dot?: () => boolean
+    end?: boolean
+}
+
+const tabs: TabInfo[] = [
     {name: "jobs", label: "Jobs", id: "jobTabButton"},
     {name: "skills", label: "Skills"},
     {name: "shop", label: "Shop", id: "shopTabButton", unlock: "shop"},
     {name: "rebirth", label: "Amulet", id: "rebirthTabButton", unlock: "rebirth_tab"},
     // Once a prestige shop's first offer opens
     {name: "prestige", label: "Prestige", id: "prestigeTabButton", shown: () => getOpenShops().length > 0},
+    // Glimpsed before it opens; the dot while a scribe waits for a study
+    {name: "scriptorium", label: "Scriptorium", phoneLabel: "Scribes", id: "scriptoriumTabButton",
+        shown: () => isUnlocked("scriptorium_glimpse") || isScriptoriumOpen(), dot: isScribeWaiting},
     {name: "settings", label: "Settings", end: true},
 ]
 
@@ -50,6 +68,11 @@ function getUnlockedTabs(): string {
     return tabs.filter(tab => tab.shown ? tab.shown() : !tab.unlock || isUnlocked(tab.unlock)).map(tab => tab.name).join(" ")
 }
 
+// The tabs showing a dot, as their names
+function getDottedTabs(): string {
+    return tabs.filter(tab => tab.dot?.()).map(tab => tab.name).join(" ")
+}
+
 // The page renders only when a tab is picked, a tab unlocks or a life ends;
 // everything in it picks out what it shows itself
 export function App() {
@@ -59,6 +82,7 @@ export function App() {
     // After a rebirth (or any other reset) the page goes back to the Jobs tab
     const rebirths = useGameValue(getLifeNumber)
     const unlockedTabs = useGameValue(getUnlockedTabs).split(" ")
+    const dotted = useGameValue(getDottedTabs).split(" ")
     const [shownRebirths, setShownRebirths] = useState(rebirths)
     if (rebirths != shownRebirths) {
         setShownRebirths(rebirths)
@@ -82,7 +106,7 @@ export function App() {
                         <nav aria-label="Sections" className="panel tab-bar" style={{"--tab-count": unlockedTabs.length} as React.CSSProperties}>
                             {" "}
                             {tabs.map(tab => (
-                                <TabButton key={tab.name} tab={tab} unlocked={unlockedTabs.includes(tab.name)} selected={tab.name == selectedTab} onSelect={setSelectedTab} />
+                                <TabButton key={tab.name} tab={tab} unlocked={unlockedTabs.includes(tab.name)} dot={dotted.includes(tab.name)} selected={tab.name == selectedTab} onSelect={setSelectedTab} />
                             ))}
                         </nav>
                         {" "}
@@ -98,6 +122,8 @@ export function App() {
                             {" "}
                             <Tab name="prestige" selected={selectedTab}><PrestigeTab /></Tab>
                             {" "}
+                            <Tab name="scriptorium" selected={selectedTab}><ScriptoriumTab /></Tab>
+                            {" "}
                             <Tab name="settings" selected={selectedTab}><SettingsTab /></Tab>
                             {" "}
                         </div>
@@ -112,12 +138,13 @@ export function App() {
 }
 
 // onSelect: picks a tab by name; it stays the same function between renders
-const TabButton = memo(function TabButton({tab, unlocked, selected, onSelect}: {tab: typeof tabs[number], unlocked: boolean, selected: boolean, onSelect: (name: TabName) => void}) {
+const TabButton = memo(function TabButton({tab, unlocked, dot, selected, onSelect}: {tab: TabInfo, unlocked: boolean, dot: boolean, selected: boolean, onSelect: (name: TabName) => void}) {
     return (
         <>
             <button type="button" id={tab.id} data-tab={tab.name} onClick={() => onSelect(tab.name)} aria-current={selected ? "page" : undefined}
                 className={classNames("w3-button w3-bar-item tabButton", tab.end && "tab-end", !unlocked && "hidden", selected && "w3-blue-gray")}>
-                {tab.label}
+                {tab.phoneLabel ? <><span className="tab-label-wide">{tab.label}</span><span className="tab-label-phone">{tab.phoneLabel}</span></> : tab.label}
+                {dot && <span role="img" aria-label="A scribe is free" className="tab-dot"></span>}
             </button>
             {" "}
         </>

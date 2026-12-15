@@ -210,6 +210,7 @@ const unlockElementIds = {
     time_warping_info: "timeWarping",
     automation: "automation",
     quick_task_display: "quickTaskDisplay",
+    scriptorium_glimpse: "scriptoriumTabButton",
 }
 
 test("every unlock that isn't about categories reveals a part of the page", async () => {
