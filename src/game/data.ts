@@ -468,7 +468,7 @@ const studyList = [
         requires: [{study: "second_scribe"}, {resets: "rebirthTwoCount", count: 10}], effect: {boost: {stat: "insightGain"}, multiplier: 1.5}},
     {id: "infernal_inks", name: "Infernal inks", description: "Insight ×1.5", branch: "notes", cost: 300000, volumes: 5,
         requires: [{study: "second_scribe"}, {resets: "pactCount", count: 1}], effect: {boost: {stat: "insightGain"}, multiplier: 1.5}},
-    {id: "third_scribe", name: "Third scribe", description: "A third scribe", branch: "notes", cost: 20000000, extraCost: {currency: "souls", amount: 10},
+    {id: "third_scribe", name: "Third scribe", description: "A third scribe", branch: "notes", cost: 20000000,
         requires: [{study: "second_scribe"}, {resets: "pactCount", count: 1}], effect: {feature: true}},
     {id: "bound_folios", name: "Bound folios", description: "Insight ×2", branch: "notes", cost: 250000000, volumes: 5,
         requires: [{study: "fair_copies"}, {resets: "unmakeCount", count: 1}], effect: {boost: {stat: "insightGain"}, multiplier: 2}},

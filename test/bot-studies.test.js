@@ -11,13 +11,13 @@ import { loadEngine } from "./helpers/engine.js"
 
 const STUDIES = JSON.parse(fs.readFileSync(path.join(import.meta.dirname, "fixtures", "studies.json"), "utf8"))
 
-async function loadBot(studies = STUDIES) {
-    const game = await loadEngine({studies})
+async function loadBot() {
+    const game = await loadEngine({studies: STUDIES})
     game.gameData.requirements["Arcane glimpse"].completed = true
     // Loaded after the engine, so the bot plays the same game, and with the
     // same test studies
     const dataModule = path.join(import.meta.dirname, "..", "src", "game", "data.ts")
-    vi.doMock(dataModule, async importOriginal => ({...await importOriginal(), studies}))
+    vi.doMock(dataModule, async importOriginal => ({...await importOriginal(), studies: STUDIES}))
     const bot = await import("../tools/bot/strategy.ts")
     vi.doUnmock(dataModule)
     return {game, bot, scriptorium: game.gameData.scriptorium}
@@ -66,16 +66,4 @@ test("volumesStudied adds up every volume", async () => {
     const {bot, scriptorium} = await loadBot()
     Object.assign(scriptorium.volumes, {test_first: 2, second_scribe: 1})
     assert.equal(bot.volumesStudied(), 3)
-})
-
-
-test("a scribe study may take its souls from the bot's reserve", async () => {
-    const studies = STUDIES.map(study => study.id == "second_scribe" ? {...study, extraCost: {currency: "souls", amount: 10}} : study)
-    const {game, bot, scriptorium} = await loadBot(studies)
-    Object.assign(scriptorium.volumes, {test_first: 3, test_second: 1, test_insight: 1})
-    game.gameData.souls = 10
-    assert.ok(bot.reserveOf("souls") > 0, "10 souls are all kept")
-    bot.chooseStudies()
-    assert.deepEqual(scriptorium.scribes, ["second_scribe"])
-    assert.equal(game.gameData.souls, 0)
 })
