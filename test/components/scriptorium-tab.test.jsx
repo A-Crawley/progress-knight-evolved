@@ -1,8 +1,9 @@
 // @vitest-environment jsdom
 
 // The Scriptorium tab: its glimpse, the branches, starting and stopping
-// studies, and the scribes in the sidebar. The game has no studies yet, so
-// these use the test-only ones in fixtures/studies.json.
+// studies, and the scribes in the sidebar. These use the test-only studies
+// in fixtures/studies.json, so they don't change when the game's own are
+// rebalanced.
 
 import { test } from "vitest"
 import assert from "node:assert/strict"
