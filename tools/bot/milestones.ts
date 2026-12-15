@@ -139,3 +139,33 @@ export function cycles(lives: readonly LifeSummary[]): Cycle[] {
     if (current) list.push(current)
     return list
 }
+
+// Trials of the Eye: each tier kept, in the order the bot kept them, with
+// the first life and real time, and how many lives were lived under it
+export interface VowMilestone {
+    tier: string // "ascetic I"
+    life: number
+    seconds: number
+    attempts: number
+}
+
+// The parts of a LifeReport the Trials' milestones need
+export interface VowSummary {
+    life: number
+    seconds: number
+    vow?: string // "ascetic I kept" or "ascetic I lapsed"
+}
+
+export function vowMilestones(lives: readonly VowSummary[]): VowMilestone[] {
+    const list: VowMilestone[] = []
+    const attempts = new Map<string, number>()
+    let seconds = 0
+    for (const life of lives) {
+        seconds += life.seconds
+        if (!life.vow) continue
+        const tier = life.vow.replace(/ (kept|lapsed)$/, "")
+        attempts.set(tier, (attempts.get(tier) ?? 0) + 1)
+        if (life.vow.endsWith(" kept")) list.push({tier, life: life.life, seconds, attempts: attempts.get(tier) as number})
+    }
+    return list
+}

@@ -4,7 +4,8 @@
 // the Arcane, Dark magic and Infernal arts levels. It ends with a milestone
 // summary: the first life, and the real time, to reach each amount of evil,
 // souls and echoes, each age, each Pact and each Unmake Time, the
-// Scriptorium's 10th, 50th, 100th and 200th volume and each scribe, and then each
+// Scriptorium's 10th, 50th, 100th and 200th volume and each scribe, each
+// Trial tier kept, and then each
 // cycle between Unmake Times: its lives, time, oldest age and echoes.
 //
 //   npm run bot -- [--lives 40] [--minutes 10] [--evil 500] [--out lives.jsonl]
@@ -16,7 +17,7 @@ import fs from "node:fs"
 import { parseArgs } from "node:util"
 import { initGameData } from "../../src/game/engine.ts"
 import { gameData } from "../../src/game/state.ts"
-import { cycles, milestones, studyMilestones } from "./milestones.ts"
+import { cycles, milestones, studyMilestones, vowMilestones } from "./milestones.ts"
 import { playLife } from "./strategy.ts"
 
 const {values} = parseArgs({options: {
@@ -52,6 +53,8 @@ function row(report) {
         levels(report.infernalArts),
         "volumes " + report.studied + " (+" + report.studiedThisLife + ", " + report.studiedLate + " late)",
         report.vessels.length ? "vessels " + report.vessels.join(" ") : "",
+        report.vow ? "vow " + report.vow : "",
+        report.nextVow ? "next under " + report.nextVow : "",
     ].join("  ")
 }
 
@@ -90,6 +93,11 @@ out?.end()
 console.log("\nMilestones (first life, and real time to the end of it)")
 for (const milestone of milestones(reports)) console.log(milestoneRow(milestone))
 for (const milestone of studyMilestones(reports)) console.log(milestoneRow(milestone))
+
+console.log("\nTrial tiers kept (first life, real time, lives lived under it)")
+for (const vow of vowMilestones(reports)) {
+    console.log("  " + vow.tier.padEnd(18) + ("life " + vow.life).padEnd(10) + hours(vow.seconds).padStart(8) + "  " + vow.attempts + (vow.attempts == 1 ? " life" : " lives"))
+}
 
 console.log("\nCycles (from one Unmake Time to the next)")
 for (const cycle of cycles(reports)) console.log(cycleRow(cycle))

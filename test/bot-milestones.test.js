@@ -3,7 +3,7 @@
 
 import { test } from "vitest"
 import assert from "node:assert/strict"
-import { cycles, milestones, studyMilestones } from "../tools/bot/milestones.ts"
+import { cycles, milestones, studyMilestones, vowMilestones } from "../tools/bot/milestones.ts"
 
 const lives = [
     {life: 1, age: 65, seconds: 100, evilAfter: 0},
@@ -116,4 +116,18 @@ test("the Scriptorium's milestones name the first life to finish each number of 
     assert.deepEqual(find(list, "volumes", 100), {kind: "volumes", amount: 100, life: null, seconds: null})
     assert.deepEqual(find(list, "scribes", 2), {kind: "scribes", amount: 2, life: 3, seconds: 600})
     assert.deepEqual(find(list, "scribes", 3), {kind: "scribes", amount: 3, life: null, seconds: null})
+})
+
+test("each Trial tier kept names its first life, the time to its end and the lives lived under it", () => {
+    const vowLives = [
+        {life: 1, seconds: 100},
+        {life: 2, seconds: 50, vow: "ascetic I lapsed"},
+        {life: 3, seconds: 60, vow: "ascetic I kept"},
+        {life: 4, seconds: 40, vow: "iron_will I kept"},
+        {life: 5, seconds: 70, vow: "ascetic II lapsed"},
+    ]
+    assert.deepEqual(vowMilestones(vowLives), [
+        {tier: "ascetic I", life: 3, seconds: 210, attempts: 2},
+        {tier: "iron_will I", life: 4, seconds: 250, attempts: 1},
+    ])
 })
