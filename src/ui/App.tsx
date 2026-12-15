@@ -12,6 +12,7 @@ import { ShopTable } from "./ShopTable.tsx"
 import { AmuletTab } from "./AmuletTab.tsx"
 import { PrestigeTab, getOpenShops } from "./PrestigeTab.tsx"
 import { SettingsTab } from "./SettingsTab.tsx"
+import { AchievementToast } from "./AchievementToast.tsx"
 import { classNames } from "./classNames.ts"
 
 export type TabName = "jobs" | "skills" | "shop" | "rebirth" | "prestige" | "settings"
@@ -105,6 +106,7 @@ export function App() {
                 </div>
                 {" "}
             </div>
+            <AchievementToast />
         </>
     )
 }

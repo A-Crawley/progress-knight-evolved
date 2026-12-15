@@ -2715,6 +2715,131 @@ body.effects-off .fx-anim::after {
     }
 }
 
+/* Achievements, in the Amulet tab above Past lives: a grid of cards, earned
+   ones raised with a gold tick, locked ones flat and muted */
+
+.achievements {
+    display: flex;
+    flex-direction: column;
+    gap: var(--pk-space-3);
+}
+
+.amulet .achievements .card-label {
+    font-size: var(--pk-text-xs);
+}
+
+.achievements-count {
+    margin-left: var(--pk-space-2);
+    font-weight: 600;
+    letter-spacing: normal;
+    text-transform: none;
+    color: var(--pk-text-secondary);
+}
+
+.achievement-list {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+    gap: var(--pk-space-2);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.achievement {
+    display: grid;
+    grid-template-columns: 16px minmax(0, 1fr);
+    column-gap: var(--pk-space-2);
+    row-gap: 2px;
+    padding: 10px var(--pk-space-3);
+    border-radius: var(--pk-radius);
+    background-color: transparent;
+    box-shadow: inset 0 0 0 1px var(--pk-line);
+}
+
+.achievement-earned {
+    background-color: var(--pk-raised);
+    box-shadow: none;
+}
+
+.achievement-mark {
+    grid-row: 1 / 3;
+    font-weight: 700;
+    color: var(--pk-accent-text);
+}
+
+.achievement-name {
+    font-weight: 600;
+    color: var(--pk-text-secondary);
+}
+
+.achievement-earned .achievement-name {
+    color: var(--pk-text);
+}
+
+.achievement-text {
+    grid-column: 2;
+    font-size: var(--pk-text-xs);
+    color: var(--pk-text-muted);
+}
+
+@media (max-width: 639px) {
+    .achievement-list {
+        grid-template-columns: minmax(0, 1fr);
+    }
+}
+
+/* The notice when an achievement is earned: over the bottom-left corner,
+   above the tab bar on phones. It lets taps through to what is under it. */
+
+.achievement-toast-region {
+    position: fixed;
+    left: var(--pk-space-4);
+    bottom: var(--pk-space-4);
+    z-index: 30;
+    max-width: min(360px, calc(100vw - 2 * var(--pk-space-4)));
+    pointer-events: none;
+}
+
+.achievement-toast {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    padding: var(--pk-space-3) var(--pk-space-4);
+    border-radius: var(--pk-radius);
+    background-color: var(--pk-tooltip-bg);
+    color: var(--pk-tooltip-text);
+}
+
+.achievement-toast-label {
+    font-size: var(--pk-text-xs);
+    font-weight: 700;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+}
+
+.achievement-toast-names {
+    font-weight: 600;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+    .achievement-toast {
+        animation: achievement-toast-in 200ms ease-out;
+    }
+}
+
+@keyframes achievement-toast-in {
+    from { opacity: 0; transform: translateY(8px); }
+}
+
+@media (max-width: 639px) {
+    .achievement-toast-region {
+        left: var(--pk-space-2);
+        right: var(--pk-space-2);
+        bottom: calc(var(--pk-touch) + env(safe-area-inset-bottom) + var(--pk-space-2));
+        max-width: none;
+    }
+}
+
 /* The Settings tab: cards in a responsive grid */
 
 .settings-grid {

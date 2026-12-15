@@ -1,6 +1,6 @@
 // Saving, loading, importing and exporting game data.
 
-import { namesById, idsByName } from "./data.ts"
+import { namesById, idsByName, achievements } from "./data.ts"
 import { gameData, MAX_LIVES } from "./state.ts"
 import { lifeEnds, currencies } from "./state.ts"
 import type { Life, LifeEnd, Currency, Vessel } from "./state.ts"
@@ -117,6 +117,7 @@ function startNewGame(): void {
         boundCategories: [],
         vessels: [],
         boundContracts: [],
+        achievements: new Set<string>(),
         lives: [],
         lifePeakCoins: 0,
         longestLife: 0,
@@ -156,9 +157,10 @@ export function exportSave(): string {
 //            life's echoes gained (lives without it gained none)
 //   13     - adds the Vessels (each one's task and level) and the Contracts
 //            bound to survive Unmake Time
+//   14     - adds the achievements earned
 // ---------------------------------------------------------------------------
 
-export const SAVE_VERSION = 13
+export const SAVE_VERSION = 14
 
 // What each version of a save looks like, as the game wrote it. A save read
 // from storage or imported by the player is only checked as far as
@@ -251,9 +253,13 @@ export interface SaveV13 extends Omit<SaveV12, "version"> {
     vessels: Vessel[] // tasks by id
     boundContracts: string[] // offer ids
 }
-type AnySave = LegacySave | SaveV2 | SaveV3 | SaveV4 | SaveV5 | SaveV10 | SaveV11 | SaveV12 | SaveV13
+export interface SaveV14 extends Omit<SaveV13, "version"> {
+    version: 14
+    achievements: string[] // ids (data.ts)
+}
+type AnySave = LegacySave | SaveV2 | SaveV3 | SaveV4 | SaveV5 | SaveV10 | SaveV11 | SaveV12 | SaveV13 | SaveV14
 
-export function serializeGameData(): SaveV13 {
+export function serializeGameData(): SaveV14 {
     const tasks: Record<string, SavedTask> = {}
     for (const name in gameData.taskData) {
         const task = gameData.taskData[name]
@@ -300,12 +306,13 @@ export function serializeGameData(): SaveV13 {
         longestLife: gameData.longestLife,
         vessels: gameData.vessels.map(vessel => ({...vessel})),
         boundContracts: [...gameData.boundContracts],
+        achievements: Array.from(gameData.achievements),
     }
 }
 
 // Converts any supported save into the current format. Throws if the save
 // can't be understood.
-export function migrateSave(input: unknown): SaveV13 {
+export function migrateSave(input: unknown): SaveV14 {
     if (input === null || typeof input !== "object" || Array.isArray(input)) {
         throw new Error("Save is not an object")
     }
@@ -321,6 +328,7 @@ export function migrateSave(input: unknown): SaveV13 {
     if (save.version === 10) save = migrateV10ToV11(save)
     if (save.version === 11) save = migrateV11ToV12(save)
     if (save.version === 12) save = migrateV12ToV13(save)
+    if (save.version === 13) save = migrateV13ToV14(save)
 
     if (save.version > SAVE_VERSION) {
         throw new Error("Save is from a newer version of the game")
@@ -456,7 +464,13 @@ function migrateV12ToV13(save: SaveV12): SaveV13 {
     return Object.assign({}, save, {version: 13 as const, vessels: [], boundContracts: []})
 }
 
-function validateSave(save: SaveV13): void {
+// Version 13 had no achievements. The first game step earns those the
+// state already meets.
+function migrateV13ToV14(save: SaveV13): SaveV14 {
+    return Object.assign({}, save, {version: 14 as const, achievements: []})
+}
+
+function validateSave(save: SaveV14): void {
     for (const key of ["coins", "days"] as const) {
         if (!isFiniteNumber(save[key])) throw new Error("Save has an invalid " + key)
     }
@@ -472,7 +486,7 @@ function isFiniteNumber(value: unknown): value is number {
 // Applies a current-format save on top of freshly initialised gameData.
 // Anything the save doesn't have, or that no longer exists in the game,
 // keeps its default value.
-function applySaveData(save: SaveV13): void {
+function applySaveData(save: SaveV14): void {
     for (const key of ["coins", "days", "evil", "rebirthOneCount", "rebirthTwoCount"] as const) {
         const value: unknown = save[key]
         if (isFiniteNumber(value)) gameData[key] = value
@@ -556,6 +570,13 @@ function applySaveData(save: SaveV13): void {
         gameData.vessels.forEach((vessel, slot) => {
             if (gameData.vessels.findIndex(other => other.task == vessel.task) != slot) gameData.vessels[slot] = {task: null, level: 0}
         })
+    }
+
+    // Achievements the game no longer has are dropped
+    if (Array.isArray(save.achievements)) {
+        for (const id of save.achievements) {
+            if (achievements.some(achievement => achievement.id === id)) gameData.achievements.add(id as string)
+        }
     }
 
     const automation = save.automation

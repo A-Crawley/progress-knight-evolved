@@ -12,6 +12,7 @@ import { sameData, shallowEqual, useGameValue } from "./gameStore.ts"
 import { classNames } from "./classNames.ts"
 import { format } from "./format.ts"
 import { PastLives } from "./PastLives.tsx"
+import { Achievements } from "./Achievements.tsx"
 import { PactCard } from "./PactCard.tsx"
 import { UnmakeCard } from "./UnmakeCard.tsx"
 
@@ -152,6 +153,7 @@ export function AmuletTab() {
 
                 <UnmakeCard />
             </div>
+            <Achievements />
             <PastLives />
         </div>
     )

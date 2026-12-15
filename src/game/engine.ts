@@ -3,14 +3,14 @@
 // Nothing here touches the page (no document or window), so the game can
 // also run without a browser. ui.js shows this state on the page.
 
-import { jobs, skills, items, unlocks, startingItems, namesById, idsByName, jobBaseData, jobCategories, skillBaseData, skillCategories, itemBaseData, itemCategories } from "./data.ts"
+import { jobs, skills, items, unlocks, achievements, startingItems, namesById, idsByName, jobBaseData, jobCategories, skillBaseData, skillCategories, itemBaseData, itemCategories } from "./data.ts"
 import { gameData, MAX_LIVES, currencies } from "./state.ts"
 import type { LifeBest, LifeEnd, Currency, Vessel } from "./state.ts"
-import { boostingOffers, getOfferEffect, clearShop, ownsOffer, getOffer, AUTO_PURCHASE_OFFER } from "./prestige.ts"
+import { boostingOffers, getOfferEffect, clearShop, ownsOffer, getOffer, getShopOffers, AUTO_PURCHASE_OFFER } from "./prestige.ts"
 import { updateSpeed, getSourceEffect, applyStatBoosts, applySpeed, daysToYears, getLifespan } from "./rules.ts"
 import { Job, Skill, Item, TaskRequirement, CoinRequirement, AgeRequirement, CurrencyRequirement } from "./classes.ts"
 import type { Requirement } from "./classes.ts"
-import type { AnyDefinition, Boost, JobDefinition, SkillDefinition, ItemDefinition, TargetedStat,
+import type { AchievementDefinition, AnyDefinition, Boost, JobDefinition, SkillDefinition, ItemDefinition, TargetedStat,
     TaskRequirementSpec, CoinRequirementSpec, AgeRequirementSpec } from "./types.ts"
 
 export let skillWithLowestMaxXp: Skill | null = null
@@ -752,6 +752,39 @@ export function isUnlocked(unlockId: string): boolean {
     return gameData.requirements[namesById[unlockId]].completed
 }
 
+// Whether an achievement's condition (data.ts) holds now. Only reads the
+// state; awardAchievements records it once it does.
+export function meetsAchievement(achievement: AchievementDefinition): boolean {
+    const condition = achievement.condition
+    if ("resets" in condition) return gameData[condition.resets] > 0
+    if ("age" in condition) return daysToYears(gameData.days) >= condition.age
+    if ("reached" in condition) return gameData.requirements[namesById[condition.reached]].completed
+    if ("living" in condition) return gameData.currentProperty.baseData.id == condition.living
+    if ("allOffers" in condition) return getShopOffers(condition.allOffers).every(offer => ownsOffer(offer.id))
+    if ("bound" in condition) {
+        return condition.bound == "category" ? getBoundCategories().length > 0 : getBoundContracts().some(ownsOffer)
+    }
+    const cap = getVesselCap()
+    return cap > 0 && getVessels().some(vessel => vessel.task !== null && vessel.level >= cap)
+}
+
+export function hasAchievement(id: string): boolean {
+    return gameData.achievements.has(id)
+}
+
+// Earned achievements always show; locked ones once their layer is glimpsed
+export function isAchievementShown(achievement: AchievementDefinition): boolean {
+    return hasAchievement(achievement.id) || achievement.shownAfter === undefined || isUnlocked(achievement.shownAfter)
+}
+
+// Earns every achievement whose condition holds now. Each game step calls
+// it, so one is earned as soon as it is met, offline catch-up included.
+export function awardAchievements(): void {
+    for (const achievement of achievements) {
+        if (!hasAchievement(achievement.id) && meetsAchievement(achievement)) gameData.achievements.add(achievement.id)
+    }
+}
+
 // Like isAlive(), but never changes the game state
 export function isLifeOver() {
     return gameData.days >= getLifespan()
@@ -769,6 +802,7 @@ export function update() {
     // Only watches the coins; it changes nothing the game uses
     gameData.lifePeakCoins = getLifePeakCoins()
     updateMostHeld()
+    awardAchievements()
 }
 
 // The game always advances in fixed steps of 1 / updateSpeed seconds, however

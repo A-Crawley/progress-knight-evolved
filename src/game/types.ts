@@ -102,3 +102,32 @@ export interface OfferDefinition {
     readonly opensAt: OfferOpening
     readonly effect: OfferEffect
 }
+
+// What earns an achievement (data.ts). Each condition has one kind:
+// resets: that reset has happened at least once (a count in state.ts)
+// age: this life has reached that age, in years
+// reached: the job (by id) is unlocked in this life
+// living: the property (by id) is the one lived in
+// allOffers: every offer of that prestige shop is owned at once
+// bound: a category (Tithes) or a Contract (Vessels) is bound and counts
+// fullVessel: a Vessel holds a task at the most levels Vessels can hold
+export type AchievementCondition =
+    | {readonly resets: "rebirthOneCount" | "rebirthTwoCount" | "pactCount" | "unmakeCount"}
+    | {readonly age: number}
+    | {readonly reached: string}
+    | {readonly living: string}
+    | {readonly allOffers: PrestigeShop}
+    | {readonly bound: "category" | "contract"}
+    | {readonly fullVessel: true}
+
+export interface AchievementDefinition {
+    readonly id: string
+    readonly name: string
+    readonly hint: string // what to do, shown while it is locked
+    readonly flavour: string // shown once it is earned
+    // The unlock (by id) that shows it while locked, so a layer's
+    // achievements stay out of sight until the layer is glimpsed. Earned
+    // ones always show.
+    readonly shownAfter?: string
+    readonly condition: AchievementCondition
+}
