@@ -65,3 +65,69 @@ test("with Bound memories owned, a seen category can be bound and changed", asyn
     fireEvent.click(screen.getByRole("button", { name: "Common work" }))
     assert.deepEqual(game.gameData.boundCategories, [])
 })
+
+async function loadVessels(...owned) {
+    const game = await renderComponent("PrestigeTab.tsx", "PrestigeTab")
+    Object.assign(game.gameData, {unmakeCount: 1, pactCount: 1})
+    for (const id of owned) game.gameData.ownedOffers.add(id)
+    game.ticks(1)
+    return game
+}
+
+const vesselRows = () => [...document.querySelectorAll(".vessel-row:not(.vessel-head)")].map(squash)
+
+test("the Vessels shop shows once time is unmade, with no board until a Vessel is bought", async () => {
+    await loadVessels()
+    assert.match(squash(document.querySelector("#vesselsShop .prestige-shop-head")), /Vessels.*Paid in souls\. Kept until apotheosis\./)
+    assert.match(squash(document.querySelector("#vesselsShop .prestige-row")), /^First vessel/)
+    assert.equal(screen.queryByRole("group", { name: "Vessels" }), null)
+})
+
+test("an empty Vessel is filled from the seen jobs and skills, then raised a level with souls", async () => {
+    const game = await loadVessels("first_vessel")
+    assert.match(vesselRows()[0], /lvl 0Bind a task to start$/)
+    const select = screen.getByRole("combobox", { name: "Fill the empty vessel" })
+    const options = [...select.querySelectorAll("option")].map(option => option.value)
+    assert.ok(options.includes("strength") && options.includes("beggar"), options.join(" "))
+    assert.ok(!options.includes("dark_influence") && !options.includes("cultist"), "categories not yet seen stay out of sight")
+
+    fireEvent.change(select, { target: { value: "strength" } })
+    assert.deepEqual(game.engine.getVessels(), [{ task: "strength", level: 0 }])
+    assert.match(vesselRows()[0], /^Strength.*0 \/ 1 souls.*lvl 0 \/ 10.*1 soul.*Release$/)
+
+    game.gameData.souls = 3.5
+    game.rerender()
+    fireEvent.click(screen.getByRole("button", { name: /Strength/ }))
+    fireEvent.click(screen.getByRole("button", { name: /Strength/ }))
+    assert.deepEqual(game.engine.getVessels(), [{ task: "strength", level: 2 }])
+    assert.equal(game.gameData.souls, 0.5)
+    assert.ok(screen.getByRole("button", { name: /Strength/ }).disabled, "level 3 costs 3 souls")
+
+    fireEvent.click(screen.getByRole("button", { name: "Release" }))
+    assert.deepEqual(game.engine.getVessels(), [{ task: null, level: 0 }])
+})
+
+test("a full Vessel says so", async () => {
+    const game = await loadVessels("first_vessel")
+    game.engine.bindVessel(0, "strength")
+    game.gameData.vessels[0].level = 10
+    game.gameData.souls = 100
+    game.rerender()
+    assert.match(vesselRows()[0], /^StrengthFull.*lvl 10 \/ 10.*At the cap/)
+    assert.ok(screen.getByRole("button", { name: /Strength/ }).disabled)
+})
+
+test("with Bound contract owned, an open Contract can be bound and changed", async () => {
+    const game = await loadVessels("bound_contract", "evils_due")
+    game.gameData.mostHeld.souls = 100 // Bound contract opens with 100 souls held
+    game.rerender()
+    const picker = screen.getByRole("group", { name: "Bound contracts" })
+    assert.deepEqual([...picker.querySelectorAll("button")].map(squash), ["Evil's due", "Inheritance", "Half-remembered dark", "Soul interest"],
+        "only Contracts that have opened")
+    fireEvent.click(screen.getByRole("button", { name: "Evil's due" }))
+    assert.deepEqual(game.gameData.boundContracts, ["evils_due"])
+    assert.match(squash(picker.parentElement), /Evil's due is bound · you can change it/)
+    game.gameData.ownedOffers.delete("evils_due")
+    game.rerender()
+    assert.match(squash(document.querySelector("#vesselsShop .prestige-binding")), /only a Contract you own survives/)
+})

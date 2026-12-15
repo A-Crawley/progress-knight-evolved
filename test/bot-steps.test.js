@@ -182,3 +182,25 @@ test("the bot favours Hellfire vigour among the Infernal arts", async () => {
     const {bot} = await loadBot()
     assert.equal(bot.SKILL_WEIGHTS.hellfire_vigour, 2)
 })
+
+test("the bot buys Vessels with souls, fills them with its jobs and raises them evenly, keeping its reserve", async () => {
+    const {game, bot} = await loadBot()
+    Object.assign(game.gameData, {unmakeCount: 2, souls: 400})
+    game.fastTicks(1)
+    game.gameData.lives.push({...game.gameData.lives.at(-1), age: 500}) // keep Unmake Time's 100 souls
+    bot.buyPrestige()
+    // The Contracts first (10 + 25 + 50 + 100), then the Vessels cheapest first (10 + 25 + 40);
+    // Bound contract (60) would leave less than 100
+    for (const id of ["first_vessel", "deeper_vessel", "second_vessel"]) assert.ok(game.api.ownsOffer(id), id)
+    assert.equal(game.api.ownsOffer("bound_contract"), false)
+    // 40 souls left above the reserve: levels 1 to 5 of each Vessel cost 30, and a 6th 6
+    assert.deepEqual(game.api.getVessels(), [{task: "chairman", level: 6}, {task: "duke_of_the_pit", level: 5}])
+    assert.equal(game.gameData.souls, 104)
+})
+
+test("the bot binds its dearest Contracts once it owns Bound contract", async () => {
+    const {game, bot} = await loadBot()
+    game.gameData.ownedOffers.add("bound_contract")
+    bot.buyPrestige()
+    assert.deepEqual(game.api.getBoundContracts(), ["ever_burning"])
+})

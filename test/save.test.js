@@ -366,6 +366,7 @@ test("older saves start with no prestige layers, and the evil held as the most e
         const saved = savedState(game)
         assert.equal(saved.version, game.api.SAVE_VERSION)
         assert.deepEqual(saved.boundCategories, [])
+        assert.deepEqual([saved.vessels, saved.boundContracts], [[], []])
         assert.deepEqual([saved.souls, saved.echoes, saved.divinity], [0, 0, 0])
         assert.deepEqual([saved.pactCount, saved.unmakeCount, saved.apotheosisCount], [0, 0, 0])
         assert.deepEqual(saved.mostHeld, { evil: 1, souls: 0, echoes: 0, divinity: 0 })
@@ -530,4 +531,42 @@ test("version 11 saves take the longest life from the lives since time was last 
     assert.equal(game.gameData.longestLife, 610)
     assert.deepEqual(Array.from(game.gameData.lives, entry => [entry.life, entry.echoes]), [[1, 0], [2, 0], [3, 0], [4, 0]],
         "lives from before echoes gained none, and bad echoes drop the life")
+})
+
+test("Vessels and bound contracts are saved and loaded, and bad ones are dropped", async () => {
+    const game = await loadGame()
+    for (const id of ["first_vessel", "second_vessel", "deeper_vessel", "bound_contract", "inheritance"]) game.gameData.ownedOffers.add(id)
+    game.api.bindVessel(0, "strength")
+    game.api.bindVessel(1, "chairman")
+    game.gameData.vessels[0].level = 20
+    game.api.setBoundContracts(["inheritance"])
+    game.gameData.paused = true
+    game.api.saveGameData()
+    const saved = savedState(game)
+    assert.deepEqual(saved.vessels, [{ task: "strength", level: 20 }, { task: "chairman", level: 0 }])
+    assert.deepEqual(saved.boundContracts, ["inheritance"])
+    const reloaded = await loadGame({ localStorage: { gameDataSave: game.window.localStorage.getItem("gameDataSave") } })
+    assert.deepEqual(reloaded.api.getVessels(), [{ task: "strength", level: 20 }, { task: "chairman", level: 0 }])
+    assert.deepEqual(reloaded.api.getBoundContracts(), ["inheritance"])
+
+    const empty = { task: null, level: 0 }
+    for (const [vessels, kept] of [
+        [[{ task: "nonsense", level: 5 }, { task: "strength", level: -1 }], [empty, { task: "strength", level: 0 }]],
+        [[{ task: "strength", level: 3 }, { task: "strength", level: 4 }], [{ task: "strength", level: 3 }, empty]],
+        [[null, { task: "strength", level: 2.5 }, { task: "chairman", level: 9 }], [empty, { task: "strength", level: 0 }]],
+        ["strength", []],
+    ]) {
+        const other = await loadGame({ localStorage: { gameDataSave: JSON.stringify({ ...saved, vessels, boundContracts: ["first_vessel", 3] }) } })
+        assert.deepEqual(other.gameData.vessels, kept, JSON.stringify(vessels))
+        assert.deepEqual(other.gameData.boundContracts, [], "only Contracts")
+        assert.equal(other.errors.length, 0, other.errors.join("\n"))
+    }
+})
+
+test("version 12 saves load with no Vessels", async () => {
+    const save = JSON.parse(v5Raw)
+    Object.assign(save, { version: 12, boundCategories: [], longestLife: 0 })
+    const game = await loadGame({ localStorage: { gameDataSave: JSON.stringify(save) } })
+    assert.deepEqual([game.gameData.vessels, game.gameData.boundContracts], [[], []])
+    assert.equal(savedState(game).version, 13)
 })

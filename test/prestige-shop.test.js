@@ -13,11 +13,10 @@ const OFFERS = JSON.parse(fs.readFileSync(path.join(import.meta.dirname, "fixtur
 const loadShops = () => loadEngine({offers: OFFERS})
 const ids = offers => offers.map(offer => offer.id)
 
-test("the game sells only Tithes and Contracts so far", async () => {
+test("the game sells Tithes, Contracts and Vessels so far", async () => {
     const game = await loadEngine()
-    assert.equal(game.api.getShopOffers("tithes").length, 10)
-    assert.equal(game.api.getShopOffers("contracts").length, 10)
-    for (const shop of ["vessels", "laws"]) assert.deepEqual(game.api.getShopOffers(shop), [])
+    for (const shop of ["tithes", "contracts", "vessels"]) assert.equal(game.api.getShopOffers(shop).length, 10, shop)
+    assert.deepEqual(game.api.getShopOffers("laws"), [])
 })
 
 test("Tithes and Contracts are paid in their own layer's currency, Vessels and Laws in the one below", async () => {

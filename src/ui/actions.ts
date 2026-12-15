@@ -7,7 +7,9 @@
 
 import { rebirthOne as engineRebirthOne, rebirthTwo as engineRebirthTwo, signPact as engineSignPact, unmakeTime as engineUnmakeTime,
     setAutoLearn as engineSetAutoLearn, setAutoPromote as engineSetAutoPromote, setAutoPurchase as engineSetAutoPurchase, setMisc, setPause, setProperty,
-    setSkillSkipped as engineSetSkillSkipped, setBoundCategories as engineSetBoundCategories, setTask, setTimeWarping } from "../game/engine.ts"
+    setSkillSkipped as engineSetSkillSkipped, setBoundCategories as engineSetBoundCategories, setTask, setTimeWarping,
+    bindVessel as engineBindVessel, raiseVessel as engineRaiseVessel, releaseVessel as engineReleaseVessel,
+    setBoundContracts as engineSetBoundContracts } from "../game/engine.ts"
 import { clearSave, importSave as engineImportSave } from "../game/save.ts"
 import { buyOffer as engineBuyOffer } from "../game/prestige.ts"
 import { requestRender } from "./gameStore.ts"
@@ -29,6 +31,10 @@ export type PlayerAction =
     | {type: "unmakeTime"}
     | {type: "buyOffer", id: string}
     | {type: "setBoundCategories", categories: string[]}
+    | {type: "bindVessel", slot: number, task: string}
+    | {type: "raiseVessel", slot: number}
+    | {type: "releaseVessel", slot: number}
+    | {type: "setBoundContracts", ids: string[]}
     | {type: "importSave"}
     | {type: "hardReset"}
 
@@ -109,6 +115,22 @@ export function buyOffer(id: string): void {
 
 export function setBoundCategories(categories: string[]): void {
     act({type: "setBoundCategories", categories}, () => engineSetBoundCategories(categories))
+}
+
+export function bindVessel(slot: number, task: string): void {
+    act({type: "bindVessel", slot, task}, () => engineBindVessel(slot, task))
+}
+
+export function raiseVessel(slot: number): void {
+    act({type: "raiseVessel", slot}, () => engineRaiseVessel(slot))
+}
+
+export function releaseVessel(slot: number): void {
+    act({type: "releaseVessel", slot}, () => engineReleaseVessel(slot))
+}
+
+export function setBoundContracts(ids: string[]): void {
+    act({type: "setBoundContracts", ids}, () => engineSetBoundContracts(ids))
 }
 
 // Imports a save and reloads the page; returns why not if it can't

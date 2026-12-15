@@ -13,6 +13,13 @@ export const lifeEnds: readonly LifeEnd[] = ["rebirth", "evil", "pact", "unmake"
 export type Currency = "evil" | "souls" | "echoes" | "divinity"
 export const currencies: readonly Currency[] = ["evil", "souls", "echoes", "divinity"]
 
+// A Vessel (a prestige offer, engine.ts): the job or skill bound to it, by
+// id, or null while it is empty, and the level that task starts every life at
+export interface Vessel {
+    task: string | null
+    level: number
+}
+
 export interface LifeBest {
     id: string
     level: number
@@ -66,6 +73,12 @@ export interface GameData {
     // binding Tithe owned (engine.ts, getBoundCategories)
     boundCategories: string[]
 
+    // The Vessels bought, one per slot owned (engine.ts, getVessels), and the
+    // Contracts that survive Unmake Time, one per bound contract owned
+    // (getBoundContracts). Both are lost at Apotheosis.
+    vessels: Vessel[]
+    boundContracts: string[] // offer ids
+
     lives: Life[] // finished lives, newest last
     lifePeakCoins: number // the most coins held in this life so far
     // The oldest age, in years, that a finished life reached since time was
@@ -116,6 +129,9 @@ export const gameData: GameData = {
     ownedOffers: new Set<string>(),
     // Saved since save version 11
     boundCategories: [],
+    // Saved since save version 13
+    vessels: [],
+    boundContracts: [],
 
     // Saved since save version 5
     lives: [],

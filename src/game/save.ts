@@ -3,9 +3,9 @@
 import { namesById, idsByName } from "./data.ts"
 import { gameData, MAX_LIVES } from "./state.ts"
 import { lifeEnds, currencies } from "./state.ts"
-import type { Life, LifeEnd, Currency } from "./state.ts"
+import type { Life, LifeEnd, Currency, Vessel } from "./state.ts"
 import { Job, Skill } from "./classes.ts"
-import { getTaskById, getItemById, initGameData, setAutoPromote, setAutoLearn, setAutoPurchase, setBoundCategories, setSkillSkipped } from "./engine.ts"
+import { getTaskById, getItemById, initGameData, setAutoPromote, setAutoLearn, setAutoPurchase, setBoundCategories, setBoundContracts, setSkillSkipped, getVesselSlotCount, vesselTasks } from "./engine.ts"
 import { getOffer } from "./prestige.ts"
 
 // When the game was last saved successfully, for the Settings tab. It isn't
@@ -115,6 +115,8 @@ function startNewGame(): void {
         mostHeld: {evil: 0, souls: 0, echoes: 0, divinity: 0},
         ownedOffers: new Set<string>(),
         boundCategories: [],
+        vessels: [],
+        boundContracts: [],
         lives: [],
         lifePeakCoins: 0,
         longestLife: 0,
@@ -152,9 +154,11 @@ export function exportSave(): string {
 //   11     - adds the categories bound by Bound memories and the bindings
 //   12     - adds the longest life since time was last unmade, and each
 //            life's echoes gained (lives without it gained none)
+//   13     - adds the Vessels (each one's task and level) and the Contracts
+//            bound to survive Unmake Time
 // ---------------------------------------------------------------------------
 
-export const SAVE_VERSION = 12
+export const SAVE_VERSION = 13
 
 // What each version of a save looks like, as the game wrote it. A save read
 // from storage or imported by the player is only checked as far as
@@ -242,9 +246,14 @@ export interface SaveV12 extends Omit<SaveV11, "version"> {
     version: 12
     longestLife: number // years
 }
-type AnySave = LegacySave | SaveV2 | SaveV3 | SaveV4 | SaveV5 | SaveV10 | SaveV11 | SaveV12
+export interface SaveV13 extends Omit<SaveV12, "version"> {
+    version: 13
+    vessels: Vessel[] // tasks by id
+    boundContracts: string[] // offer ids
+}
+type AnySave = LegacySave | SaveV2 | SaveV3 | SaveV4 | SaveV5 | SaveV10 | SaveV11 | SaveV12 | SaveV13
 
-export function serializeGameData(): SaveV12 {
+export function serializeGameData(): SaveV13 {
     const tasks: Record<string, SavedTask> = {}
     for (const name in gameData.taskData) {
         const task = gameData.taskData[name]
@@ -289,12 +298,14 @@ export function serializeGameData(): SaveV12 {
         ownedOffers: Array.from(gameData.ownedOffers),
         boundCategories: [...gameData.boundCategories],
         longestLife: gameData.longestLife,
+        vessels: gameData.vessels.map(vessel => ({...vessel})),
+        boundContracts: [...gameData.boundContracts],
     }
 }
 
 // Converts any supported save into the current format. Throws if the save
 // can't be understood.
-export function migrateSave(input: unknown): SaveV12 {
+export function migrateSave(input: unknown): SaveV13 {
     if (input === null || typeof input !== "object" || Array.isArray(input)) {
         throw new Error("Save is not an object")
     }
@@ -309,6 +320,7 @@ export function migrateSave(input: unknown): SaveV12 {
     if (save.version === 5) save = migrateV5ToV10(save)
     if (save.version === 10) save = migrateV10ToV11(save)
     if (save.version === 11) save = migrateV11ToV12(save)
+    if (save.version === 12) save = migrateV12ToV13(save)
 
     if (save.version > SAVE_VERSION) {
         throw new Error("Save is from a newer version of the game")
@@ -439,7 +451,12 @@ function migrateV11ToV12(save: SaveV11): SaveV12 {
     return Object.assign({}, save, {version: 12 as const, longestLife})
 }
 
-function validateSave(save: SaveV12): void {
+// Version 12 had no Vessels
+function migrateV12ToV13(save: SaveV12): SaveV13 {
+    return Object.assign({}, save, {version: 13 as const, vessels: [], boundContracts: []})
+}
+
+function validateSave(save: SaveV13): void {
     for (const key of ["coins", "days"] as const) {
         if (!isFiniteNumber(save[key])) throw new Error("Save has an invalid " + key)
     }
@@ -455,7 +472,7 @@ function isFiniteNumber(value: unknown): value is number {
 // Applies a current-format save on top of freshly initialised gameData.
 // Anything the save doesn't have, or that no longer exists in the game,
 // keeps its default value.
-function applySaveData(save: SaveV12): void {
+function applySaveData(save: SaveV13): void {
     for (const key of ["coins", "days", "evil", "rebirthOneCount", "rebirthTwoCount"] as const) {
         const value: unknown = save[key]
         if (isFiniteNumber(value)) gameData[key] = value
@@ -528,6 +545,18 @@ function applySaveData(save: SaveV12): void {
     if (Array.isArray(save.boundCategories)) {
         setBoundCategories(save.boundCategories.filter((category): category is string => typeof category === "string"))
     }
+    if (Array.isArray(save.boundContracts)) {
+        setBoundContracts(save.boundContracts.filter((id): id is string => typeof id === "string"))
+    }
+    // As many Vessels as the slots owned. One whose task the game no longer
+    // has, or that repeats another's, is kept empty; a level that isn't a
+    // whole count is 0.
+    if (Array.isArray(save.vessels)) {
+        gameData.vessels = save.vessels.slice(0, getVesselSlotCount()).map(readVessel)
+        gameData.vessels.forEach((vessel, slot) => {
+            if (gameData.vessels.findIndex(other => other.task == vessel.task) != slot) gameData.vessels[slot] = {task: null, level: 0}
+        })
+    }
 
     const automation = save.automation
     if (automation && typeof automation === "object") {
@@ -559,6 +588,13 @@ function readLife(value: unknown): Life | undefined {
     const echoes = life.echoes === undefined ? 0 : life.echoes
     if (!isCount(echoes)) return undefined
     return {life: life.life, end: life.end as LifeEnd, age: life.age, job, skill, peakCoins: life.peakCoins, evil: life.evil, souls, echoes}
+}
+
+function readVessel(value: unknown): Vessel {
+    if (value === null || typeof value !== "object") return {task: null, level: 0}
+    const vessel = value as Record<string, unknown>
+    if (typeof vessel.task !== "string" || !vesselTasks.includes(vessel.task)) return {task: null, level: 0}
+    return {task: vessel.task, level: isCount(vessel.level) && Number.isInteger(vessel.level) ? vessel.level : 0}
 }
 
 function readBest(value: unknown): Life["job"] | undefined {

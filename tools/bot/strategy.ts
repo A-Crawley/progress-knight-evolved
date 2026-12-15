@@ -14,12 +14,15 @@
 //   to Elite knight. Only with Elite knight reached in this life, the Arcane
 //   Association: each Arcane job up to the level the next one needs, and
 //   otherwise whichever unlocked job pays most right now.
-// - Buy every open Tithe and Contract it can afford, cheapest first, as long
+// - Buy every open Tithe, Contract and Vessel it can afford, cheapest first, as long
 //   as it still holds enough evil and souls for every skill it has opened
 //   (reserveOf) and, once its lives reach 300, the Pact's 2,500 evil, and
 //   once they reach 500, Unmake Time's 100 souls; and
 //   bind Magic, then Dark magic, then the Arcane Association (Mana control,
-//   Immortality and the lifespan skills carry its route).
+//   Immortality and the lifespan skills carry its route). Fill the Vessels
+//   with the jobs slowest to regrow (VESSEL_TASKS) and raise the lowest one
+//   a level at a time while it keeps the soul reserve, and bind the dearest
+//   Contracts to survive Unmake Time (BOUND_CONTRACTS).
 // - At the end of a life, unmake time if it's ready (100 souls at 500) and
 //   lifespan has levelled off; else sign the Pact if it's ready (2,500 evil
 //   at 300), the first time and then whenever lifespan has levelled off;
@@ -28,6 +31,7 @@
 import { itemCategories, jobs, namesById, skills, unlocks } from "../../src/game/data.ts"
 import { gameData } from "../../src/game/state.ts"
 import { getOpenOffers, buyOffer, ownsOffer } from "../../src/game/prestige.ts"
+import { bindVessel, getVesselLevelCost, getVessels, raiseVessel, setBoundContracts } from "../../src/game/engine.ts"
 import { getIncome, getLifeNumber, setBoundCategories, isAutoPurchaseAvailable, isPactReady, isUnlocked, isUnmakeReady, rebirthOne, rebirthTwo, setAutoPurchase, signPact, unmakeTime, update } from "../../src/game/engine.ts"
 import { applyStatBoosts, getLifespan, isAlive, updateSpeed } from "../../src/game/rules.ts"
 import type { Job, Skill } from "../../src/game/classes.ts"
@@ -156,8 +160,15 @@ export function chooseSkill(): void {
 // The categories the bot binds, in order, as far as its bindings go
 export const BOUND_CATEGORIES = ["Magic", "Dark magic", "The Arcane Association"]
 
-// The shops the bot buys from, each paid in its own currency
-const PRESTIGE_SHOPS = ["tithes", "contracts"] as const
+// The jobs the bot puts in its Vessels, in order: the ones slowest to
+// regrow. Chairman 100 also opens Cultist at once.
+export const VESSEL_TASKS = ["chairman", "duke_of_the_pit", "hellbinder", "master_wizard"]
+
+// The Contracts the bot keeps through Unmake Time: the dearest ones
+export const BOUND_CONTRACTS = ["ever_burning", "deeper_pact"]
+
+// The shops the bot buys from, and what each is paid in
+const PRESTIGE_SHOPS = {tithes: "evil", contracts: "souls", vessels: "souls"} as const
 
 // The skills' gates in each currency: Dark magic opens by evil held, the
 // Infernal arts by souls held
@@ -197,8 +208,7 @@ export function reserveOf(currency: "evil" | "souls"): number {
 // cheapest first in each shop, then its bindings. Steward's ledger, a
 // Contract, turns auto-purchase on (step).
 export function buyPrestige(): void {
-    for (const shop of PRESTIGE_SHOPS) {
-        const currency = shop == "tithes" ? "evil" : "souls"
+    for (const [shop, currency] of Object.entries(PRESTIGE_SHOPS) as [keyof typeof PRESTIGE_SHOPS, "evil" | "souls"][]) {
         const reserve = reserveOf(currency)
         const offers = getOpenOffers(shop).filter(offer => !ownsOffer(offer.id)).sort((a, b) => a.cost - b.cost)
         for (const offer of offers) {
@@ -206,6 +216,23 @@ export function buyPrestige(): void {
         }
     }
     setBoundCategories(BOUND_CATEGORIES)
+    setBoundContracts(BOUND_CONTRACTS)
+    fillVessels()
+}
+
+// Binds VESSEL_TASKS to the empty Vessels, then raises the lowest Vessel a
+// level at a time while the souls left keep the reserve
+export function fillVessels(): void {
+    getVessels().forEach((vessel, slot) => {
+        const task = VESSEL_TASKS.find(id => !getVessels().some(other => other.task == id))
+        if (vessel.task === null && task) bindVessel(slot, task)
+    })
+    const reserve = reserveOf("souls")
+    for (;;) {
+        const vessels = getVessels()
+        const lowest = vessels.reduce((best, vessel, slot) => vessel.level < vessels[best].level ? slot : best, 0)
+        if (vessels.length == 0 || gameData.souls - getVesselLevelCost(vessels[lowest].level + 1) < reserve || !raiseVessel(lowest)) break
+    }
 }
 
 // One game step, choosing first when it's time to
