@@ -23,10 +23,11 @@ export interface Vessel {
 // The Scriptorium (scriptorium.ts). Nothing in it is ever reset.
 export interface Scriptorium {
     insight: number // held: what no scribe has put into a study yet
-    studied: Set<string> // the finished studies (ids)
-    // The Insight put into each study started and not finished, by id. A
-    // study is here from when a scribe first starts it, so its extra cost
-    // is only ever paid once.
+    // The volumes finished of each study (by id) with at least one
+    volumes: Record<string, number>
+    // The Insight put into the next volume of each study started, by id. A
+    // study is here from when a scribe first starts the volume, so its
+    // extra cost is only paid once a volume.
     progress: Record<string, number>
     // The study (by id) each scribe works on, or null while one is free.
     // There may be fewer entries than scribes (getScribes, scriptorium.ts).
@@ -122,7 +123,7 @@ export interface GameData {
 
 // An empty Scriptorium, as a new game has
 export function newScriptorium(): Scriptorium {
-    return {insight: 0, studied: new Set<string>(), progress: Object.create(null), scribes: []}
+    return {insight: 0, volumes: Object.create(null), progress: Object.create(null), scribes: []}
 }
 
 // The current job, skill, items and the requirements only exist once

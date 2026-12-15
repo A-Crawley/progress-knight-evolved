@@ -1,8 +1,9 @@
 // The Scriptorium: a research tree that no reset touches. Insight builds up
 // while the player lives (engine.ts, getInsightRate), and scribes put it into
-// studies, one study each. A finished study's effect lasts for good. When a
-// study finishes its scribe waits for the player to choose the next one:
-// there is no queue.
+// studies, one study each. A study can have volumes, studied one after
+// another, each dearer than the last. A finished volume's effect lasts for
+// good. When a volume is finished its scribe waits for the player to choose
+// the next study: there is no queue.
 //
 // Only reads data.ts and state.ts, so rules.ts can use it for study boosts.
 
@@ -12,6 +13,10 @@ import type { GlobalStat, StudyBranch, StudyDefinition, StudyReset } from "./typ
 
 // The studies that each add a scribe to the one the Scriptorium starts with
 export const SCRIBE_STUDIES = ["second_scribe", "third_scribe"]
+
+// Each volume of a study costs this many times the one before. A
+// placeholder for balancing (GAME-136).
+export const VOLUME_COST_GROWTH = 2
 
 const studyResets: readonly StudyReset[] = ["rebirthOneCount", "rebirthTwoCount", "pactCount", "unmakeCount", "apotheosisCount"]
 const extraCurrencies = ["evil", "souls", "echoes"]
@@ -26,6 +31,10 @@ export function checkStudies(definitions: readonly StudyDefinition[]): void {
         byId.set(study.id, study)
         if (!(study.branch in studyBranches)) throw new Error("Study " + study.id + " is in unknown branch " + study.branch)
         if (!isAmount(study.cost) || study.cost == 0) throw new Error("Study " + study.id + " has an invalid cost")
+        const volumes = study.volumes ?? 1
+        if (!Number.isInteger(volumes) || volumes < 1 || (volumes > 1 && !study.effect.boost)) {
+            throw new Error("Study " + study.id + " has an invalid number of volumes")
+        }
         if (study.extraCost && (!extraCurrencies.includes(study.extraCost.currency) || !isAmount(study.extraCost.amount))) {
             throw new Error("Study " + study.id + " has an invalid extra cost")
         }
@@ -79,8 +88,34 @@ export function isScriptoriumOpen(): boolean {
     return gameData.requirements[namesById["arcane_glimpse"]].completed
 }
 
+// The volumes of a study finished so far
+export function getVolumes(id: string): number {
+    return gameData.scriptorium.volumes[id] ?? 0
+}
+
+export function getMaxVolumes(study: StudyDefinition): number {
+    return study.volumes ?? 1
+}
+
+// Whether at least one volume of a study is finished: what other studies
+// that need it, and the features, ask for
 export function isStudied(id: string): boolean {
-    return gameData.scriptorium.studied.has(id)
+    return getVolumes(id) > 0
+}
+
+// Whether every volume of a study is finished, so there is nothing left to study
+export function isStudyComplete(study: StudyDefinition): boolean {
+    return getVolumes(study.id) >= getMaxVolumes(study)
+}
+
+// The Insight a volume (from 1) of a study costs
+export function getVolumeCost(study: StudyDefinition, volume: number): number {
+    return study.cost * VOLUME_COST_GROWTH ** (volume - 1)
+}
+
+// The Insight the next volume of a study costs (the last one's, once complete)
+export function getStudyCost(study: StudyDefinition): number {
+    return getVolumeCost(study, Math.min(getVolumes(study.id) + 1, getMaxVolumes(study)))
 }
 
 // Whether every requirement of a study is met. Finished studies and resets
@@ -117,14 +152,16 @@ export function isStudyActive(id: string): boolean {
     return getActiveStudies().includes(id)
 }
 
-// The Insight put into a study so far: all of its cost once finished
+// The Insight put into a study's next volume so far: all of its cost once
+// the study is complete
 export function getStudyProgress(id: string): number {
     const study = getStudy(id)
     if (!study) return 0
-    return isStudied(id) ? study.cost : gameData.scriptorium.progress[id] ?? 0
+    return isStudyComplete(study) ? getStudyCost(study) : gameData.scriptorium.progress[id] ?? 0
 }
 
-// Whether a study's extra cost still has to be paid: not once it is started
+// Whether a study's extra cost still has to be paid: not once its next
+// volume is started
 function owesExtraCost(study: StudyDefinition): boolean {
     return study.extraCost !== undefined && !(study.id in gameData.scriptorium.progress)
 }
@@ -136,11 +173,11 @@ export function isScribeWaiting(): boolean {
 }
 
 // Whether a free scribe can start on a study now: the Scriptorium is open,
-// the study's requirements are met, it isn't finished or being worked on,
-// and its extra cost, if still owed, can be paid
+// the study's requirements are met, it has a volume left and isn't being
+// worked on, and its extra cost, if still owed, can be paid
 export function canStartStudy(id: string): boolean {
     const study = getStudy(id)
-    if (!study || !isScriptoriumOpen() || isStudied(id) || isStudyActive(id) || !meetsStudyRequirements(study)) return false
+    if (!study || !isScriptoriumOpen() || isStudyComplete(study) || isStudyActive(id) || !meetsStudyRequirements(study)) return false
     if (getFreeScribeCount() == 0) return false
     if (owesExtraCost(study)) {
         const extraCost = study.extraCost as NonNullable<StudyDefinition["extraCost"]>
@@ -149,8 +186,8 @@ export function canStartStudy(id: string): boolean {
     return true
 }
 
-// Sets the first free scribe to work on a study, paying its extra cost the
-// first time. Returns whether it was started.
+// Sets the first free scribe to work on a study's next volume, paying its
+// extra cost the first time. Returns whether it was started.
 export function startStudy(id: string): boolean {
     if (!canStartStudy(id)) return false
     const study = getStudy(id) as StudyDefinition
@@ -174,7 +211,7 @@ export function stopStudy(id: string): void {
 // Adds Insight to what is held, then shares what is held evenly between the
 // studies being worked on. A study takes no more than it still needs; what
 // it leaves is shared between the others, and what no study needs is held.
-// A finished study frees its scribe.
+// A finished volume frees its scribe.
 export function progressStudies(insight: number): void {
     const scriptorium = gameData.scriptorium
     scriptorium.insight += insight
@@ -182,11 +219,11 @@ export function progressStudies(insight: number): void {
     while (active.length > 0 && scriptorium.insight > 0) {
         const share = scriptorium.insight / active.length
         for (const id of active) {
-            const study = getStudy(id) as StudyDefinition
-            const taken = Math.min(share, study.cost - scriptorium.progress[id])
+            const cost = getStudyCost(getStudy(id) as StudyDefinition)
+            const taken = Math.min(share, cost - scriptorium.progress[id])
             scriptorium.progress[id] += taken
             scriptorium.insight -= taken
-            if (scriptorium.progress[id] >= study.cost) finishStudy(id)
+            if (scriptorium.progress[id] >= cost) finishVolume(id)
         }
         const stillActive = getActiveStudies()
         // Every study took its whole share, so nothing is left over
@@ -197,18 +234,26 @@ export function progressStudies(insight: number): void {
     if (scriptorium.insight < 0) scriptorium.insight = 0
 }
 
-function finishStudy(id: string): void {
+function finishVolume(id: string): void {
     stopStudy(id)
     delete gameData.scriptorium.progress[id]
-    gameData.scriptorium.studied.add(id)
+    gameData.scriptorium.volumes[id] = getVolumes(id) + 1
 }
 
 // The studies that boost stats, in definition order
 export const boostingStudies = studies.filter(study => study.effect.boost)
 
-// A study's boost multiplier once finished, and 1 until then
+// A study's boost with this many volumes finished (its own by default): 1
+// with none. Each volume adds the first one's boost again, so ×1.5 becomes
+// ×2 with two; a reduction multiplies again, so ×0.9 becomes ×0.81.
+export function getVolumeMultiplier(study: StudyDefinition, volumes = getVolumes(study.id)): number {
+    const multiplier = study.effect.multiplier as number
+    return multiplier < 1 ? multiplier ** volumes : 1 + (multiplier - 1) * volumes
+}
+
+// A study's boost multiplier, for the stat it boosts
 export function getStudyEffect(study: StudyDefinition): () => number {
-    return () => isStudied(study.id) ? study.effect.multiplier as number : 1
+    return () => getVolumeMultiplier(study)
 }
 
 // The product of every finished study's boost to a global stat
