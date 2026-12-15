@@ -595,7 +595,7 @@ test("version 13 saves load with no achievements, and earn what their state alre
 test("the Scriptorium is saved, and what the game no longer has is dropped", async () => {
     const game = await loadGame({ studies: STUDIES })
     game.gameData.requirements["Arcane glimpse"].completed = true
-    game.gameData.scriptorium.studied.add("second_scribe")
+    game.gameData.scriptorium.volumes.second_scribe = 1
     game.api.startStudy("test_first")
     game.api.startStudy("test_insight")
     game.api.progressStudies(40)
@@ -603,19 +603,19 @@ test("the Scriptorium is saved, and what the game no longer has is dropped", asy
     game.gameData.paused = true
     game.api.saveGameData()
     const saved = savedState(game)
-    assert.deepEqual(saved.scriptorium, { insight: 0, studied: ["second_scribe"], progress: { test_first: 20, test_insight: 20 }, scribes: ["test_first", null] })
+    assert.deepEqual(saved.scriptorium, { insight: 0, volumes: { second_scribe: 1 }, progress: { test_first: 20, test_insight: 20 }, scribes: ["test_first", null] })
     const reloaded = await loadGame({ studies: STUDIES, localStorage: { gameDataSave: game.window.localStorage.getItem("gameDataSave") } })
     assert.deepEqual(savedState(reloaded).scriptorium, saved.scriptorium)
 
     const odd = {
         insight: 7,
-        studied: ["test_first", "nonsense", 3],
+        volumes: { test_first: 5, nonsense: 1, test_insight: 1.5, second_scribe: 0 },
         progress: { test_first: 50, test_insight: 999, nonsense: 5, test_evil: -1 },
         scribes: ["test_first", "test_insight", "test_insight"],
     }
     const other = await loadGame({ studies: STUDIES, localStorage: { gameDataSave: JSON.stringify({ ...saved, scriptorium: odd }) } })
-    assert.deepEqual(savedState(other).scriptorium, { insight: 7, studied: ["test_first"], progress: { test_insight: 50 }, scribes: [null] },
-        "unknown studies dropped, a finished study has no progress, progress at most the cost, and one scribe without the second")
+    assert.deepEqual(savedState(other).scriptorium, { insight: 7, volumes: { test_first: 3 }, progress: { test_insight: 50 }, scribes: [null] },
+        "unknown studies and odd volumes dropped, volumes at most the study's, a complete study has no progress, progress at most the cost, and one scribe without the second")
     assert.equal(other.errors.length, 0, other.errors.join("\n"))
     const negative = await loadGame({ studies: STUDIES, localStorage: { gameDataSave: JSON.stringify({ ...saved, scriptorium: { ...odd, insight: -5 } }) } })
     assert.equal(negative.gameData.scriptorium.insight, 0)
@@ -625,6 +625,6 @@ test("version 14 saves load with an empty Scriptorium", async () => {
     const save = JSON.parse(v5Raw)
     Object.assign(save, { version: 14, boundCategories: [], longestLife: 0, vessels: [], boundContracts: [], achievements: [] })
     const game = await loadGame({ localStorage: { gameDataSave: JSON.stringify(save) } })
-    assert.deepEqual(savedState(game).scriptorium, { insight: 0, studied: [], progress: {}, scribes: [] })
+    assert.deepEqual(savedState(game).scriptorium, { insight: 0, volumes: {}, progress: {}, scribes: [] })
     assert.equal(savedState(game).version, 15)
 })

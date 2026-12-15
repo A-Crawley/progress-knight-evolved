@@ -106,14 +106,39 @@ test("a finished study keeps its effect, frees its scribe and leaves what it did
     assert.equal(game.api.isStudied("test_first"), true)
     assert.deepEqual(game.api.getScribes(), [null], "the scribe waits for the next study")
     assert.equal(game.gameData.scriptorium.insight, 30)
-    assert.equal(game.api.getStudyProgress("test_first"), 100)
+    assert.equal(game.api.getStudyProgress("test_first"), 0, "the next volume starts empty")
     assert.equal(game.api.getLifespan(), lifespan * 2)
-    assert.equal(game.api.canStartStudy("test_first"), false, "a study is only finished once")
+    game.gameData.scriptorium.insight = 0
+    game.api.startStudy("test_insight")
+    game.api.progressStudies(50)
+    assert.equal(game.api.canStartStudy("test_insight"), false, "a study of one volume is only finished once")
+})
+
+test("each volume of a study costs more than the last and adds its boost again", async () => {
+    const game = await loadScriptorium()
+    const study = game.api.getStudy("test_first")
+    const lifespan = game.api.getLifespan()
+    assert.deepEqual([1, 2, 3].map(volume => game.api.getVolumeCost(study, volume)), [100, 100 * game.api.VOLUME_COST_GROWTH, 100 * game.api.VOLUME_COST_GROWTH ** 2])
+    for (const volume of [1, 2, 3]) {
+        assert.equal(game.api.startStudy("test_first"), true, "volume " + volume)
+        game.api.progressStudies(game.api.getVolumeCost(study, volume))
+        assert.equal(game.api.getVolumes("test_first"), volume)
+        assert.equal(game.api.getLifespan(), lifespan * (1 + volume), "×2, ×3, ×4")
+    }
+    assert.equal(game.api.isStudyComplete(study), true)
+    assert.equal(game.api.canStartStudy("test_first"), false, "no volume left")
+    assert.equal(game.api.getStudyProgress("test_first"), game.api.getVolumeCost(study, 3), "a complete study's bar is full")
+})
+
+test("a reduction multiplies again with each volume", async () => {
+    const game = await loadEngine()
+    const study = {id: "cut", name: "Cut", description: "", branch: "ledgers", cost: 1, volumes: 3, requires: [], effect: {boost: {stat: "expense", of: "items"}, multiplier: 0.9}}
+    assert.deepEqual([0, 1, 2].map(volumes => +game.api.getVolumeMultiplier(study, volumes).toFixed(4)), [1, 0.9, 0.81])
 })
 
 test("Insight is shared evenly between the studies being worked on", async () => {
     const game = await loadScriptorium()
-    game.gameData.scriptorium.studied.add("second_scribe")
+    game.gameData.scriptorium.volumes.second_scribe = 1
     assert.equal(game.api.getScribeCount(), 2)
     game.api.startStudy("test_first")
     game.api.startStudy("test_insight")
@@ -132,7 +157,7 @@ test("a study waits for its requirements: another study, or a reset", async () =
     const game = await loadScriptorium()
     assert.equal(game.api.canStartStudy("test_second"), false)
     assert.equal(game.api.canStartStudy("test_pact"), false)
-    game.gameData.scriptorium.studied.add("test_first")
+    game.gameData.scriptorium.volumes.test_first = 1
     assert.equal(game.api.canStartStudy("test_second"), true)
     game.api.signPact()
     game.gameData.requirements["Arcane glimpse"].completed = true
@@ -165,9 +190,9 @@ test("finished studies boost stats like offers do", async () => {
     setSkillLevels(game, 9)
     const strength = game.gameData.taskData["Strength"]
     const xp = strength.getXpGain()
-    game.gameData.scriptorium.studied.add("test_first")
-    game.gameData.scriptorium.studied.add("test_second")
-    game.gameData.scriptorium.studied.add("test_insight")
+    game.gameData.scriptorium.volumes.test_first = 1
+    game.gameData.scriptorium.volumes.test_second = 1
+    game.gameData.scriptorium.volumes.test_insight = 1
     assert.equal(strength.getXpGain(), Math.round(xp * 3))
     close(game.api.getInsightRate(), 2, "Insight ×2")
 })
@@ -182,13 +207,13 @@ test("a second scribe study adds a scribe", async () => {
 
 test("no reset touches the Scriptorium", async () => {
     const game = await loadScriptorium()
-    game.gameData.scriptorium.studied.add("second_scribe")
+    game.gameData.scriptorium.volumes.second_scribe = 1
     game.api.startStudy("test_first")
     game.api.startStudy("test_insight")
     game.api.progressStudies(40)
     game.api.stopStudy("test_insight")
     game.gameData.scriptorium.insight = 7
-    const snapshot = () => JSON.stringify({...game.gameData.scriptorium, studied: [...game.gameData.scriptorium.studied]})
+    const snapshot = () => JSON.stringify(game.gameData.scriptorium)
     const before = snapshot()
     for (const reset of ["rebirthOne", "rebirthTwo", "signPact", "unmakeTime", "apotheosis"]) {
         game.api[reset]()
@@ -203,6 +228,8 @@ test("checkStudies rejects repeated ids, unknown requirements and cycles", async
     assert.throws(() => game.api.checkStudies([study("a"), study("a")]), /defined twice/)
     assert.throws(() => game.api.checkStudies([{...study("a"), branch: "eras"}]), /unknown branch/)
     assert.throws(() => game.api.checkStudies([{...study("a"), cost: 0}]), /invalid cost/)
+    assert.throws(() => game.api.checkStudies([{...study("a"), volumes: 2}]), /invalid number of volumes/, "a feature has one volume")
+    assert.throws(() => game.api.checkStudies([{...study("a"), volumes: 1.5, effect: {boost: {stat: "lifespan"}, multiplier: 2}}]), /invalid number of volumes/)
     assert.throws(() => game.api.checkStudies([{...study("a"), extraCost: {currency: "coins", amount: 1}}]), /invalid extra cost/)
     assert.throws(() => game.api.checkStudies([study("a", [{study: "b"}])]), /unknown study b/)
     assert.throws(() => game.api.checkStudies([study("a", [{resets: "eraCount", count: 1}])]), /invalid reset/)
