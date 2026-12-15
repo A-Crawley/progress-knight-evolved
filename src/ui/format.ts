@@ -81,3 +81,16 @@ export function describeAge(seconds: number): string {
     if (seconds < 3600) return plural(Math.floor(seconds / 60), "minute")
     return plural(Math.floor(seconds / 3600), "hour")
 }
+
+// A length of real time, to the minute past an hour and to the second
+// under one: "2h 05m", "12m 30s", "45s"
+export function formatDuration(seconds: number): string {
+    const total = Math.max(0, Math.ceil(seconds))
+    const hours = Math.floor(total / 3600)
+    const minutes = Math.floor(total % 3600 / 60)
+    const rest = total % 60
+    const pad = (n: number) => String(n).padStart(2, "0")
+    if (hours > 0) return hours + "h " + pad(minutes) + "m"
+    if (minutes > 0) return minutes + "m " + pad(rest) + "s"
+    return rest + "s"
+}

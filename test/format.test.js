@@ -2,7 +2,7 @@
 
 import { test } from "vitest"
 import assert from "node:assert/strict"
-import { format, formatCoins } from "../src/ui/format.ts"
+import { format, formatCoins, formatDuration } from "../src/ui/format.ts"
 
 test("numbers below 1000 are shown as-is", async () => {
     assert.equal(format(0), 0)
@@ -57,4 +57,12 @@ test("each coin part has its colour; copper has none when there is no copper", a
     assert.deepEqual(formatCoins(123456789).map(part => part.color), ["var(--pk-coin-p)", "var(--pk-coin-g)", "var(--pk-coin-s)", "var(--pk-coin-c)"])
     assert.equal(formatCoins(100)[3].color, undefined)
     assert.equal(formatCoins(0)[3].color, "var(--pk-coin-c)")
+})
+
+test("formatDuration shows hours and minutes, or minutes and seconds", () => {
+    assert.equal(formatDuration(45), "45s")
+    assert.equal(formatDuration(44.2), "45s", "rounded up, so it never reads 0s too soon")
+    assert.equal(formatDuration(12 * 60 + 30), "12m 30s")
+    assert.equal(formatDuration(2 * 3600 + 5 * 60 + 59), "2h 05m")
+    assert.equal(formatDuration(-3), "0s")
 })
