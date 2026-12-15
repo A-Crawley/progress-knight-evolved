@@ -2,8 +2,9 @@
 // how far each life got: lifespan, the age it reached, the real time it
 // would take a player (with and without time warping), the best job pay and
 // the Arcane, Dark magic and Infernal arts levels. It ends with a milestone
-// summary: the first life, and the real time, to reach each amount of evil
-// and souls, each age, each Pact and each Unmake Time.
+// summary: the first life, and the real time, to reach each amount of evil,
+// souls and echoes, each age, each Pact and each Unmake Time, and then each
+// cycle between Unmake Times: its lives, time, oldest age and echoes.
 //
 //   npm run bot -- [--lives 40] [--minutes 10] [--evil 500] [--out lives.jsonl]
 //
@@ -14,7 +15,7 @@ import fs from "node:fs"
 import { parseArgs } from "node:util"
 import { initGameData } from "../../src/game/engine.ts"
 import { gameData } from "../../src/game/state.ts"
-import { milestones } from "./milestones.ts"
+import { cycles, milestones } from "./milestones.ts"
 import { playLife } from "./strategy.ts"
 
 const {values} = parseArgs({options: {
@@ -65,6 +66,13 @@ function milestoneRow(milestone) {
     return "  " + amount.padEnd(12) + reached
 }
 
+function cycleRow(cycle) {
+    return "  " + ("cycle " + cycle.cycle).padEnd(10) + (cycle.lives + " lives").padEnd(11)
+        + hours(cycle.seconds).padStart(8) + "  oldest " + cycle.oldest.toFixed(0).padEnd(6)
+        + (cycle.pacts + " Pacts").padEnd(10) + "echoes " + cycle.echoesAfter
+        + (cycle.unmade ? "" : "  (run ended)")
+}
+
 initGameData()
 const started = Date.now()
 const reports = []
@@ -78,3 +86,6 @@ out?.end()
 
 console.log("\nMilestones (first life, and real time to the end of it)")
 for (const milestone of milestones(reports)) console.log(milestoneRow(milestone))
+
+console.log("\nCycles (from one Unmake Time to the next)")
+for (const cycle of cycles(reports)) console.log(cycleRow(cycle))
