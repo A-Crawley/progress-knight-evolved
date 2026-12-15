@@ -1,12 +1,13 @@
 // Saving, loading, importing and exporting game data.
 
 import { namesById, idsByName, achievements } from "./data.ts"
-import { gameData, MAX_LIVES } from "./state.ts"
+import { gameData, MAX_LIVES, newScriptorium } from "./state.ts"
 import { lifeEnds, currencies } from "./state.ts"
 import type { Life, LifeEnd, Currency, Vessel } from "./state.ts"
 import { Job, Skill } from "./classes.ts"
 import { getTaskById, getItemById, initGameData, setAutoPromote, setAutoLearn, setAutoPurchase, setBoundCategories, setBoundContracts, setSkillSkipped, getVesselSlotCount, vesselTasks } from "./engine.ts"
 import { getOffer } from "./prestige.ts"
+import { getStudy, getScribeCount } from "./scriptorium.ts"
 
 // When the game was last saved successfully, for the Settings tab. It isn't
 // part of the save.
@@ -118,6 +119,7 @@ function startNewGame(): void {
         vessels: [],
         boundContracts: [],
         achievements: new Set<string>(),
+        scriptorium: newScriptorium(),
         lives: [],
         lifePeakCoins: 0,
         longestLife: 0,
@@ -158,9 +160,11 @@ export function exportSave(): string {
 //   13     - adds the Vessels (each one's task and level) and the Contracts
 //            bound to survive Unmake Time
 //   14     - adds the achievements earned
+//   15     - adds the Scriptorium: Insight held, the studies finished, the
+//            progress of those started and what each scribe works on
 // ---------------------------------------------------------------------------
 
-export const SAVE_VERSION = 14
+export const SAVE_VERSION = 15
 
 // What each version of a save looks like, as the game wrote it. A save read
 // from storage or imported by the player is only checked as far as
@@ -257,9 +261,18 @@ export interface SaveV14 extends Omit<SaveV13, "version"> {
     version: 14
     achievements: string[] // ids (data.ts)
 }
-type AnySave = LegacySave | SaveV2 | SaveV3 | SaveV4 | SaveV5 | SaveV10 | SaveV11 | SaveV12 | SaveV13 | SaveV14
+export interface SaveV15 extends Omit<SaveV14, "version"> {
+    version: 15
+    scriptorium: {
+        insight: number
+        studied: string[] // study ids (data.ts)
+        progress: Record<string, number> // Insight put in, by study id
+        scribes: (string | null)[] // study ids
+    }
+}
+type AnySave = LegacySave | SaveV2 | SaveV3 | SaveV4 | SaveV5 | SaveV10 | SaveV11 | SaveV12 | SaveV13 | SaveV14 | SaveV15
 
-export function serializeGameData(): SaveV14 {
+export function serializeGameData(): SaveV15 {
     const tasks: Record<string, SavedTask> = {}
     for (const name in gameData.taskData) {
         const task = gameData.taskData[name]
@@ -307,12 +320,18 @@ export function serializeGameData(): SaveV14 {
         vessels: gameData.vessels.map(vessel => ({...vessel})),
         boundContracts: [...gameData.boundContracts],
         achievements: Array.from(gameData.achievements),
+        scriptorium: {
+            insight: gameData.scriptorium.insight,
+            studied: Array.from(gameData.scriptorium.studied),
+            progress: {...gameData.scriptorium.progress},
+            scribes: [...gameData.scriptorium.scribes],
+        },
     }
 }
 
 // Converts any supported save into the current format. Throws if the save
 // can't be understood.
-export function migrateSave(input: unknown): SaveV14 {
+export function migrateSave(input: unknown): SaveV15 {
     if (input === null || typeof input !== "object" || Array.isArray(input)) {
         throw new Error("Save is not an object")
     }
@@ -329,6 +348,7 @@ export function migrateSave(input: unknown): SaveV14 {
     if (save.version === 11) save = migrateV11ToV12(save)
     if (save.version === 12) save = migrateV12ToV13(save)
     if (save.version === 13) save = migrateV13ToV14(save)
+    if (save.version === 14) save = migrateV14ToV15(save)
 
     if (save.version > SAVE_VERSION) {
         throw new Error("Save is from a newer version of the game")
@@ -470,7 +490,12 @@ function migrateV13ToV14(save: SaveV13): SaveV14 {
     return Object.assign({}, save, {version: 14 as const, achievements: []})
 }
 
-function validateSave(save: SaveV14): void {
+// Version 14 had no Scriptorium, so it starts empty
+function migrateV14ToV15(save: SaveV14): SaveV15 {
+    return Object.assign({}, save, {version: 15 as const, scriptorium: {insight: 0, studied: [], progress: {}, scribes: []}})
+}
+
+function validateSave(save: SaveV15): void {
     for (const key of ["coins", "days"] as const) {
         if (!isFiniteNumber(save[key])) throw new Error("Save has an invalid " + key)
     }
@@ -486,7 +511,7 @@ function isFiniteNumber(value: unknown): value is number {
 // Applies a current-format save on top of freshly initialised gameData.
 // Anything the save doesn't have, or that no longer exists in the game,
 // keeps its default value.
-function applySaveData(save: SaveV14): void {
+function applySaveData(save: SaveV15): void {
     for (const key of ["coins", "days", "evil", "rebirthOneCount", "rebirthTwoCount"] as const) {
         const value: unknown = save[key]
         if (isFiniteNumber(value)) gameData[key] = value
@@ -579,6 +604,8 @@ function applySaveData(save: SaveV14): void {
         }
     }
 
+    applyScriptorium(save.scriptorium)
+
     const automation = save.automation
     if (automation && typeof automation === "object") {
         if (typeof automation.autoPromote === "boolean") setAutoPromote(automation.autoPromote)
@@ -589,6 +616,32 @@ function applySaveData(save: SaveV14): void {
                 if (getTaskById(id) instanceof Skill) setSkillSkipped(namesById[id], true)
             }
         }
+    }
+}
+
+// Studies the game no longer has are dropped, and so is the progress of a
+// finished study. The finished studies go first, as they say how many
+// scribes there are. A scribe keeps its study only if the study was started
+// and isn't finished or another scribe's.
+function applyScriptorium(saved: unknown): void {
+    if (saved === null || typeof saved !== "object") return
+    const {insight, studied, progress, scribes} = saved as Record<string, unknown>
+    const scriptorium = gameData.scriptorium
+    if (isCount(insight)) scriptorium.insight = insight
+    if (Array.isArray(studied)) {
+        for (const id of studied) {
+            if (typeof id === "string" && getStudy(id)) scriptorium.studied.add(id)
+        }
+    }
+    if (progress !== null && typeof progress === "object" && !Array.isArray(progress)) {
+        for (const [id, value] of Object.entries(progress)) {
+            const study = getStudy(id)
+            if (study && !scriptorium.studied.has(id) && isCount(value)) scriptorium.progress[id] = Math.min(value, study.cost)
+        }
+    }
+    if (Array.isArray(scribes)) {
+        scriptorium.scribes = scribes.slice(0, getScribeCount()).map((id: unknown, scribe) =>
+            typeof id === "string" && id in scriptorium.progress && scribes.indexOf(id) == scribe ? id : null)
     }
 }
 
