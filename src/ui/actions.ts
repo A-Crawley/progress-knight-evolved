@@ -12,6 +12,7 @@ import { rebirthOne as engineRebirthOne, rebirthTwo as engineRebirthTwo, signPac
     setBoundContracts as engineSetBoundContracts, touchTheEyeUnderVow as engineTouchTheEyeUnderVow, fulfilVow as engineFulfilVow } from "../game/engine.ts"
 import { clearSave, importSave as engineImportSave } from "../game/save.ts"
 import { buyOffer as engineBuyOffer } from "../game/prestige.ts"
+import { startStudy as engineStartStudy, stopStudy as engineStopStudy } from "../game/scriptorium.ts"
 import { requestRender } from "./gameStore.ts"
 
 // One player action and what it acted on
@@ -37,6 +38,8 @@ export type PlayerAction =
     | {type: "raiseVessel", slot: number}
     | {type: "releaseVessel", slot: number}
     | {type: "setBoundContracts", ids: string[]}
+    | {type: "startStudy", id: string}
+    | {type: "stopStudy", id: string}
     | {type: "importSave"}
     | {type: "hardReset"}
 
@@ -155,4 +158,12 @@ export function importSave(text: string): string | undefined {
 export function hardReset(): void {
     act({type: "hardReset"}, clearSave)
     location.reload()
+}
+
+export function startStudy(id: string): void {
+    act({type: "startStudy", id}, () => engineStartStudy(id))
+}
+
+export function stopStudy(id: string): void {
+    act({type: "stopStudy", id}, () => engineStopStudy(id))
 }

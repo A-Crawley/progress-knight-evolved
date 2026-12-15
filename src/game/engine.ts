@@ -7,6 +7,7 @@ import { jobs, skills, items, unlocks, achievements, trials, startingItems, name
 import { gameData, MAX_LIVES, currencies } from "./state.ts"
 import type { LifeBest, LifeEnd, Currency, Vessel, Life } from "./state.ts"
 import { boostingOffers, getOfferEffect, clearShop, ownsOffer, getOffer, getShopOffers, AUTO_PURCHASE_OFFER } from "./prestige.ts"
+import { boostingStudies, getActiveStudies, getStudy, getStudyCost, getStudyEffect, getStudyProgress, isScriptoriumOpen, isStudied, progressStudies } from "./scriptorium.ts"
 import { boostingBoons, getTrial, getVowTrial, getRestriction, isForsworn, isTrialOpen, getNextTier } from "./trials.ts"
 import { updateSpeed, getSourceEffect, applyStatBoosts, applySpeed, daysToYears, getLifespan } from "./rules.ts"
 import { Job, Skill, Item, TaskRequirement, CoinRequirement, AgeRequirement, CurrencyRequirement } from "./classes.ts"
@@ -71,8 +72,9 @@ function boostApplies(target: string, entity: Job | Skill | Item): boolean {
     return entity.baseData.category == target || entity.baseData.id == target
 }
 
-// Effect functions of every skill, item and prestige offer that boosts stat
-// for entity. An offer's effect is 1 until it is owned.
+// Effect functions of every skill, item, prestige offer and study that
+// boosts stat for entity. An offer's effect is 1 until it is owned, and a
+// study's until it is finished.
 function getBoostEffects(stat: TargetedStat, entity: Job | Skill | Item): (() => number)[] {
     // Only xp, income and expense boosts can match stat, and they always
     // have a target (types.ts)
@@ -87,6 +89,9 @@ function getBoostEffects(stat: TargetedStat, entity: Job | Skill | Item): (() =>
         }
         for (const offer of boostingOffers) {
             if (matches(offer.effect.boost as Boost, scope)) effects.push(getOfferEffect(offer))
+        }
+        for (const study of boostingStudies) {
+            if (matches(study.effect.boost as Boost, scope)) effects.push(getStudyEffect(study))
         }
         for (const boon of boostingBoons) {
             if (matches(boon.boost, scope)) effects.push(boon.effect)
@@ -153,6 +158,47 @@ export function getEchoGain(longestLife = getLongestLife()): number {
 // Unmake Time's gate: 100 souls held and age 500, both reached in this life
 export function isUnmakeReady(): boolean {
     return isUnlocked("unmake_souls") && isUnlocked("unmake_age")
+}
+
+// The Insight a day of life adds for each power of ten that the skill
+// levels add up to (getInsightRate). A placeholder for balancing (GAME-136).
+export const INSIGHT_PER_DAY = 1
+
+// The sum of every skill's level in this life
+export function getSkillLevelSum(): number {
+    let sum = 0
+    for (const taskName in gameData.taskData) {
+        const task = gameData.taskData[taskName]
+        if (task instanceof Skill) sum += task.level
+    }
+    return sum
+}
+
+// The Insight each day of life adds, once the Scriptorium is open:
+// INSIGHT_PER_DAY × log₁₀(1 + the sum of skill levels) × insightGain. The
+// log keeps it growing through a life without running away late on. 0
+// before the Scriptorium opens.
+export function getInsightRate(): number {
+    if (!isScriptoriumOpen()) return 0
+    return INSIGHT_PER_DAY * Math.log10(1 + getSkillLevelSum()) * applyStatBoosts("insightGain", 1)
+}
+
+// The game days a study being worked on needs to finish at today's rate,
+// with Insight shared between the studies being worked on. Infinity while
+// no Insight comes in.
+export function getStudyDaysLeft(id: string): number {
+    const study = getStudy(id)
+    if (!study) return Infinity
+    const left = getStudyCost(study) - getStudyProgress(id)
+    if (left <= 0) return 0
+    const share = getInsightRate() / Math.max(1, getActiveStudies().length)
+    return share > 0 ? left / share : Infinity
+}
+
+// Adds the Insight of this step's days. Like the days, nothing is added
+// while paused or once the life is over.
+function increaseInsight(): void {
+    progressStudies(getInsightRate() * applySpeed(1))
 }
 
 // Raises the most of each currency ever held to what is held now
@@ -419,8 +465,28 @@ function getNextEntity<T>(data: Record<string, T>, categoryType: Record<string, 
     return nextEntity
 }
 
+// Scribe's notes studies (data.ts) that change the automation: auto-promote
+// climbs the last life's ladder, and auto-learn trains the skill that levels
+// soonest
+export const REMEMBER_THE_ROUTE = "remember_the_route"
+export const A_STEADY_HAND = "a_steady_hand"
+
+// With Remember the route, auto-promote moves to the ladder (job category)
+// of the last life's best job as soon as a job on it is open, at the highest
+// one open, and climbs it from there
+function followLastRoute(): void {
+    const lastLife = gameData.lives[gameData.lives.length - 1]
+    const lastJob = getTaskById(lastLife?.job.id)
+    if (!(lastJob instanceof Job)) return
+    const ladder = jobCategories[lastJob.baseData.category]
+    if (ladder.includes(gameData.currentJob.name)) return
+    const highest = [...ladder].reverse().find(name => gameData.requirements[name].isCompleted())
+    if (highest) gameData.currentJob = gameData.taskData[highest] as Job
+}
+
 export function autoPromote() {
     if (!gameData.automation.autoPromote) return
+    if (isStudied(REMEMBER_THE_ROUTE)) followLastRoute()
     const nextEntity = getNextEntity(gameData.taskData, jobCategories, gameData.currentJob.name)
     if (nextEntity == null || isForsworn(nextEntity.name)) return
     const requirement = gameData.requirements[nextEntity.name]
@@ -432,14 +498,18 @@ function checkSkillSkipped(skill: Skill): boolean {
     return gameData.automation.skippedSkills.has(skill.baseData.id)
 }
 
+// The skill auto-learn trains: the lowest level, or with A steady hand the
+// one that levels soonest
 export function setSkillWithLowestMaxXp() {
     const xpDict: Record<string, number> = {}
+    const steadyHand = isStudied(A_STEADY_HAND)
 
     for (const skillName in gameData.taskData) {
         const skill = gameData.taskData[skillName]
         const requirement = gameData.requirements[skillName]
         if (skill instanceof Skill && requirement.isCompleted() && !checkSkillSkipped(skill) && !isForsworn(skillName)) {
-            xpDict[skill.name] = skill.level //skill.getMaxXp() / skill.getXpGain()
+            // With A steady hand, the days to the skill's next level
+            xpDict[skill.name] = steadyHand ? skill.getXpLeft() / skill.getXpGain() : skill.level
         }
     }
 
@@ -899,6 +969,7 @@ export function update() {
     doCurrentTask(gameData.currentSkill)
     applyExpenses()
     updateRequirements()
+    increaseInsight()
     // Only watches the coins; it changes nothing the game uses
     gameData.lifePeakCoins = getLifePeakCoins()
     updateMostHeld()

@@ -6,26 +6,24 @@ import { vi } from "vitest"
 const ROOT = path.join(import.meta.dirname, "..", "..")
 
 // The game's modules, in the order they depend on each other
-const GAME_MODULES = ["src/game/data.ts", "src/game/state.ts", "src/game/prestige.ts", "src/game/trials.ts", "src/game/rules.ts", "src/game/classes.ts",
+const GAME_MODULES = ["src/game/data.ts", "src/game/state.ts", "src/game/prestige.ts", "src/game/scriptorium.ts", "src/game/trials.ts", "src/game/rules.ts", "src/game/classes.ts",
     "src/game/engine.ts", "src/game/save.ts"]
 const PAGE_MODULES = ["src/ui/gameStore.ts"]
 
 // Imports the files, in order. Call vi.resetModules() first for new copies.
 // offers: prestige shop offers to load in place of the game's own (see
 // test/fixtures/prestige-offers.json), so the shops can be tested before
-// they have content. trials: Trials of the Eye in place of the game's own
-// (test/fixtures/trials.json), the same way.
-async function importModules(files, offers, trials) {
+// they have content. studies: the same for the Scriptorium's studies (see
+// test/fixtures/studies.json). trials: the same for the Trials of the Eye
+// (test/fixtures/trials.json).
+async function importModules(files, offers, studies, trials) {
     const dataModule = path.join(ROOT, "src/game/data.ts")
-    const mocked = offers || trials
-    if (mocked) {
-        vi.doMock(dataModule, async importOriginal => {
-            const data = {...await importOriginal()}
-            if (offers) data.prestigeOffers = offers
-            if (trials) data.trials = trials
-            return data
-        })
-    }
+    const replaced = {}
+    if (offers) replaced.prestigeOffers = offers
+    if (studies) replaced.studies = studies
+    if (trials) replaced.trials = trials
+    const mocked = Object.keys(replaced).length > 0
+    if (mocked) vi.doMock(dataModule, async importOriginal => ({...await importOriginal(), ...replaced}))
     try {
         const modules = []
         for (const file of files) modules.push(await import(path.join(ROOT, file)))

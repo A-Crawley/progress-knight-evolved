@@ -1988,6 +1988,103 @@ table.w3-bordered tr.next-tr {
     }
 }
 
+/* The Scriptorium tab (ScriptoriumTab.tsx): the Prestige tab's sections and
+   rows, with --offer the Scriptorium's colour. A study's fill slides like a
+   task's (fillBar.ts); the one being worked on is in the current-task gold. */
+.scriptorium-head {
+    padding-bottom: var(--pk-space-4);
+}
+
+.study-fill {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    transform: translateX(-100%);
+    background-color: color-mix(in srgb, var(--offer) var(--pk-bar-tint), var(--pk-bar-track));
+}
+
+/* One line in the bar: the cost keeps its width and the name gives way */
+.study-name {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.study-cost {
+    flex-shrink: 0;
+    white-space: nowrap;
+}
+
+/* Room in the bar for a name and its progress */
+.scriptorium .prestige-row {
+    grid-template-columns: minmax(240px, 360px) minmax(0, 1fr) 88px;
+}
+
+/* Phones: the fill shows the progress, so the bar keeps the name; the
+   Insight purse sits on the left, under the title */
+@media (max-width: 639px) {
+    .scriptorium .prestige-row {
+        grid-template-columns: minmax(0, 1fr) auto;
+    }
+
+    .study-progress {
+        display: none;
+    }
+
+    .scriptorium-head .prestige-purse {
+        align-items: flex-start;
+    }
+}
+
+.study-fill.current {
+    background-color: color-mix(in srgb, var(--pk-accent) calc(var(--pk-bar-tint) + 5%), var(--pk-bar-track));
+}
+
+.scriptorium .prestige-title svg {
+    vertical-align: middle;
+    color: var(--pk-text-muted);
+}
+
+.amulet-track.scriptorium-track > div {
+    background-color: var(--offer);
+}
+
+/* The sidebar's scribes: bars in the Scriptorium's colour */
+.scribe .quick-fill {
+    background-color: color-mix(in srgb, var(--pk-cat-scriptorium) var(--pk-bar-tint), var(--pk-bar-track));
+}
+
+.quick-task.scribe + .quick-task.scribe {
+    margin-top: var(--pk-space-3);
+}
+
+/* A tab's gold dot: something there waits for the player */
+.tab-dot {
+    display: inline-block;
+    width: 6px;
+    height: 6px;
+    margin-left: var(--pk-space-1);
+    vertical-align: super;
+    border-radius: 50%;
+    background-color: var(--pk-accent);
+}
+
+/* A tab with a shorter label on phones */
+.tab-label-phone {
+    display: none;
+}
+
+@media (max-width: 639px) {
+    .tab-label-wide {
+        display: none;
+    }
+
+    .tab-label-phone {
+        display: inline;
+    }
+}
+
 /* The Amulet tab. Its motion is all below, and all of it stops for people
    who ask their device for less */
 
