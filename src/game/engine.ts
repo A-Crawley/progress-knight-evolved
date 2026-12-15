@@ -7,7 +7,7 @@ import { jobs, skills, items, unlocks, achievements, startingItems, namesById, i
 import { gameData, MAX_LIVES, currencies } from "./state.ts"
 import type { LifeBest, LifeEnd, Currency, Vessel } from "./state.ts"
 import { boostingOffers, getOfferEffect, clearShop, ownsOffer, getOffer, getShopOffers, AUTO_PURCHASE_OFFER } from "./prestige.ts"
-import { boostingStudies, getStudyEffect, isScriptoriumOpen, progressStudies } from "./scriptorium.ts"
+import { boostingStudies, getActiveStudies, getStudy, getStudyEffect, getStudyProgress, isScriptoriumOpen, progressStudies } from "./scriptorium.ts"
 import { updateSpeed, getSourceEffect, applyStatBoosts, applySpeed, daysToYears, getLifespan } from "./rules.ts"
 import { Job, Skill, Item, TaskRequirement, CoinRequirement, AgeRequirement, CurrencyRequirement } from "./classes.ts"
 import type { Requirement } from "./classes.ts"
@@ -176,6 +176,18 @@ export function getSkillLevelSum(): number {
 export function getInsightRate(): number {
     if (!isScriptoriumOpen()) return 0
     return INSIGHT_PER_DAY * Math.log10(1 + getSkillLevelSum()) * applyStatBoosts("insightGain", 1)
+}
+
+// The game days a study being worked on needs to finish at today's rate,
+// with Insight shared between the studies being worked on. Infinity while
+// no Insight comes in.
+export function getStudyDaysLeft(id: string): number {
+    const study = getStudy(id)
+    if (!study) return Infinity
+    const left = study.cost - getStudyProgress(id)
+    if (left <= 0) return 0
+    const share = getInsightRate() / Math.max(1, getActiveStudies().length)
+    return share > 0 ? left / share : Infinity
 }
 
 // Adds the Insight of this step's days. Like the days, nothing is added
