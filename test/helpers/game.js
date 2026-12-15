@@ -56,8 +56,9 @@ async function loadGame(options = {}) {
     // need for act()
     globalThis.IS_REACT_ACT_ENVIRONMENT = false
     vi.resetModules()
-    // options.offers: prestige shop offers in place of the game's own (importModules)
-    const modules = await importModules([...GAME_MODULES, ...PAGE_MODULES], options.offers)
+    // options.offers, options.trials: prestige shop offers and Trials in
+    // place of the game's own (importModules)
+    const modules = await importModules([...GAME_MODULES, ...PAGE_MODULES], options.offers, options.trials)
     const api = gameApi(modules, usePage)
 
     // Start the game the way main.tsx does, without the timers

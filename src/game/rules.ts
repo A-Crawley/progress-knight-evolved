@@ -5,6 +5,7 @@
 import { skills, items } from "./data.ts"
 import { gameData } from "./state.ts"
 import { getOfferStatMultiplier } from "./prestige.ts"
+import { getBoonStatMultiplier, getRestriction } from "./trials.ts"
 import type { Skill } from "./classes.ts"
 import type { GlobalStat, SkillDefinition, ItemDefinition } from "./types.ts"
 
@@ -43,19 +44,21 @@ export function getSourceEffect(source: SkillDefinition | ItemDefinition): () =>
 // Multiplies value by the effect of every skill and item that boosts a
 // global stat (happiness, lifespan, gameSpeed, evilGain, soulGain, echoGain,
 // maxLevelBonus), in definition order, then by every owned prestige offer
-// that boosts it
+// that boosts it, then by every kept Trial boon that does
 export function applyStatBoosts(stat: GlobalStat, value: number): number {
     for (const source of [...skills, ...items]) {
         for (const boost of source.boosts || []) {
             if (boost.stat == stat) value *= getSourceEffect(source)()
         }
     }
-    return value * getOfferStatMultiplier(stat)
+    return value * getOfferStatMultiplier(stat) * getBoonStatMultiplier(stat)
 }
 
 // The xp multiplier a task gets from its max level: 1 + maxLevel / 10, the
-// share past 1 scaled by whatever boosts maxLevelBonus
+// share past 1 scaled by whatever boosts maxLevelBonus. None under a vow
+// that forswears it.
 export function getMaxLevelMultiplier(maxLevel: number): number {
+    if (getRestriction().noMaxLevelBonus) return 1
     return 1 + maxLevel / 10 * applyStatBoosts("maxLevelBonus", 1)
 }
 
@@ -96,7 +99,10 @@ export function daysToYears(days: number): number {
     return years
 }
 
+// A vow can fix the lifespan, whatever boosts it
 export function getLifespan(): number {
+    const fixed = getRestriction().lifespan
+    if (fixed !== undefined) return fixed * 365
     return applyStatBoosts("lifespan", baseLifespan)
 }
 

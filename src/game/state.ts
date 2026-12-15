@@ -20,6 +20,12 @@ export interface Vessel {
     level: number
 }
 
+// A Trial being lived (trials.ts): its id and tier, 0 for Tier I
+export interface Vow {
+    trial: string
+    tier: number
+}
+
 export interface LifeBest {
     id: string
     level: number
@@ -36,6 +42,7 @@ export interface Life {
     evil: number // the evil gained, 0 unless the life ended in evil
     souls: number // the souls gained, 0 unless the life ended in the Pact
     echoes: number // the echoes gained, 0 unless the life ended by unmaking time
+    vow?: Vow & {kept: boolean} // the Trial it was lived under, if any
 }
 
 // Past lives kept; older ones are dropped
@@ -82,6 +89,11 @@ export interface GameData {
     // The achievements earned (ids, see data.ts). Never cleared: they are
     // kept through every reset.
     achievements: Set<string>
+
+    // Trials of the Eye (trials.ts): how many tiers of each Trial (by id)
+    // were kept, and the vow this life is lived under, if any. Never cleared.
+    trialTiersKept: Record<string, number>
+    vow: Vow | null
 
     lives: Life[] // finished lives, newest last
     lifePeakCoins: number // the most coins held in this life so far
@@ -139,6 +151,10 @@ export const gameData: GameData = {
 
     // Saved since save version 14
     achievements: new Set<string>(),
+
+    // Saved since save version 15
+    trialTiersKept: {},
+    vow: null,
 
     // Saved since save version 5
     lives: [],

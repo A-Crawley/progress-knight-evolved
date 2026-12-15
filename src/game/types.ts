@@ -131,3 +131,49 @@ export interface AchievementDefinition {
     readonly shownAfter?: string
     readonly condition: AchievementCondition
 }
+
+// Trials of the Eye (trials.ts): a life lived under a vow, a restriction,
+// to reach a goal. Keeping the vow clears the tier and grants its boon for
+// good.
+
+// What a vow rules out for the life. Every part is optional.
+// forsworn: categories, or job, skill or item ids, that can't be taken up.
+//   The starting property never is: there is always somewhere to sleep.
+// noMaxLevelBonus: max levels give no xp bonus
+// noSoulsPassive: souls don't multiply the evil gained
+// lifespan: the life ends at this age, in years, whatever boosts lifespan
+export interface TrialRestriction {
+    readonly forsworn?: readonly string[]
+    readonly noMaxLevelBonus?: true
+    readonly noSoulsPassive?: true
+    readonly lifespan?: number
+}
+
+// A kept tier's boon: multiplies a stat like a prestige offer, or switches
+// on a feature the game checks for by name (hasBoon)
+export type TrialBoon =
+    | {readonly boost: Boost, readonly multiplier: number, readonly feature?: never}
+    | {readonly feature: string, readonly boost?: never, readonly multiplier?: never}
+
+// When a tier opens: once that reset has happened this many times
+export interface TrialOpening {
+    readonly resets: "rebirthTwoCount" | "pactCount" | "unmakeCount" | "apotheosisCount"
+    readonly count: number
+}
+
+export interface TrialTier {
+    // What must be reached in the life, all at once. Same kind of
+    // requirement as an unlock's.
+    readonly goal: readonly RequirementSpec[]
+    readonly boon: TrialBoon
+    readonly boonText: string // the boon, as the Amulet shows it
+    readonly opensAt: TrialOpening
+}
+
+export interface TrialDefinition {
+    readonly id: string
+    readonly name: string
+    readonly vow: string // the restriction, as the Amulet shows it
+    readonly restriction: TrialRestriction
+    readonly tiers: readonly TrialTier[] // I, II and III, at most three
+}
