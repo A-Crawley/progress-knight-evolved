@@ -1,7 +1,7 @@
 // The Amulet's third rebirth: signing the Pact. Glimpsed, faded, once the
 // player has embraced evil; ready once a life holds 2,500 evil at age 300.
 
-import { getNextSoulEvil, getSoulEvil, getSoulGain, getTaskById, isPactReady, isUnlocked, isUnmakeReady } from "../game/engine.ts"
+import { getNextSoulEvil, getSoulEvil, getSoulGain, getTaskById, isPactReady, isUnlocked, isUnmakeReady, isVowFulfillable } from "../game/engine.ts"
 import { namesById, skills, unlocks } from "../game/data.ts"
 import { signPact } from "./actions.ts"
 import { daysToYears, getLifespan } from "../game/rules.ts"
@@ -55,8 +55,8 @@ function getReady() {
         progress: Math.min(1, Math.max(0, (gameData.evil - from) / (next - from))),
         held: gameData.souls,
         pacts: gameData.pactCount,
-        // A ready Unmake Time takes the gold button
-        unmakeReady: isUnmakeReady(),
+        // A ready Unmake Time, or a vow ready to be fulfilled, takes the gold button
+        unmakeReady: isUnmakeReady() || isVowFulfillable(),
     }
 }
 

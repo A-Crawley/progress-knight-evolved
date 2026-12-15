@@ -2,7 +2,7 @@
 
 import type { CSSProperties } from "react"
 import { headerRowColors, jobBaseData, namesById, skills } from "../game/data.ts"
-import { getEvilGain, getTaskById, isPactReady, isUnlocked, isUnmakeReady } from "../game/engine.ts"
+import { getEvilGain, getTaskById, isPactReady, isUnlocked, isUnmakeReady, isVowFulfillable } from "../game/engine.ts"
 import { rebirthOne, rebirthTwo } from "./actions.ts"
 import { daysToYears, getLifespan, getMaxLevelMultiplier } from "../game/rules.ts"
 import type { Skill } from "../game/classes.ts"
@@ -15,6 +15,7 @@ import { PastLives } from "./PastLives.tsx"
 import { Achievements } from "./Achievements.tsx"
 import { PactCard } from "./PactCard.tsx"
 import { UnmakeCard } from "./UnmakeCard.tsx"
+import { Trials } from "./Trials.tsx"
 
 // The age that Rebirth II waits for (the "rebirth_note_3" unlock in data.ts)
 const EVIL_AGE = 200
@@ -48,13 +49,15 @@ function getView() {
             .slice(0, 4),
         rebirths: gameData.rebirthOneCount,
         evilGain: getEvilGain().toFixed(1),
-        // A ready Pact or Unmake Time takes the gold button
-        higherReady: isPactReady() || isUnmakeReady(),
+        // A ready Pact or Unmake Time, or a vow ready to be fulfilled, takes
+        // the gold button
+        higherReady: isPactReady() || isUnmakeReady() || isVowFulfillable(),
+        underVow: gameData.vow !== null,
     }
 }
 
 export function AmuletTab() {
-    const {note1, eyeReady, evilReady, teaserShown, bonuses, rebirths, evilGain, higherReady} = useGameValue(getView, sameData)
+    const {note1, eyeReady, evilReady, teaserShown, bonuses, rebirths, evilGain, higherReady, underVow} = useGameValue(getView, sameData)
 
     return (
         <div className="amulet">
@@ -117,6 +120,7 @@ export function AmuletTab() {
                     <p className="amulet-fine">
                         Resets coins, age, levels and items · {rebirths} {rebirths == 1 ? "rebirth" : "rebirths"} so far
                     </p>
+                    {underVow && <p id="vowLapseNote" className="amulet-fine">Touching the eye now lets your vow lapse.</p>}
                 </section>
 
                 <section id="rebirthNote3" className={classNames("amulet-card", !evilReady && "hidden")}>
@@ -153,6 +157,7 @@ export function AmuletTab() {
 
                 <UnmakeCard />
             </div>
+            <Trials />
             <Achievements />
             <PastLives />
         </div>

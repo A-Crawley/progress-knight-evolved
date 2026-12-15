@@ -18,15 +18,19 @@ afterEach(() => {
 })
 
 // file: the component's file in src/ui (e.g. "App.tsx"); component: its
-// export (e.g. "App")
-async function renderComponent(file, component, props = {}) {
+// export (e.g. "App"). options.trials: Trials of the Eye in place of the
+// game's own (test/fixtures/trials.json).
+async function renderComponent(file, component, props = {}, options = {}) {
     globalThis.IS_REACT_ACT_ENVIRONMENT = true
     vi.resetModules()
+    const dataModule = path.join(ROOT, "src/game/data.ts")
+    if (options.trials) vi.doMock(dataModule, async importOriginal => ({...await importOriginal(), trials: options.trials}))
     const engine = await import(path.join(ROOT, "src/game/engine.ts"))
     const { gameData } = await import(path.join(ROOT, "src/game/state.ts"))
     const store = await import(path.join(ROOT, "src/ui/gameStore.ts"))
     const bars = await import(path.join(ROOT, "src/ui/fillBar.ts"))
     const module = await import(path.join(ROOT, "src/ui", file))
+    if (options.trials) vi.doUnmock(dataModule)
 
     // A new game, as the page starts one
     engine.initGameData()

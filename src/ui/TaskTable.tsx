@@ -6,6 +6,7 @@ import { Fragment, memo, useRef } from "react"
 import type { CSSProperties } from "react"
 import { headerRowColors, idsByName, jobCategories, skillCategories, tooltips } from "../game/data.ts"
 import { Job, Skill } from "../game/classes.ts"
+import { isForsworn } from "../game/trials.ts"
 import { selectTask, setSkillSkipped } from "./actions.ts"
 import { gameData } from "../game/state.ts"
 import { sameData, shallowEqual, useGameValue } from "./gameStore.ts"
@@ -84,6 +85,8 @@ function getRow(name: string, categoryName: string) {
         isSkill,
         skipShown: isSkill && gameData.automation.autoLearn,
         skipped: isSkill && gameData.automation.skippedSkills.has(idsByName[name]),
+        // Struck out while this life's vow forswears it
+        forsworn: isForsworn(name),
         // A locked or unseen category keeps its rows out of sight, whatever they need
         hidden: !gameData.requirements[name].completed || isCategoryHidden(categoryName) || isCategoryUnseen(categoryName),
     }
@@ -96,11 +99,12 @@ const TaskRow = memo(function TaskRow({name, categoryName}: {name: string, categ
     const tooltipId = "tip-" + removeSpaces(name)
     const longPress = useLongPressTooltip()
     return (
-        <tr id={"row " + name} className={classNames(row.hidden && "hidden")}
+        <tr id={"row " + name} className={classNames(row.hidden && "hidden", row.forsworn && "forsworn")}
             style={{"--cat": headerRowColors[categoryName as keyof typeof headerRowColors]} as CSSProperties}>
             <td>
                 {/* A real button, so the keyboard can start the task too */}
-                <button type="button" className={classNames("progress-bar progressBar tooltip", longPress.shown && "tooltip-open")} aria-describedby={tooltipId} {...longPress.handlers} onClick={() => selectTask(name)}>
+                <button type="button" className={classNames("progress-bar progressBar tooltip", longPress.shown && "tooltip-open")} aria-describedby={tooltipId}
+                    aria-disabled={row.forsworn || undefined} {...longPress.handlers} onClick={() => selectTask(name)}>
                     {/* The track clips the sliding fill; the tooltip stays outside it */}
                     <span className="progress-track">
                         <span ref={fill} className={classNames("progress-fill progressFill", row.current && "current")}></span>
@@ -108,6 +112,7 @@ const TaskRow = memo(function TaskRow({name, categoryName}: {name: string, categ
                     <span className="progress-text name">{name}</span>
                     <span className="bar-end">
                         {row.current && <span className="active-badge">Active</span>}
+                        {row.forsworn && <span className="forsworn-note">Forsworn under your vow</span>}
                         {/* Phones show the level inside the bar (hidden from 640px) */}
                         <span className="phone-level">{"lvl " + row.level}</span>
                     </span>

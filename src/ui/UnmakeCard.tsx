@@ -1,7 +1,7 @@
 // The Amulet's fourth rebirth: unmaking time. Glimpsed, faded, once the
 // player has signed the Pact; ready once a life holds 100 souls at age 500.
 
-import { getEchoGain, getLongestLife, isUnmakeReady } from "../game/engine.ts"
+import { getEchoGain, getLongestLife, isUnmakeReady, isVowFulfillable } from "../game/engine.ts"
 import { unlocks } from "../game/data.ts"
 import { unmakeTime } from "./actions.ts"
 import { daysToYears, ECHO_YEARS, getEchoSpeedMultiplier } from "../game/rules.ts"
@@ -47,11 +47,13 @@ function getReady() {
         longest: getLongestLife(),
         unmade: gameData.unmakeCount,
         held: gameData.echoes,
+        // A vow ready to be fulfilled takes the gold button
+        vowReady: isVowFulfillable(),
     }
 }
 
 function UnmakeReady() {
-    const {gain, longest, unmade, held} = useGameValue(getReady, sameData)
+    const {gain, longest, unmade, held, vowReady} = useGameValue(getReady, sameData)
     return (
         <section id="unmakeCard" className="amulet-card amulet-wide">
             <div className="amulet-pact">
@@ -91,7 +93,7 @@ function UnmakeReady() {
                     <p className="amulet-pact-note">
                         Echoes grow with your longest life since time was last unmade, {format(longest)} years. Souls past the gate add none, and are lost when time is unmade.
                     </p>
-                    <button type="button" id="unmakeButton" className="amulet-cta" onClick={unmakeTime}>Unmake now for {gain} {echoes(gain)}</button>
+                    <button type="button" id="unmakeButton" className={vowReady ? "quiet-button" : "amulet-cta"} onClick={unmakeTime}>Unmake now for {gain} {echoes(gain)}</button>
                     <p className="amulet-fine">Ends this life · unmade {unmade} {unmade == 1 ? "time" : "times"} so far</p>
                 </div>
             </div>
