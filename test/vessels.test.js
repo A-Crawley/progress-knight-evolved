@@ -74,9 +74,9 @@ test("each slot Vessel adds a Vessel, and the cap Vessels raise how many levels 
 
 test("Echoing hollow multiplies echo gain by 1.5", async () => {
     const game = await loadEngine()
-    const echoes = game.api.getEchoGain(1000, 1000)
+    const echoes = game.api.getEchoGain(1000)
     own(game, "echoing_hollow")
-    assert.equal(game.api.getEchoGain(1000, 1000), Math.floor(echoes * 1.5))
+    assert.equal(game.api.getEchoGain(1000), Math.floor(echoes * 1.5))
 })
 
 test("a Vessel binds one job or skill, never one another Vessel holds", async () => {

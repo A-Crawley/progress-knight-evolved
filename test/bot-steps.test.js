@@ -100,7 +100,7 @@ test("the bot unmakes time once it's ready and lifespan has levelled off", async
     const second = bot.playLife(1, () => { souls = game.gameData.souls })
     assert.equal(second.ended, "unmake", "the same lifespan as the life before")
     assert.ok(souls >= 100 && souls <= 400, souls + " souls")
-    assert.equal(second.echoesAfter, Math.floor(612 / 100 * 2 * (1 + Math.log10(souls / 100))))
+    assert.equal(second.echoesAfter, Math.floor(612 / 100 * 2))
     assert.equal(second.soulsAfter, 0)
     assert.equal(game.gameData.unmakeCount, 1)
 })

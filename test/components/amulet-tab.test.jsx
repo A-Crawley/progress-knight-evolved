@@ -230,20 +230,20 @@ test("a ready Unmake Time shows its gain, takes the gold button from the Pact an
     game.rerender()
 
     assert.equal(shown("unmakeTeaser"), false, "the glimpse gives way")
-    assert.equal(text("unmakeGainDisplay"), "+19", "(612 / 100) × 2 × (1 + log₁₀ 4) = 19.6")
+    assert.equal(text("unmakeGainDisplay"), "+12", "(612 / 100) × 2 = 12.2, whatever the souls held")
     const card = document.getElementById("unmakeCard")
-    assert.equal(text("unmakePassive"), "The first 200 years pass ×2.9 faster in every life.", "1 + 19 / 10")
-    for (const part of ["Rebirth IV · ready", "612 years", "You hold 400.", "unmade 0 times so far"]) {
+    assert.equal(text("unmakePassive"), "The first 200 years pass ×2.2 faster in every life.", "1 + 12 / 10")
+    for (const part of ["Rebirth IV · ready", "612 years", "Souls past the gate add none", "unmade 0 times so far"]) {
         assert.ok(squash(card).includes(part), part)
     }
-    const unmake = screen.getByRole("button", { name: "Unmake now for 19 echoes" })
+    const unmake = screen.getByRole("button", { name: "Unmake now for 12 echoes" })
     assert.ok(unmake.classList.contains("amulet-cta"))
     assert.ok(document.getElementById("pactButton").classList.contains("quiet-button"), "the Pact steps back")
     assert.ok(document.getElementById("rebirthOneButton").classList.contains("quiet-button"), "and Touch the eye")
 
     fireEvent.click(unmake)
     assert.equal(game.gameData.unmakeCount, 1)
-    assert.deepEqual([game.gameData.echoes, game.gameData.souls, game.gameData.evil], [19, 0, 0])
+    assert.deepEqual([game.gameData.echoes, game.gameData.souls, game.gameData.evil], [12, 0, 0])
     assert.equal(document.getElementById("unmakeCard"), null, "the next life has to reach the gate again")
     assert.equal(shown("unmakeTeaser"), true)
 })
@@ -254,5 +254,5 @@ test("a life that unmade time shows the echoes it gained", async () => {
     game.engine.unmakeTime()
     game.gameData.requirements["Rebirth tab"].completed = true
     game.rerender()
-    assert.equal(pastRows()[0].at(-1), "Age 612 · unmade time (+24 echoes)")
+    assert.equal(pastRows()[0].at(-1), "Age 612 · unmade time (+12 echoes)")
 })
