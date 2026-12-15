@@ -210,7 +210,9 @@ function StudyBar({study, active}: {study: StudyDefinition, active: boolean}) {
     const bar = useGameValue(() => getBar(study, active), shallowEqual)
     const fill = useRef<HTMLSpanElement>(null)
     useFillBar(fill, () => getStudyProgress(study.id) / study.cost, String(active))
-    const cost = whole(study.cost) + " Insight" + (bar.extraCost ? " · " + bar.extraCost : "")
+    // Short amounts in the bar, "75.0k / 150.0k Insight", and in full on hover
+    const extra = bar.extraCost ? " · " + bar.extraCost : ""
+    const cost = format(study.cost) + " Insight" + extra
     const status = active ? (bar.timeLeft == "paused" ? "Paused" : bar.timeLeft + " left")
         : bar.canStart ? "Ready"
         : bar.extraShort ? bar.extraShort + " more"
@@ -218,14 +220,14 @@ function StudyBar({study, active}: {study: StudyDefinition, active: boolean}) {
     return (
         <div className={classNames("prestige-row", active && "study-active")}>
             <button type="button" className="prestige-bar study-bar" disabled={!active && !bar.canStart}
-                title={active ? "Stop studying " + study.name + ". Its progress is kept." : study.name + ": " + cost}
+                title={active ? "Stop studying " + study.name + ". Its progress is kept." : study.name + ": " + whole(study.cost) + " Insight" + extra}
                 onClick={() => active ? stopStudy(study.id) : startStudy(study.id)}>
                 <span ref={fill} aria-hidden="true" className={classNames("study-fill", active && "current")}></span>
                 <span className="prestige-bar-text">
-                    <span>{study.name}</span>
+                    <span className="study-name">{study.name}</span>
                     {active || bar.progress > 0
-                        ? <span className="prestige-price">{whole(bar.progress)} / {cost}</span>
-                        : <span className={classNames(!bar.canStart && "prestige-price")}>{cost}</span>}
+                        ? <span className="prestige-price study-cost">{format(bar.progress)} / {cost}</span>
+                        : <span className={classNames("study-cost", !bar.canStart && "prestige-price")}>{cost}</span>}
                 </span>
             </button>
             <span>{study.description}</span>
