@@ -100,7 +100,7 @@ test("the bot unmakes time once it's ready and lifespan has levelled off", async
     const second = bot.playLife(1, () => { souls = game.gameData.souls })
     assert.equal(second.ended, "unmake", "the same lifespan as the life before")
     assert.ok(souls >= 100 && souls <= 400, souls + " souls")
-    assert.equal(second.echoesAfter, Math.floor(612 / 100 * 2 * (1 + Math.log10(souls / 100))))
+    assert.equal(second.echoesAfter, Math.floor(612 / 100 * 2))
     assert.equal(second.soulsAfter, 0)
     assert.equal(game.gameData.unmakeCount, 1)
 })
@@ -194,7 +194,7 @@ test("the bot buys Vessels with souls, fills them with its jobs and raises them 
     for (const id of ["first_vessel", "deeper_vessel", "second_vessel"]) assert.ok(game.api.ownsOffer(id), id)
     assert.equal(game.api.ownsOffer("bound_contract"), false)
     // 40 souls left above the reserve: levels 1 to 5 of each Vessel cost 30, and a 6th 6
-    assert.deepEqual(game.api.getVessels(), [{task: "chairman", level: 6}, {task: "duke_of_the_pit", level: 5}])
+    assert.deepEqual(game.api.getVessels(), [{task: "duke_of_the_pit", level: 6}, {task: "chairman", level: 5}])
     assert.equal(game.gameData.souls, 104)
 })
 
@@ -203,4 +203,24 @@ test("the bot binds its dearest Contracts once it owns Bound contract", async ()
     game.gameData.ownedOffers.add("bound_contract")
     bot.buyPrestige()
     assert.deepEqual(game.api.getBoundContracts(), ["ever_burning"])
+})
+
+test("before unmaking time the bot spends its souls on Vessels, Duke of the Pit first", async () => {
+    const {game, bot} = await loadBot()
+    Object.assign(game.gameData, {unmakeCount: 1, longestLife: 612})
+    game.gameData.lives.push({age: 612}) // so it keeps Unmake Time's 100 souls until then
+    const ready = () => {
+        game.gameData.souls = 400
+        game.gameData.mostHeld.souls = 400
+        for (const name of ["Unmake souls", "Unmake age"]) game.gameData.requirements[name].completed = true
+    }
+    ready()
+    bot.playLife(1)
+    ready()
+    assert.equal(bot.playLife(1).ended, "unmake")
+    const [duke] = game.api.getVessels()
+    assert.equal(duke.task, "duke_of_the_pit")
+    // During the life it kept 100 souls for unmaking, which left Duke of
+    // the Pit at 10. Before unmaking it spent those too: 11 to 17 cost 98.
+    assert.equal(duke.level, 17)
 })

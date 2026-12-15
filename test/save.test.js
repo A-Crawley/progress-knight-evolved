@@ -506,10 +506,10 @@ test("the longest life of the cycle and each life's echoes are saved and loaded"
     game.api.saveGameData()
     const saved = savedState(game)
     assert.equal(saved.longestLife, 540)
-    assert.deepEqual(saved.lives.map(entry => entry.echoes), [24, 0])
+    assert.deepEqual(saved.lives.map(entry => entry.echoes), [12, 0])
     const reloaded = await loadGame({ localStorage: { gameDataSave: game.window.localStorage.getItem("gameDataSave") } })
     assert.equal(reloaded.gameData.longestLife, 540)
-    assert.deepEqual(Array.from(reloaded.gameData.lives, entry => entry.echoes), [24, 0])
+    assert.deepEqual(Array.from(reloaded.gameData.lives, entry => entry.echoes), [12, 0])
 
     for (const bad of [-1, "long", null]) {
         const other = await loadGame({ localStorage: { gameDataSave: JSON.stringify({ ...saved, longestLife: bad }) } })

@@ -220,15 +220,15 @@ test("Lingering memories raises what a max level is worth", async () => {
     assert.equal(game.task("Beggar").getXpGain(), 110)
 })
 
-test("echoes run the first 100 years of a life at ×(1 + echoes / 10) game speed", async () => {
+test("echoes run the first 200 years of a life at ×(1 + echoes / 10) game speed", async () => {
     const game = await loadGame()
     game.gameData.echoes = 15
     assert.equal(game.api.getEchoSpeedMultiplier(), 2.5)
     assert.equal(game.api.getGameSpeed(), 10) // 4 × 2.5
-    game.task("Immortality").level = 1000 // so the life lasts past 100
-    game.gameData.days = 365 * 100 - 1 // the last day of year 99
+    game.task("Immortality").level = 1000 // so the life lasts past 200
+    game.gameData.days = 365 * 200 - 1 // the last day of year 199
     assert.equal(game.api.getGameSpeed(), 10)
-    game.gameData.days = 365 * 100 // from year 100 on, the normal speed
+    game.gameData.days = 365 * 200 // from year 200 on, the normal speed
     assert.equal(game.api.getEchoSpeed(), 1)
     assert.equal(game.api.getGameSpeed(), 4)
 })

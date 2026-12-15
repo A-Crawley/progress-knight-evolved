@@ -11,7 +11,7 @@ const WARDENS = ["timekeeper", "chronomancer", "keeper_of_hours"]
 test("Timekeeper pays more than every job before it, and each rung more than the last", async () => {
     const game = await loadEngine()
     const wardens = game.api.jobs.filter(job => job.category == "The Hourwardens")
-    assert.deepEqual(wardens.map(job => [job.id, job.income]), [["timekeeper", 1e9], ["chronomancer", 5e9], ["keeper_of_hours", 2.5e10]])
+    assert.deepEqual(wardens.map(job => [job.id, job.income]), [["timekeeper", 5e10], ["chronomancer", 2.5e11], ["keeper_of_hours", 1.25e12]])
     const before = game.api.jobs.filter(job => job.category != "The Hourwardens")
     const best = Math.max(...before.map(job => job.income))
     assert.ok(wardens[0].income > best, "Timekeeper " + wardens[0].income + " > " + best)

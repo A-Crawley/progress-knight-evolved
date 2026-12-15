@@ -16,8 +16,10 @@ const baseLifespan = 365 * 70
 const baseGameSpeed = 4
 
 // Unmake Time's passive: the first ECHO_YEARS of each life run at
-// ×(1 + echoes / ECHO_SPEED_DIVISOR) game speed. Placeholders for balancing.
-export const ECHO_YEARS = 100
+// ×(1 + echoes / ECHO_SPEED_DIVISOR) game speed. GAME-132 doubled the years
+// from 100: most rebuild lives end between 200 and 400, so at 100 the
+// speed-up barely shortened a cycle.
+export const ECHO_YEARS = 200
 export const ECHO_SPEED_DIVISOR = 10
 
 export function getBaseLog(x: number, y: number): number {

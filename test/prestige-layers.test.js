@@ -33,12 +33,12 @@ test("a requirement can't mix a currency with another kind", async () => {
     assert.throws(() => game.api.createRequirement({id: "test", name: "Test", requires: [{souls: 1}, {evil: 1}]}), /mixes/)
 })
 
-test("echo gain is nothing at 10 souls or fewer, rather than less than nothing", async () => {
+test("echo gain doesn't change with the souls held: they only open the gate", async () => {
     const game = await loadEngine()
     game.gameData.days = 365 * 600
-    for (const souls of [0, 1, 5, 10]) {
+    for (const souls of [0, 100, 400, 4000]) {
         game.gameData.souls = souls
-        assert.equal(game.api.getEchoGain(), 0, souls + " souls")
+        assert.equal(game.api.getEchoGain(), 12, souls + " souls")
     }
 })
 
@@ -90,8 +90,8 @@ test("unmaking time also clears souls, and gains echoes", async () => {
     const game = await loadDeepGame()
     game.gameData.days = 365 * 300 // the step stopped it at the lifespan, 70
     game.api.unmakeTime()
-    // (300 / 100) × 2 × (1 + log₁₀(40 / 100)) = 3.6, so 3 echoes
-    assert.deepEqual(heldOf(game.gameData), {evil: 0, souls: 0, echoes: 12, divinity: 2})
+    // (300 / 100) × 2 = 6 echoes
+    assert.deepEqual(heldOf(game.gameData), {evil: 0, souls: 0, echoes: 15, divinity: 2})
     assert.equal(game.gameData.unmakeCount, 1)
     assert.equal(game.api.getTaskById("beggar").maxLevel, 0)
 })
@@ -221,12 +221,10 @@ test("Unmake Time is ready once a life holds 100 souls and reaches 500, both in 
     assert.equal(game.api.isUnmakeReady(), false, "each life has to reach it again")
 })
 
-test("unmaking gains ⌊(longest life ÷ 100) × 2 × (1 + log₁₀(souls ÷ 100))⌋ echoes", async () => {
+test("unmaking gains ⌊(longest life ÷ 100) × 2⌋ echoes", async () => {
     const game = await loadEngine()
-    // The plan's examples, with a 750-year life: 15 at the gate, 24 at 400
-    // souls, 39 at 4,000
-    for (const [souls, longest, echoes] of [[100, 500, 10], [100, 750, 15], [400, 750, 24], [4000, 750, 39], [1000, 612, 24], [100, 0, 0]]) {
-        assert.equal(game.api.getEchoGain(souls, longest), echoes, souls + " souls, " + longest + " years")
+    for (const [longest, echoes] of [[500, 10], [612, 12], [750, 15], [1000, 20], [0, 0]]) {
+        assert.equal(game.api.getEchoGain(longest), echoes, longest + " years")
     }
 })
 
@@ -243,7 +241,7 @@ test("the longest life counts every life since time was last unmade, this one in
 
     gameData.souls = 400
     game.api.unmakeTime()
-    assert.equal(gameData.echoes, 22, "(700 / 100) × 2 × 1.6 = 22.4, rounded down")
+    assert.equal(gameData.echoes, 14, "(700 / 100) × 2")
     assert.equal(gameData.longestLife, 0, "unmaking starts a new cycle")
     assert.equal(game.api.getLongestLife(), 14)
 })
@@ -257,7 +255,7 @@ test("unmaking time clears the Pact's layer, souls and Contracts, and keeps echo
     game.api.getTaskById("beggar").maxLevel = 50
     game.api.unmakeTime()
 
-    assert.deepEqual(heldOf(gameData), {evil: 0, souls: 0, echoes: 29, divinity: 0}, "6.12 × 2 × 2 = 24.5, so 24 more")
+    assert.deepEqual(heldOf(gameData), {evil: 0, souls: 0, echoes: 17, divinity: 0}, "6.12 × 2 = 12.2, so 12 more")
     assert.equal(gameData.coins, 0, "no Inheritance: the Contract is gone")
     assert.equal(gameData.ownedOffers.has("inheritance"), false)
     assert.deepEqual(gameData.boundCategories, [])
@@ -270,7 +268,7 @@ test("a life that unmakes time records the echoes it gained", async () => {
     Object.assign(game.gameData, {days: 365 * 612, souls: 1000})
     game.api.unmakeTime()
     const [life] = game.gameData.lives
-    assert.deepEqual([life.end, life.age, life.echoes, life.souls], ["unmake", 612, 24, 0])
+    assert.deepEqual([life.end, life.age, life.echoes, life.souls], ["unmake", 612, 12, 0])
     game.api.rebirthOne()
     assert.equal(game.gameData.lives[1].echoes, 0, "other endings gain none")
 })
