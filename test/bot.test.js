@@ -15,9 +15,10 @@ test("a good player reaches Immortality, then 200 and evil, within ten lives", {
     const lives = []
     while (lives.length < 10 && game.gameData.rebirthTwoCount == 0) lives.push(bot.playLife())
 
-    const first = lives.find(life => life.lifespan > 70)
-    assert.ok(first, "some life outlives 70: " + lives.map(life => life.lifespan.toFixed(1)).join(", "))
-    assert.ok(first.immortality > 0)
+    // Studies in the Annals also lengthen lives, so look for Immortality
+    const first = lives.find(life => life.immortality > 0)
+    assert.ok(first, "some life reaches Immortality: " + lives.map(life => life.lifespan.toFixed(1)).join(", "))
+    assert.ok(first.lifespan > 70)
     const evil = lives.at(-1)
     assert.equal(evil.ended, "evil", "a life reaches 200 and embraces evil")
     assert.ok(evil.age >= 200)

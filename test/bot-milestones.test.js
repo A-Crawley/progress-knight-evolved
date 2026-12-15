@@ -3,7 +3,7 @@
 
 import { test } from "vitest"
 import assert from "node:assert/strict"
-import { cycles, milestones } from "../tools/bot/milestones.ts"
+import { cycles, milestones, studyMilestones } from "../tools/bot/milestones.ts"
 
 const lives = [
     {life: 1, age: 65, seconds: 100, evilAfter: 0},
@@ -101,4 +101,19 @@ test("a run is cut into cycles at each Unmake Time", () => {
         {cycle: 2, lives: 1, seconds: 300, oldest: 410, pacts: 0, echoesAfter: 12, unmade: false},
     ])
     assert.deepEqual(cycles([]), [])
+})
+
+test("the Scriptorium's milestones name the first life to finish each number of volumes and gain each scribe", () => {
+    const studied = [
+        {life: 1, seconds: 100, studied: 0, scribes: 1},
+        {life: 2, seconds: 200, studied: 12, scribes: 1},
+        {life: 3, seconds: 300, studied: 30, scribes: 2},
+        {life: 4, seconds: 400, studied: 55, scribes: 2},
+    ]
+    const list = studyMilestones(studied, [10, 50, 100], [2, 3])
+    assert.deepEqual(find(list, "volumes", 10), {kind: "volumes", amount: 10, life: 2, seconds: 300})
+    assert.deepEqual(find(list, "volumes", 50), {kind: "volumes", amount: 50, life: 4, seconds: 1000})
+    assert.deepEqual(find(list, "volumes", 100), {kind: "volumes", amount: 100, life: null, seconds: null})
+    assert.deepEqual(find(list, "scribes", 2), {kind: "scribes", amount: 2, life: 3, seconds: 600})
+    assert.deepEqual(find(list, "scribes", 3), {kind: "scribes", amount: 3, life: null, seconds: null})
 })
