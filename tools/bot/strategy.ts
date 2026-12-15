@@ -43,7 +43,8 @@ import { gameData } from "../../src/game/state.ts"
 import { getOpenOffers, buyOffer, ownsOffer } from "../../src/game/prestige.ts"
 import { bindVessel, getVesselLevelCost, getVessels, raiseVessel, setBoundContracts } from "../../src/game/engine.ts"
 import { fulfilVow, getTaskById, isVowFulfillable, touchTheEyeUnderVow } from "../../src/game/engine.ts"
-import { getNextTier, isForsworn, isTrialOpen } from "../../src/game/trials.ts"
+import { getNextTier, getTrial, isForsworn, isTrialOpen } from "../../src/game/trials.ts"
+import { goalProgress } from "../../src/ui/vowText.ts"
 import { trials } from "../../src/game/data.ts"
 import { getIncome, getLifeNumber, setBoundCategories, isAutoPurchaseAvailable, isPactReady, isUnlocked, isUnmakeReady, rebirthOne, rebirthTwo, setAutoPurchase, signPact, unmakeTime, update } from "../../src/game/engine.ts"
 import { applyStatBoosts, getLifespan, isAlive, updateSpeed } from "../../src/game/rules.ts"
@@ -118,7 +119,29 @@ function bestPaid(): Job {
     return best
 }
 
+// Under a vow whose goal is a job's level, or reaching a job, that job,
+// while the goal is still to meet
+function vowGoalJob(): JobDefinition | undefined {
+    const trial = gameData.vow ? getTrial(gameData.vow.trial) : undefined
+    if (!trial || !gameData.vow) return undefined
+    for (const condition of trial.tiers[gameData.vow.tier].goal) {
+        const id = "reached" in condition ? condition.reached : condition.task
+        const job = jobs.find(job => job.id == id)
+        if (!job) continue
+        const level = "reached" in condition ? 1 : condition.level as number
+        if (task(job).level < level) return job
+    }
+    return undefined
+}
+
 export function chooseJob(): void {
+    // Work the vow's goal job once it opens; until then the usual route
+    // leads there
+    const goal = vowGoalJob()
+    if (goal && usable(goal.name)) {
+        gameData.currentJob = task(goal)
+        return
+    }
     if (!unlocked("Elite knight")) {
         gameData.currentJob = topOf("Military") ?? topOf("Common work") ?? gameData.currentJob
         return
@@ -346,15 +369,20 @@ export interface LifeReport {
     // lapsed", and the one the next life is lived under ("ascetic II")
     vow?: string
     nextVow?: string
+    // A lapsed vow's goal as far as it got: "Meditation 60 of 75"
+    vowProgress?: string
 }
 
 // Trials: how many times the bot lets a tier lapse before it stops taking it
-export const VOW_ATTEMPTS = 3
+export const VOW_ATTEMPTS = 2
 
 const TIER_NAMES = ["I", "II", "III"]
 
+// The lives let lapse under a tier, the one being lived among them: it is
+// only chosen for when it ends without being kept
 function lapses(trial: string, tier: number): number {
-    return gameData.lives.filter(life => life.vow?.trial == trial && life.vow.tier == tier && !life.vow.kept).length
+    const living = gameData.vow?.trial == trial && gameData.vow.tier == tier ? 1 : 0
+    return living + gameData.lives.filter(life => life.vow?.trial == trial && life.vow.tier == tier && !life.vow.kept).length
 }
 
 // How far a goal looks from what the bot has done: the share of a task's
@@ -501,7 +529,10 @@ export function playLife(maxSteps = Infinity, onStep?: () => void): LifeReport {
         soulsAfter: gameData.souls,
         echoesAfter: gameData.echoes,
     }
-    if (vow !== null) report.vow = vow.trial + " " + TIER_NAMES[vow.tier] + (ended == "vow" ? " kept" : " lapsed")
+    if (vow !== null) {
+        report.vow = vow.trial + " " + TIER_NAMES[vow.tier] + (ended == "vow" ? " kept" : " lapsed")
+        if (ended != "vow") report.vowProgress = goalProgress((getTrial(vow.trial) as TrialDefinition).tiers[vow.tier].goal)
+    }
     if (vow === null) lastFreeLifespan = lifespan
     const nextVow = ended == "rebirth" ? chooseVow(lastFreeLifespan) : undefined
     if (ended == "vow") fulfilVow()

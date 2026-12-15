@@ -53,7 +53,7 @@ function row(report) {
         levels(report.infernalArts),
         "volumes " + report.studied + " (+" + report.studiedThisLife + ", " + report.studiedLate + " late)",
         report.vessels.length ? "vessels " + report.vessels.join(" ") : "",
-        report.vow ? "vow " + report.vow : "",
+        report.vow ? "vow " + report.vow + (report.vowProgress ? " (" + report.vowProgress + ")" : "") : "",
         report.nextVow ? "next under " + report.nextVow : "",
     ].join("  ")
 }
