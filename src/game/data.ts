@@ -24,7 +24,7 @@
 // they refer to are checked against the ids that exist (see the end of
 // this file), so a typo fails npm run typecheck.
 
-import type { JobDefinition, SkillDefinition, ItemDefinition, UnlockDefinition, OfferDefinition, AchievementDefinition } from "./types.ts"
+import type { JobDefinition, SkillDefinition, ItemDefinition, UnlockDefinition, OfferDefinition, AchievementDefinition, StudyBranch, StudyDefinition } from "./types.ts"
 
 function definitionsByName<T extends {name: string}>(definitions: readonly T[]): Record<string, T> {
     const byName: Record<string, T> = {}
@@ -355,6 +355,22 @@ const offerList = [
         layer: "vessels", cost: 400, opensAt: {held: 500}, effect: {feature: true}},
 ] as const satisfies readonly OfferDefinition[]
 export const prestigeOffers: readonly OfferDefinition[] = offerList
+
+// The Scriptorium (scriptorium.ts): its branches, in the order the tab shows
+// them, and the studies its scribes work on. Insight pays for a study; some
+// also cost a prestige currency (extraCost). A study's effect is a boost or a
+// feature the engine checks for by id, like an offer's.
+export const studyBranches: Record<StudyBranch, string> = {
+    annals: "Annals",
+    ledgers: "Ledgers",
+    martial: "Martial treatises",
+    grimoires: "Grimoires",
+    notes: "Scribe's notes",
+}
+
+const studyList = [
+] as const satisfies readonly StudyDefinition[]
+export const studies: readonly StudyDefinition[] = studyList
 
 // Achievements: cosmetic marks of what the player has done, each earned once
 // and kept for good, through every reset (engine.ts, awardAchievements).

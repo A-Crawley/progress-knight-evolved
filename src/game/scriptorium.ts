@@ -1,0 +1,215 @@
+// The Scriptorium: a research tree that no reset touches. Insight builds up
+// while the player lives (engine.ts, getInsightRate), and scribes put it into
+// studies, one study each. A finished study's effect lasts for good. When a
+// study finishes its scribe waits for the player to choose the next one:
+// there is no queue.
+//
+// Only reads data.ts and state.ts, so rules.ts can use it for study boosts.
+
+import { studies, studyBranches, namesById } from "./data.ts"
+import { gameData } from "./state.ts"
+import type { GlobalStat, StudyBranch, StudyDefinition, StudyReset } from "./types.ts"
+
+// The studies that each add a scribe to the one the Scriptorium starts with
+export const SCRIBE_STUDIES = ["second_scribe", "third_scribe"]
+
+const studyResets: readonly StudyReset[] = ["rebirthOneCount", "rebirthTwoCount", "pactCount", "unmakeCount", "apotheosisCount"]
+const extraCurrencies = ["evil", "souls", "echoes"]
+
+// Throws unless the studies fit together: unique ids, known branches, costs
+// that are whole and not negative, requirements that name studies or resets
+// that exist, and no study that needs itself, however indirectly
+export function checkStudies(definitions: readonly StudyDefinition[]): void {
+    const byId = new Map<string, StudyDefinition>()
+    for (const study of definitions) {
+        if (byId.has(study.id)) throw new Error("Study " + study.id + " is defined twice")
+        byId.set(study.id, study)
+        if (!(study.branch in studyBranches)) throw new Error("Study " + study.id + " is in unknown branch " + study.branch)
+        if (!isAmount(study.cost) || study.cost == 0) throw new Error("Study " + study.id + " has an invalid cost")
+        if (study.extraCost && (!extraCurrencies.includes(study.extraCost.currency) || !isAmount(study.extraCost.amount))) {
+            throw new Error("Study " + study.id + " has an invalid extra cost")
+        }
+    }
+    for (const study of definitions) {
+        for (const requirement of study.requires) {
+            if (requirement.study !== undefined) {
+                if (!byId.has(requirement.study)) throw new Error("Study " + study.id + " requires unknown study " + requirement.study)
+            } else if (!studyResets.includes(requirement.resets) || !isAmount(requirement.count)) {
+                throw new Error("Study " + study.id + " has an invalid reset requirement")
+            }
+        }
+    }
+    // Depth-first, so a study met again while its own requirements are
+    // still being followed closes a cycle
+    const state = new Map<string, "visiting" | "done">()
+    const visit = (study: StudyDefinition) => {
+        if (state.get(study.id) == "done") return
+        if (state.get(study.id) == "visiting") throw new Error("Study " + study.id + " requires itself")
+        state.set(study.id, "visiting")
+        for (const requirement of study.requires) {
+            if (requirement.study !== undefined) visit(byId.get(requirement.study) as StudyDefinition)
+        }
+        state.set(study.id, "done")
+    }
+    definitions.forEach(visit)
+}
+
+function isAmount(value: unknown): value is number {
+    return typeof value === "number" && isFinite(value) && value >= 0
+}
+
+checkStudies(studies)
+
+const studiesById: Record<string, StudyDefinition> = Object.create(null)
+for (const study of studies) studiesById[study.id] = study
+
+// undefined for an id no study has (e.g. from an old save)
+export function getStudy(id: string): StudyDefinition | undefined {
+    return studiesById[id]
+}
+
+// A branch's studies, in definition order
+export function getBranchStudies(branch: StudyBranch): StudyDefinition[] {
+    return studies.filter(study => study.branch == branch)
+}
+
+// The Scriptorium opens at the Arcane glimpse, a permanent unlock, and
+// stays open
+export function isScriptoriumOpen(): boolean {
+    return gameData.requirements[namesById["arcane_glimpse"]].completed
+}
+
+export function isStudied(id: string): boolean {
+    return gameData.scriptorium.studied.has(id)
+}
+
+// Whether every requirement of a study is met. Finished studies and resets
+// never go back, so once met they stay met.
+export function meetsStudyRequirements(study: StudyDefinition): boolean {
+    return study.requires.every(requirement => requirement.study !== undefined
+        ? isStudied(requirement.study)
+        : gameData[requirement.resets] >= requirement.count)
+}
+
+// The scribes: one to start with, and one more for each scribe study finished
+export function getScribeCount(): number {
+    return 1 + SCRIBE_STUDIES.filter(isStudied).length
+}
+
+// The study each scribe works on (by id), or null for a free one, one entry
+// per scribe
+export function getScribes(): (string | null)[] {
+    const scribes: (string | null)[] = []
+    for (let scribe = 0; scribe < getScribeCount(); scribe++) scribes.push(gameData.scriptorium.scribes[scribe] ?? null)
+    return scribes
+}
+
+export function getFreeScribeCount(): number {
+    return getScribes().filter(study => study === null).length
+}
+
+// The studies being worked on now (ids), in scribe order
+export function getActiveStudies(): string[] {
+    return getScribes().filter((study): study is string => study !== null)
+}
+
+export function isStudyActive(id: string): boolean {
+    return getActiveStudies().includes(id)
+}
+
+// The Insight put into a study so far: all of its cost once finished
+export function getStudyProgress(id: string): number {
+    const study = getStudy(id)
+    if (!study) return 0
+    return isStudied(id) ? study.cost : gameData.scriptorium.progress[id] ?? 0
+}
+
+// Whether a study's extra cost still has to be paid: not once it is started
+function owesExtraCost(study: StudyDefinition): boolean {
+    return study.extraCost !== undefined && !(study.id in gameData.scriptorium.progress)
+}
+
+// Whether a free scribe can start on a study now: the Scriptorium is open,
+// the study's requirements are met, it isn't finished or being worked on,
+// and its extra cost, if still owed, can be paid
+export function canStartStudy(id: string): boolean {
+    const study = getStudy(id)
+    if (!study || !isScriptoriumOpen() || isStudied(id) || isStudyActive(id) || !meetsStudyRequirements(study)) return false
+    if (getFreeScribeCount() == 0) return false
+    if (owesExtraCost(study)) {
+        const extraCost = study.extraCost as NonNullable<StudyDefinition["extraCost"]>
+        if (gameData[extraCost.currency] < extraCost.amount) return false
+    }
+    return true
+}
+
+// Sets the first free scribe to work on a study, paying its extra cost the
+// first time. Returns whether it was started.
+export function startStudy(id: string): boolean {
+    if (!canStartStudy(id)) return false
+    const study = getStudy(id) as StudyDefinition
+    if (owesExtraCost(study)) {
+        const extraCost = study.extraCost as NonNullable<StudyDefinition["extraCost"]>
+        gameData[extraCost.currency] -= extraCost.amount
+    }
+    if (!(id in gameData.scriptorium.progress)) gameData.scriptorium.progress[id] = 0
+    const scribes = getScribes()
+    scribes[scribes.indexOf(null)] = id
+    gameData.scriptorium.scribes = scribes
+    return true
+}
+
+// Frees the scribe working on a study. The study keeps its progress, and
+// its extra cost isn't owed again.
+export function stopStudy(id: string): void {
+    gameData.scriptorium.scribes = getScribes().map(study => study == id ? null : study)
+}
+
+// Adds Insight to what is held, then shares what is held evenly between the
+// studies being worked on. A study takes no more than it still needs; what
+// it leaves is shared between the others, and what no study needs is held.
+// A finished study frees its scribe.
+export function progressStudies(insight: number): void {
+    const scriptorium = gameData.scriptorium
+    scriptorium.insight += insight
+    let active = getActiveStudies()
+    while (active.length > 0 && scriptorium.insight > 0) {
+        const share = scriptorium.insight / active.length
+        for (const id of active) {
+            const study = getStudy(id) as StudyDefinition
+            const taken = Math.min(share, study.cost - scriptorium.progress[id])
+            scriptorium.progress[id] += taken
+            scriptorium.insight -= taken
+            if (scriptorium.progress[id] >= study.cost) finishStudy(id)
+        }
+        const stillActive = getActiveStudies()
+        // Every study took its whole share, so nothing is left over
+        if (stillActive.length == active.length) break
+        active = stillActive
+    }
+    // Floating point leaves crumbs below zero
+    if (scriptorium.insight < 0) scriptorium.insight = 0
+}
+
+function finishStudy(id: string): void {
+    stopStudy(id)
+    delete gameData.scriptorium.progress[id]
+    gameData.scriptorium.studied.add(id)
+}
+
+// The studies that boost stats, in definition order
+export const boostingStudies = studies.filter(study => study.effect.boost)
+
+// A study's boost multiplier once finished, and 1 until then
+export function getStudyEffect(study: StudyDefinition): () => number {
+    return () => isStudied(study.id) ? study.effect.multiplier as number : 1
+}
+
+// The product of every finished study's boost to a global stat
+export function getStudyStatMultiplier(stat: GlobalStat): number {
+    let multiplier = 1
+    for (const study of boostingStudies) {
+        if (study.effect.boost?.stat == stat) multiplier *= getStudyEffect(study)()
+    }
+    return multiplier
+}
