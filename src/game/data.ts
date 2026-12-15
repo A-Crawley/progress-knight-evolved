@@ -379,7 +379,8 @@ export const studyBranches: Record<StudyBranch, string> = {
 // Arcane glimpse to the first Unmake Time, while moving the first Pact and
 // Unmake Time by less than a tenth. Insight comes slowly for a while after
 // each Pact, as lives start over, so Infernal inks opens with the first one.
-// The id vow_keeper is kept for a Scribe's notes study that
+// Each Trial opens a study of its own once its Tier I is kept (the last in
+// each branch). The id vow_keeper is kept for a Scribe's notes study that
 // comes with Trials.
 const studyList = [
     // Annals: lifespan and time
@@ -399,6 +400,10 @@ const studyList = [
         requires: [{study: "sundial_treatise"}, {resets: "pactCount", count: 3}], effect: {boost: {stat: "gameSpeed"}, multiplier: 1.05}},
     {id: "annals_of_the_unmade", name: "Annals of the unmade", description: "Lifespan ×1.1", branch: "annals", cost: 200000000, volumes: 5,
         requires: [{study: "deathless_genealogies"}, {resets: "unmakeCount", count: 1}], effect: {boost: {stat: "lifespan"}, multiplier: 1.1}},
+    {id: "desert_sayings", name: "Desert sayings", description: "Happiness ×1.1", branch: "annals", cost: 4000000, volumes: 5,
+        requires: [{trial: "ascetic", tiers: 1}], effect: {boost: {stat: "happiness"}, multiplier: 1.1}},
+    {id: "candle_end_almanac", name: "Candle-end almanac", description: "Game speed ×1.03", branch: "annals", cost: 6000000, volumes: 5,
+        requires: [{trial: "short_candle", tiers: 1}], effect: {boost: {stat: "gameSpeed"}, multiplier: 1.03}},
 
     // Ledgers: coins and items
     {id: "thrifty_accounts", name: "Thrifty accounts", description: "Upkeep ×0.95", branch: "ledgers", cost: 1900000, volumes: 8,
@@ -417,6 +422,8 @@ const studyList = [
         requires: [{study: "usurers_tables"}, {resets: "pactCount", count: 1}], effect: {boost: {stat: "income", of: "The Infernal Court"}, multiplier: 1.25}},
     {id: "hourwardens_payroll", name: "Hourwardens' payroll", description: "Hourwardens pay ×1.25", branch: "ledgers", cost: 250000000, volumes: 5,
         requires: [{study: "infernal_tithe_rolls"}, {resets: "unmakeCount", count: 1}], effect: {boost: {stat: "income", of: "The Hourwardens"}, multiplier: 1.25}},
+    {id: "paupers_ledger", name: "The pauper's ledger", description: "Common work xp ×1.25", branch: "ledgers", cost: 3000000, volumes: 5,
+        requires: [{trial: "beggars_oath", tiers: 1}], effect: {boost: {stat: "xp", of: "Common work"}, multiplier: 1.25}},
 
     // Martial treatises: Military and Combat
     {id: "drill_manual", name: "Drill manual", description: "Strength xp ×1.25", branch: "martial", cost: 1000000, volumes: 8,
@@ -435,6 +442,8 @@ const studyList = [
         requires: [{study: "on_tactics"}, {resets: "pactCount", count: 1}], effect: {boost: {stat: "xp", of: "Military"}, multiplier: 1.5}},
     {id: "unending_drill", name: "Unending drill", description: "Combat xp ×1.5", branch: "martial", cost: 150000000, volumes: 5,
         requires: [{study: "war_chronicles"}, {resets: "unmakeCount", count: 1}], effect: {boost: {stat: "xp", of: "Combat"}, multiplier: 1.5}},
+    {id: "iron_catechism", name: "Iron catechism", description: "Combat xp ×1.25", branch: "martial", cost: 5000000, volumes: 5,
+        requires: [{trial: "iron_will", tiers: 1}], effect: {boost: {stat: "xp", of: "Combat"}, multiplier: 1.25}},
 
     // Grimoires: Magic, Dark magic and the Infernal arts
     {id: "novices_primer", name: "Novice's primer", description: "Fundamentals xp ×1.25", branch: "grimoires", cost: 400000, volumes: 8,
@@ -453,6 +462,14 @@ const studyList = [
         requires: [{study: "margin_heresies"}, {resets: "pactCount", count: 2}], effect: {boost: {stat: "xp", of: "Infernal arts"}, multiplier: 1.25}},
     {id: "book_of_echoes", name: "Book of echoes", description: "Echo gain ×1.1", branch: "grimoires", cost: 300000000, volumes: 5, extraCost: {currency: "echoes", amount: 5},
         requires: [{study: "soul_cartography"}, {resets: "unmakeCount", count: 1}], effect: {boost: {stat: "echoGain"}, multiplier: 1.1}},
+    {id: "hedge_school_slate", name: "Hedge-school slate", description: "Productivity xp ×1.5", branch: "grimoires", cost: 3000000, volumes: 5,
+        requires: [{trial: "the_unlettered", tiers: 1}], effect: {boost: {stat: "xp", of: "productivity"}, multiplier: 1.5}},
+    {id: "blind_commentary", name: "The blind commentary", description: "Max level bonus ×1.05", branch: "grimoires", cost: 8000000, volumes: 5,
+        requires: [{trial: "blind_eye", tiers: 1}], effect: {boost: {stat: "maxLevelBonus"}, multiplier: 1.05}},
+    {id: "hollow_hymnal", name: "The hollow hymnal", description: "Evil gain ×1.05", branch: "grimoires", cost: 6000000, volumes: 5,
+        requires: [{trial: "hollow_heart", tiers: 1}], effect: {boost: {stat: "evilGain"}, multiplier: 1.05}},
+    {id: "penitents_roll", name: "Penitent's roll", description: "Soul gain ×1.05", branch: "grimoires", cost: 12000000, volumes: 5,
+        requires: [{trial: "penance", tiers: 1}], effect: {boost: {stat: "soulGain"}, multiplier: 1.05}},
 
     // Scribe's notes: the Scriptorium itself, and quality of life. The
     // scribes and the routes are features (scriptorium.ts, engine.ts).
@@ -678,6 +695,8 @@ export type _AchievementPropertiesExist = Expect<AchievementProperty, PropertyId
 export type _AchievementUnlocksExist = Expect<AchievementUnlock, (typeof unlockList)[number]["id"]>
 type StudyTarget = Extract<Extract<(typeof studyList)[number]["effect"], {boost: unknown}>["boost"], {of: string}>["of"]
 export type _StudyTargetsExist = Expect<StudyTarget, BoostTarget>
+type StudyTrial = Extract<(typeof studyList)[number]["requires"][number], {trial: string}>["trial"]
+export type _StudyTrialsExist = Expect<StudyTrial, (typeof trialList)[number]["id"]>
 type TrialList = (typeof trialList)[number]
 type TrialGoalOf = TrialList["tiers"][number]["goal"][number]
 type TrialBoonOf = TrialList["tiers"][number]["boon"]

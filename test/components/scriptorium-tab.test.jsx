@@ -131,3 +131,19 @@ test("the tab is glimpsed at Concentration and Meditation 50, with a gold dot wh
     assert.equal(game.gameData.scriptorium.volumes.test_first, 1)
     assert.ok(dot(), "the study finished, so the scribe waits again")
 })
+
+test("a Trial's study is glimpsed once the Trial can be taken, and opens when a tier is kept", async () => {
+    // The game's own studies and Trials
+    const game = await renderComponent("ScriptoriumTab.tsx", "ScriptoriumTab")
+    game.gameData.requirements["Arcane glimpse"].completed = true
+    game.rerender()
+    const pauper = () => rows("ledgers").find(row => row.startsWith("The pauper's ledger"))
+    assert.equal(pauper(), undefined)
+    game.engine.rebirthTwo()
+    game.gameData.requirements["Arcane glimpse"].completed = true
+    game.rerender()
+    assert.equal(pauper(), "The pauper's ledgerOpens after keeping the vow of Beggar's oath")
+    game.gameData.trialTiersKept.beggars_oath = 1
+    game.rerender()
+    assert.match(pauper(), /^The pauper's ledger I.*Common work xp ×1.25 a volume/)
+})
