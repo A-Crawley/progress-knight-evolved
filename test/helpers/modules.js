@@ -6,23 +6,28 @@ import { vi } from "vitest"
 const ROOT = path.join(import.meta.dirname, "..", "..")
 
 // The game's modules, in the order they depend on each other
-const GAME_MODULES = ["src/game/data.ts", "src/game/state.ts", "src/game/prestige.ts", "src/game/rules.ts", "src/game/classes.ts",
+const GAME_MODULES = ["src/game/data.ts", "src/game/state.ts", "src/game/prestige.ts", "src/game/scriptorium.ts", "src/game/rules.ts", "src/game/classes.ts",
     "src/game/engine.ts", "src/game/save.ts"]
 const PAGE_MODULES = ["src/ui/gameStore.ts"]
 
 // Imports the files, in order. Call vi.resetModules() first for new copies.
 // offers: prestige shop offers to load in place of the game's own (see
 // test/fixtures/prestige-offers.json), so the shops can be tested before
-// they have content.
-async function importModules(files, offers) {
+// they have content. studies: the same for the Scriptorium's studies (see
+// test/fixtures/studies.json).
+async function importModules(files, offers, studies) {
     const dataModule = path.join(ROOT, "src/game/data.ts")
-    if (offers) vi.doMock(dataModule, async importOriginal => ({...await importOriginal(), prestigeOffers: offers}))
+    const replaced = {}
+    if (offers) replaced.prestigeOffers = offers
+    if (studies) replaced.studies = studies
+    const mocked = Object.keys(replaced).length > 0
+    if (mocked) vi.doMock(dataModule, async importOriginal => ({...await importOriginal(), ...replaced}))
     try {
         const modules = []
         for (const file of files) modules.push(await import(path.join(ROOT, file)))
         return modules
     } finally {
-        if (offers) vi.doUnmock(dataModule)
+        if (mocked) vi.doUnmock(dataModule)
     }
 }
 

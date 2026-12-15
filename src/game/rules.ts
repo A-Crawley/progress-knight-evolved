@@ -5,6 +5,7 @@
 import { skills, items } from "./data.ts"
 import { gameData } from "./state.ts"
 import { getOfferStatMultiplier } from "./prestige.ts"
+import { getStudyStatMultiplier } from "./scriptorium.ts"
 import type { Skill } from "./classes.ts"
 import type { GlobalStat, SkillDefinition, ItemDefinition } from "./types.ts"
 
@@ -42,15 +43,15 @@ export function getSourceEffect(source: SkillDefinition | ItemDefinition): () =>
 
 // Multiplies value by the effect of every skill and item that boosts a
 // global stat (happiness, lifespan, gameSpeed, evilGain, soulGain, echoGain,
-// maxLevelBonus), in definition order, then by every owned prestige offer
-// that boosts it
+// maxLevelBonus, insightGain), in definition order, then by every owned
+// prestige offer and every finished study that boosts it
 export function applyStatBoosts(stat: GlobalStat, value: number): number {
     for (const source of [...skills, ...items]) {
         for (const boost of source.boosts || []) {
             if (boost.stat == stat) value *= getSourceEffect(source)()
         }
     }
-    return value * getOfferStatMultiplier(stat)
+    return value * getOfferStatMultiplier(stat) * getStudyStatMultiplier(stat)
 }
 
 // The xp multiplier a task gets from its max level: 1 + maxLevel / 10, the

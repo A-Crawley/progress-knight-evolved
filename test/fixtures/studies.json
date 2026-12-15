@@ -1,0 +1,14 @@
+[
+    {"id": "test_first", "name": "First pages", "description": "Lifespan ×2", "branch": "annals", "cost": 100, "volumes": 3,
+        "requires": [], "effect": {"boost": {"stat": "lifespan"}, "multiplier": 2}},
+    {"id": "test_second", "name": "Second pages", "description": "Strength xp ×3", "branch": "martial", "cost": 200,
+        "requires": [{"study": "test_first"}], "effect": {"boost": {"stat": "xp", "of": "strength"}, "multiplier": 3}},
+    {"id": "test_insight", "name": "Sharper quills", "description": "Insight ×2", "branch": "notes", "cost": 50,
+        "requires": [], "effect": {"boost": {"stat": "insightGain"}, "multiplier": 2}},
+    {"id": "test_evil", "name": "Black margins", "description": "A feature", "branch": "grimoires", "cost": 100,
+        "extraCost": {"currency": "evil", "amount": 50}, "requires": [], "effect": {"feature": true}},
+    {"id": "test_pact", "name": "After the Pact", "description": "A feature", "branch": "grimoires", "cost": 100,
+        "requires": [{"resets": "pactCount", "count": 1}], "effect": {"feature": true}},
+    {"id": "second_scribe", "name": "Second scribe", "description": "A second scribe", "branch": "notes", "cost": 10,
+        "requires": [], "effect": {"feature": true}}
+]
