@@ -2,8 +2,10 @@
 
 import type { CSSProperties } from "react"
 import { headerRowColors, jobBaseData, namesById, skills } from "../game/data.ts"
-import { getEvilGain, getTaskById, isPactReady, isUnlocked, isUnmakeReady, isVowFulfillable } from "../game/engine.ts"
-import { rebirthOne, rebirthTwo } from "./actions.ts"
+import { getEvilGain, getTaskById, getVowToRepeat, isPactReady, isUnlocked, isUnmakeReady, isVowFulfillable } from "../game/engine.ts"
+import { getNextTier } from "../game/trials.ts"
+import { rebirthOne, rebirthTwo, touchTheEyeUnderVow } from "./actions.ts"
+import { tierNames } from "./vowText.ts"
 import { daysToYears, getLifespan, getMaxLevelMultiplier } from "../game/rules.ts"
 import type { Skill } from "../game/classes.ts"
 import type { TaskRequirementSpec } from "../game/types.ts"
@@ -53,11 +55,21 @@ function getView() {
         // the gold button
         higherReady: isPactReady() || isUnmakeReady() || isVowFulfillable(),
         underVow: gameData.vow !== null,
+        repeat: getRepeat(),
     }
 }
 
+// With Vow keeper, the Trial to take again and the tier it would be:
+// {id: "ascetic", label: "Ascetic II"}
+function getRepeat() {
+    const trial = getVowToRepeat()
+    if (!trial) return null
+    const tier = getNextTier(trial) ?? 0
+    return {id: trial.id, label: trial.name + " " + tierNames[tier]}
+}
+
 export function AmuletTab() {
-    const {note1, eyeReady, evilReady, teaserShown, bonuses, rebirths, evilGain, higherReady, underVow} = useGameValue(getView, sameData)
+    const {note1, eyeReady, evilReady, teaserShown, bonuses, rebirths, evilGain, higherReady, underVow, repeat} = useGameValue(getView, sameData)
 
     return (
         <div className="amulet">
@@ -117,6 +129,8 @@ export function AmuletTab() {
                     </div>
                     <button type="button" id="rebirthOneButton" className={higherReady ? "quiet-button" : "amulet-cta"}
                         onClick={rebirthOne}>Touch the eye</button>
+                    {repeat && <button type="button" id="vowKeeperButton" className="quiet-button"
+                        onClick={() => touchTheEyeUnderVow(repeat.id)}>Touch the eye under the vow of {repeat.label}</button>}
                     <p className="amulet-fine">
                         Resets coins, age, levels and items · {rebirths} {rebirths == 1 ? "rebirth" : "rebirths"} so far
                     </p>

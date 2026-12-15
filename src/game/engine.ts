@@ -471,6 +471,7 @@ function getNextEntity<T>(data: Record<string, T>, categoryType: Record<string, 
 // soonest
 export const REMEMBER_THE_ROUTE = "remember_the_route"
 export const A_STEADY_HAND = "a_steady_hand"
+export const VOW_KEEPER = "vow_keeper"
 
 // With Remember the route, auto-promote moves to the ladder (job category)
 // of the last life's best job as soon as a job on it is open, at the highest
@@ -738,6 +739,16 @@ export function isVowFulfillable(): boolean {
 export function canTakeVow(trialId: string): boolean {
     const trial = getTrial(trialId)
     return trial !== undefined && isTrialOpen(trial)
+}
+
+// With the Vow keeper study, the Trial to take again: the one this life is
+// lived under, else the last one a life was, while it still has a tier to
+// keep
+export function getVowToRepeat(): TrialDefinition | undefined {
+    if (!isStudied(VOW_KEEPER)) return undefined
+    const lastVowed = [...gameData.lives].reverse().find(life => life.vow !== undefined)
+    const id = gameData.vow?.trial ?? lastVowed?.vow?.trial
+    return id !== undefined && canTakeVow(id) ? getTrial(id) : undefined
 }
 
 // Touches the eye, then lives the next life under the Trial's next tier. A

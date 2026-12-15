@@ -380,8 +380,7 @@ export const studyBranches: Record<StudyBranch, string> = {
 // Unmake Time by less than a tenth. Insight comes slowly for a while after
 // each Pact, as lives start over, so Infernal inks opens with the first one.
 // Each Trial opens a study of its own once its Tier I is kept (the last in
-// each branch). The id vow_keeper is kept for a Scribe's notes study that
-// comes with Trials.
+// each branch), and keeping any vow opens Vow keeper.
 const studyList = [
     // Annals: lifespan and time
     {id: "annals_of_the_long_lived", name: "Annals of the long-lived", description: "Lifespan ×1.02", branch: "annals", cost: 100000, volumes: 8,
@@ -489,6 +488,8 @@ const studyList = [
         requires: [{study: "second_scribe"}, {resets: "pactCount", count: 1}], effect: {feature: true}},
     {id: "bound_folios", name: "Bound folios", description: "Insight ×2", branch: "notes", cost: 250000000, volumes: 5,
         requires: [{study: "fair_copies"}, {resets: "unmakeCount", count: 1}], effect: {boost: {stat: "insightGain"}, multiplier: 2}},
+    {id: "vow_keeper", name: "Vow keeper", description: "Touch the eye under your last vow from the Touch the eye card", branch: "notes", cost: 3000000,
+        requires: [{study: "margin_notes"}, {tiersKept: 1}], effect: {feature: true}},
 ] as const satisfies readonly StudyDefinition[]
 export const studies: readonly StudyDefinition[] = studyList
 

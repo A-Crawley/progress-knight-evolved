@@ -163,14 +163,16 @@ test("a study waits for its requirements: another study, or a reset", async () =
     assert.equal(game.api.canStartStudy("test_pact"), true)
 })
 
-test("a study can wait for a Trial's tier to be kept", async () => {
+test("a study can wait for a Trial's tier to be kept, or for any vow kept", async () => {
     // The game's own studies and Trials
     const game = await loadEngine()
     game.gameData.requirements["Arcane glimpse"].completed = true
     game.gameData.scriptorium.volumes.margin_notes = 1
     assert.equal(game.api.canStartStudy("paupers_ledger"), false)
+    assert.equal(game.api.canStartStudy("vow_keeper"), false)
     game.gameData.trialTiersKept.beggars_oath = 1
     assert.equal(game.api.canStartStudy("paupers_ledger"), true)
+    assert.equal(game.api.canStartStudy("vow_keeper"), true)
     assert.equal(game.api.canStartStudy("desert_sayings"), false, "another Trial's study")
     assert.equal(game.api.getAllTiersKept(), 1)
 })
