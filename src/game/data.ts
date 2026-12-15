@@ -24,7 +24,7 @@
 // they refer to are checked against the ids that exist (see the end of
 // this file), so a typo fails npm run typecheck.
 
-import type { JobDefinition, SkillDefinition, ItemDefinition, UnlockDefinition, OfferDefinition, AchievementDefinition, StudyBranch, StudyDefinition } from "./types.ts"
+import type { JobDefinition, SkillDefinition, ItemDefinition, UnlockDefinition, OfferDefinition, AchievementDefinition, StudyBranch, StudyDefinition, TrialDefinition } from "./types.ts"
 
 function definitionsByName<T extends {name: string}>(definitions: readonly T[]): Record<string, T> {
     const byName: Record<string, T> = {}
@@ -521,6 +521,13 @@ const achievementList = [
         flavour: "Everything you have ever been, kept.", condition: {allOffers: "vessels"}},
 ] as const satisfies readonly AchievementDefinition[]
 export const achievements: readonly AchievementDefinition[] = achievementList
+
+// Trials of the Eye (trials.ts): lives lived under a vow for a boon that is
+// kept for good. Each Trial has up to three tiers, each opening a prestige
+// layer after the last, with a harder goal and a bigger boon.
+const trialList = [
+] as const satisfies readonly TrialDefinition[]
+export const trials: readonly TrialDefinition[] = trialList
 
 // What a new life starts with (ids)
 export const startingItems: {readonly job: JobId, readonly skill: SkillId, readonly property: PropertyId} = {job: "beggar", skill: "concentration", property: "homeless"}

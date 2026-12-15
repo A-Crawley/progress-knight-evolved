@@ -1,0 +1,19 @@
+[
+    {"id": "test_common", "name": "Test common", "vow": "Common work only", "restriction": {"forsworn": ["Military", "The Arcane Association"]},
+        "tiers": [
+            {"goal": [{"task": "beggar", "level": 10}], "boon": {"boost": {"stat": "income", "of": "Common work"}, "multiplier": 2}, "boonText": "Common work pay ×2", "opensAt": {"resets": "rebirthTwoCount", "count": 1}},
+            {"goal": [{"task": "beggar", "level": 20}], "boon": {"boost": {"stat": "xp", "of": "Common work"}, "multiplier": 3}, "boonText": "Common work xp ×3", "opensAt": {"resets": "pactCount", "count": 1}}
+        ]},
+    {"id": "test_unlettered", "name": "Test unlettered", "vow": "Fundamentals locked", "restriction": {"forsworn": ["Fundamentals"]},
+        "tiers": [{"goal": [{"task": "strength", "level": 5}], "boon": {"feature": "test_feature"}, "boonText": "A feature", "opensAt": {"resets": "rebirthTwoCount", "count": 1}}]},
+    {"id": "test_ascetic", "name": "Test ascetic", "vow": "Homeless, no Misc items", "restriction": {"forsworn": ["Properties", "Misc"]},
+        "tiers": [{"goal": [{"age": 15}], "boon": {"boost": {"stat": "happiness"}, "multiplier": 1.5}, "boonText": "Happiness ×1.5", "opensAt": {"resets": "rebirthTwoCount", "count": 1}}]},
+    {"id": "test_short", "name": "Test short", "vow": "Lifespan fixed at 50", "restriction": {"lifespan": 50},
+        "tiers": [{"goal": [{"age": 40}], "boon": {"boost": {"stat": "lifespan"}, "multiplier": 1.1}, "boonText": "Lifespan ×1.1", "opensAt": {"resets": "rebirthTwoCount", "count": 1}}]},
+    {"id": "test_blind", "name": "Test blind", "vow": "Max-level bonus off", "restriction": {"noMaxLevelBonus": true},
+        "tiers": [{"goal": [{"age": 20}], "boon": {"boost": {"stat": "maxLevelBonus"}, "multiplier": 1.1}, "boonText": "Max-level bonus +10%", "opensAt": {"resets": "rebirthTwoCount", "count": 1}}]},
+    {"id": "test_penance", "name": "Test penance", "vow": "The souls passive is off", "restriction": {"noSoulsPassive": true},
+        "tiers": [{"goal": [{"evil": 10}], "boon": {"boost": {"stat": "soulGain"}, "multiplier": 1.2}, "boonText": "Soul gain ×1.2", "opensAt": {"resets": "rebirthTwoCount", "count": 1}}]},
+    {"id": "test_late", "name": "Test late", "vow": "Opens late", "restriction": {},
+        "tiers": [{"goal": [{"age": 20}], "boon": {"boost": {"stat": "gameSpeed"}, "multiplier": 2}, "boonText": "Game speed ×2", "opensAt": {"resets": "unmakeCount", "count": 1}}]}
+]
