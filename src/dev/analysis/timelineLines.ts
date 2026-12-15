@@ -38,6 +38,8 @@ function describeAction(action: PlayerAction): string {
         case "raiseVessel": return "raised vessel " + (action.slot + 1)
         case "releaseVessel": return "released vessel " + (action.slot + 1)
         case "setBoundContracts": return "bound contracts " + (action.ids.join(", ") || "nothing")
+        case "startStudy": return "started studying " + action.id
+        case "stopStudy": return "stopped studying " + action.id
         case "importSave": return "imported a save"
         case "hardReset": return "hard reset"
     }
