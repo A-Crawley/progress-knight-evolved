@@ -1,14 +1,15 @@
 // The Prestige tab: the prestige shops, each a section once its first offer
-// opens. The Tithes and Contracts have offers so far (data.ts).
+// opens. The Tithes, Contracts and Vessels have offers so far (data.ts).
 
 import type { CSSProperties } from "react"
 import { canBuyOffer, getOffer, getOpenOffers, getShopOffers, isOfferOpen, ownsOffer, shops } from "../game/prestige.ts"
-import { bindableCategories, getBindingCount, getBoundCategories } from "../game/engine.ts"
+import { bindableCategories, getBindingCount, getBoundCategories, getBoundContractCount, getBoundContracts, canRaiseVessel,
+    getVesselCap, getVesselLevelCost, getVessels } from "../game/engine.ts"
 import { gameData } from "../game/state.ts"
 import type { Currency } from "../game/state.ts"
 import type { OfferDefinition, PrestigeShop } from "../game/types.ts"
-import { buyOffer, setBoundCategories } from "./actions.ts"
-import { headerRowColors } from "../game/data.ts"
+import { bindVessel, buyOffer, raiseVessel, releaseVessel, setBoundCategories, setBoundContracts } from "./actions.ts"
+import { headerRowColors, jobs, namesById, skills } from "../game/data.ts"
 import { sameData, useGameValue } from "./gameStore.ts"
 import { classNames } from "./classNames.ts"
 import { isCategoryHidden, isCategoryUnseen } from "./RequiredRow.tsx"
@@ -100,6 +101,7 @@ function ShopSection({shop}: {shop: PrestigeShop}) {
                     <span className="prestige-note">{openCount} of {total} open</span>
                 </div>
             </div>
+            {shop == "vessels" && <VesselBoard />}
             <div className="prestige-offers">
                 {rows.map(({id, state}) => (
                     <OfferRow key={id} id={id} state={state} />
@@ -144,6 +146,7 @@ function OfferRow({id, state}: {id: string, state: string}) {
                     <span className="prestige-status">Owned</span>
                 </div>
                 {id == "bound_memories" && <BindingPicker />}
+                {id == "bound_contract" && <ContractPicker />}
             </>
         )
     }
@@ -201,6 +204,144 @@ function BindingPicker() {
             </div>
             <p className="prestige-note">
                 {bound.length == 0 ? "Nothing bound yet" : bound.join(", ") + (bound.length == 1 ? " is" : " are") + " bound"} · you can change it any time before you embrace evil
+            </p>
+        </div>
+    )
+}
+
+// A category's colour, as the Jobs and Skills tables show it
+const categoryColour = (category: string) => headerRowColors[category as keyof typeof headerRowColors]
+
+// Every job and skill, by id, with its category
+const vesselTaskInfo: Record<string, {name: string, category: string}> = Object.create(null)
+for (const task of [...jobs, ...skills]) vesselTaskInfo[task.id] = {name: task.name, category: task.category}
+
+function getBoard() {
+    const vessels = getVessels()
+    const bound = vessels.map(vessel => vessel.task)
+    return {
+        cap: getVesselCap(),
+        souls: Math.floor(gameData.souls),
+        slots: vessels.map((vessel, slot) => ({...vessel, cost: getVesselLevelCost(vessel.level + 1), affordable: canRaiseVessel(slot)})),
+        // Jobs and skills in categories the player has seen, and not already
+        // in a Vessel
+        choices: [...jobs, ...skills]
+            .filter(task => !isCategoryHidden(task.category) && !isCategoryUnseen(task.category) && !bound.includes(task.id))
+            .map(task => task.id),
+    }
+}
+
+// The Vessels bought: each binds a job or skill, and its bar buys the next
+// level with souls
+function VesselBoard() {
+    const {cap, souls, slots, choices} = useGameValue(getBoard, sameData)
+    if (slots.length == 0) return null
+    const levels = slots.reduce((sum, vessel) => sum + vessel.level, 0)
+    return (
+        <div className="vessel-board" role="group" aria-label="Vessels">
+            <div className="vessel-row vessel-head" aria-hidden="true">
+                <span>Vessel</span><span>Starts at</span><span>Next level</span><span></span>
+            </div>
+            {slots.map((vessel, slot) => vessel.task === null
+                ? <EmptyVessel key={slot} slot={slot} choices={choices} />
+                : (
+                    <div key={slot} className="vessel-row">
+                        <VesselBar slot={slot} task={vessel.task} level={vessel.level} cap={cap} cost={vessel.cost} affordable={vessel.affordable} souls={souls} />
+                        <span><strong>lvl {vessel.level}</strong><span className="prestige-price"> / {cap}</span></span>
+                        <span className={classNames(vessel.affordable ? "prestige-ready" : "prestige-price")}>
+                            {vessel.level >= cap ? "At the cap" : whole(vessel.cost) + (vessel.cost == 1 ? " soul" : " souls")}
+                        </span>
+                        <button type="button" className="quiet-button vessel-release" onClick={() => releaseVessel(slot)}>Release</button>
+                    </div>
+                ))}
+            <p className="prestige-note">
+                {levels} {levels == 1 ? "level" : "levels"} bound · each level costs a soul more than the last, up to level {cap}. A released or rebound vessel loses its level and its souls.
+            </p>
+        </div>
+    )
+}
+
+function VesselBar({slot, task, level, cap, cost, affordable, souls}: {slot: number, task: string, level: number, cap: number, cost: number, affordable: boolean, souls: number}) {
+    const {name, category} = vesselTaskInfo[task] ?? {name: namesById[task] ?? task, category: ""}
+    const full = level >= cap
+    return (
+        <button type="button" className="prestige-bar" disabled={!affordable} style={{"--offer": categoryColour(category)} as CSSProperties}
+            title={full ? name + " is at the cap" : "Raise " + name + " to level " + (level + 1) + " for " + whole(cost) + " souls"}
+            onClick={() => raiseVessel(slot)}>
+            <span aria-hidden="true" className="prestige-fill" style={{width: Math.min(1, cap ? level / cap : 0) * 100 + "%"}}></span>
+            <span className="prestige-bar-text">
+                <span className="vessel-name"><span aria-hidden="true" className="vessel-swatch"></span>{name}</span>
+                {full ? <span className="prestige-price">Full</span> : affordable
+                    ? <span>Raise a level</span>
+                    : <span className="prestige-price">{whole(souls)} / {whole(cost)} souls</span>}
+            </span>
+        </button>
+    )
+}
+
+function EmptyVessel({slot, choices}: {slot: number, choices: string[]}) {
+    const categories = [...new Set(choices.map(id => vesselTaskInfo[id].category))]
+    return (
+        <div className="vessel-row">
+            <label className="vessel-choice">
+                <span className="visually-hidden">Fill the empty vessel</span>
+                <select className="vessel-select" value="" onChange={event => event.target.value && bindVessel(slot, event.target.value)}>
+                    <option value="">Empty vessel · choose a job or skill</option>
+                    {categories.map(category => (
+                        <optgroup key={category} label={category}>
+                            {choices.filter(id => vesselTaskInfo[id].category == category).map(id => (
+                                <option key={id} value={id}>{vesselTaskInfo[id].name} · max {whole(maxLevelOf(id))}</option>
+                            ))}
+                        </optgroup>
+                    ))}
+                </select>
+            </label>
+            <span className="prestige-price">lvl 0</span>
+            <span className="prestige-price">Bind a task to start</span>
+            <span></span>
+        </div>
+    )
+}
+
+// The best a task has reached: its max level, or this life's level if higher
+function maxLevelOf(id: string): number {
+    const task = gameData.taskData[namesById[id]]
+    return task ? Math.max(task.maxLevel, task.level) : 0
+}
+
+function getContractChoice() {
+    return {
+        count: getBoundContractCount(),
+        bound: getBoundContracts(),
+        // The Contracts the player has seen open
+        shown: getOpenOffers("contracts").map(offer => ({id: offer.id, name: offer.name, owned: ownsOffer(offer.id)})),
+    }
+}
+
+// Choose the Contracts that survive Unmake Time, the way BindingPicker
+// chooses categories
+function ContractPicker() {
+    const {count, bound, shown} = useGameValue(getContractChoice, sameData)
+    const toggle = (id: string) => {
+        if (bound.includes(id)) setBoundContracts(bound.filter(other => other != id))
+        else setBoundContracts(bound.length < count ? [...bound, id] : [...bound.slice(0, count - 1), id])
+    }
+    const names = bound.map(id => getOffer(id)?.name ?? id)
+    const unowned = bound.filter(id => !ownsOffer(id)).length
+    return (
+        <div className="prestige-binding">
+            <p>{count == 1 ? "Choose a Contract. It survives" : "Choose up to " + count + " Contracts. They survive"} when you unmake time.</p>
+            <div role="group" aria-label="Bound contracts" className="prestige-categories">
+                {shown.map(({id, name}) => (
+                    <button key={id} type="button" className="quiet-button prestige-category" aria-pressed={bound.includes(id)}
+                        style={{"--cat": "var(--pk-stat-soul)"} as CSSProperties} onClick={() => toggle(id)}>
+                        {name}
+                    </button>
+                ))}
+            </div>
+            <p className="prestige-note">
+                {names.length == 0 ? "Nothing bound yet" : names.join(", ") + (names.length == 1 ? " is" : " are") + " bound"}
+                {unowned > 0 ? " · only a Contract you own survives" : " · you can change it any time before you unmake time"}
             </p>
         </div>
     )

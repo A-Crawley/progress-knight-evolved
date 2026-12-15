@@ -34,6 +34,10 @@ function describeAction(action: PlayerAction): string {
         case "unmakeTime": return "unmade time (rebirth)"
         case "buyOffer": return "bought " + action.id
         case "setBoundCategories": return "bound " + (action.categories.join(", ") || "nothing")
+        case "bindVessel": return "filled vessel " + (action.slot + 1) + " with " + action.task
+        case "raiseVessel": return "raised vessel " + (action.slot + 1)
+        case "releaseVessel": return "released vessel " + (action.slot + 1)
+        case "setBoundContracts": return "bound contracts " + (action.ids.join(", ") || "nothing")
         case "importSave": return "imported a save"
         case "hardReset": return "hard reset"
     }
