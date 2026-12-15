@@ -9,7 +9,7 @@ import { rebirthOne as engineRebirthOne, rebirthTwo as engineRebirthTwo, signPac
     setAutoLearn as engineSetAutoLearn, setAutoPromote as engineSetAutoPromote, setAutoPurchase as engineSetAutoPurchase, setMisc, setPause, setProperty,
     setSkillSkipped as engineSetSkillSkipped, setBoundCategories as engineSetBoundCategories, setTask, setTimeWarping,
     bindVessel as engineBindVessel, raiseVessel as engineRaiseVessel, releaseVessel as engineReleaseVessel,
-    setBoundContracts as engineSetBoundContracts } from "../game/engine.ts"
+    setBoundContracts as engineSetBoundContracts, touchTheEyeUnderVow as engineTouchTheEyeUnderVow, fulfilVow as engineFulfilVow } from "../game/engine.ts"
 import { clearSave, importSave as engineImportSave } from "../game/save.ts"
 import { buyOffer as engineBuyOffer } from "../game/prestige.ts"
 import { requestRender } from "./gameStore.ts"
@@ -26,6 +26,8 @@ export type PlayerAction =
     | {type: "setAutoPurchase", enabled: boolean}
     | {type: "setSkillSkipped", name: string, skipped: boolean}
     | {type: "rebirthOne"}
+    | {type: "touchTheEyeUnderVow", trial: string}
+    | {type: "fulfilVow"}
     | {type: "rebirthTwo"}
     | {type: "signPact"}
     | {type: "unmakeTime"}
@@ -95,6 +97,14 @@ export function setSkillSkipped(name: string, skipped: boolean): void {
 
 export function rebirthOne(): void {
     act({type: "rebirthOne"}, engineRebirthOne)
+}
+
+export function touchTheEyeUnderVow(trial: string): void {
+    act({type: "touchTheEyeUnderVow", trial}, () => engineTouchTheEyeUnderVow(trial))
+}
+
+export function fulfilVow(): void {
+    act({type: "fulfilVow"}, engineFulfilVow)
 }
 
 export function rebirthTwo(): void {
