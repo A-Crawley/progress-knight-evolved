@@ -28,11 +28,14 @@ test("the Trials stay out of sight until Embrace evil is glimpsed", async () => 
     assert.match(trialCard("Test common").textContent, /Opens at the 1st Embrace evil/)
 })
 
-test("with no Trials in the game, there is no section", async () => {
+test("the game's own eight Trials are listed, two open after the first Embrace evil", async () => {
     const game = await renderComponent("AmuletTab.tsx", "AmuletTab")
     game.engine.rebirthTwo()
     game.rerender()
-    assert.equal(document.getElementById("trials"), null)
+    assert.equal(document.querySelectorAll("#trials .trial").length, 8)
+    assert.equal(document.querySelectorAll("#trials .trial-open").length, 2)
+    assert.match(trialCard("Beggar's oath").textContent, /Merchant level 50/)
+    assert.match(trialCard("Penance").textContent, /Opens at the 3rd Pact/)
 })
 
 test("each Trial shows its vow, its next goal and boon, and its tiers", async () => {
