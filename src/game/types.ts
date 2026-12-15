@@ -153,13 +153,17 @@ export interface StudyExtraCost {
     readonly amount: number
 }
 
+// A study can have volumes: once one is finished, the next can be studied,
+// each costing more (scriptorium.ts, getVolumeCost) and adding the boost
+// again. A feature study has one volume.
 export interface StudyDefinition {
     readonly id: string
     readonly name: string
-    readonly description: string // its effect, as the Scriptorium tab shows it
+    readonly description: string // the first volume's effect, as the Scriptorium tab shows it
     readonly branch: StudyBranch
-    readonly cost: number // Insight
-    readonly extraCost?: StudyExtraCost
+    readonly cost: number // Insight, for the first volume
+    readonly volumes?: number // the most volumes, 1 if left out
+    readonly extraCost?: StudyExtraCost // for each volume
     readonly requires: readonly StudyRequirement[]
     // The same shapes as a prestige offer's effect
     readonly effect: OfferEffect

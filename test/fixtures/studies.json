@@ -1,5 +1,5 @@
 [
-    {"id": "test_first", "name": "First pages", "description": "Lifespan ×2", "branch": "annals", "cost": 100,
+    {"id": "test_first", "name": "First pages", "description": "Lifespan ×2", "branch": "annals", "cost": 100, "volumes": 3,
         "requires": [], "effect": {"boost": {"stat": "lifespan"}, "multiplier": 2}},
     {"id": "test_second", "name": "Second pages", "description": "Strength xp ×3", "branch": "martial", "cost": 200,
         "requires": [{"study": "test_first"}], "effect": {"boost": {"stat": "xp", "of": "strength"}, "multiplier": 3}},
