@@ -22,12 +22,12 @@ const shopInfo: Record<PrestigeShop, {title: string, note: string, reset: string
     laws: {title: "Laws", note: "Paid in echoes. Kept for good.", reset: "apotheosis"},
 }
 
-// The colour each currency is shown in (css/tokens.css). Echoes and divinity
-// get their own colours with their layers; until then the accent.
+// The colour each currency is shown in (css/tokens.css). Divinity gets its
+// own colour with its layer; until then the accent.
 const currencyColours: Record<Currency, string> = {
     evil: "var(--pk-stat-evil)",
     souls: "var(--pk-stat-soul)",
-    echoes: "var(--pk-accent)",
+    echoes: "var(--pk-stat-echo)",
     divinity: "var(--pk-accent)",
 }
 

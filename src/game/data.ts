@@ -99,6 +99,16 @@ const jobList = [
         tooltip: "Chain the demons that would not bargain. The Court rewards those who keep its servants in line."},
     {id: "duke_of_the_pit", name: "Duke of the Pit", category: "The Infernal Court", maxXp: 10000000000, income: 250000000, requires: [{task: "hellbinder", level: 10}],
         tooltip: "Take a seat at the Court itself. A whole circle of the pit now answers to you, and pays you tribute."},
+
+    // The Hourwardens: opened by the first echo (the_hourwardens unlock), the
+    // tier above the Infernal Court. A new cycle has no souls, so it signs
+    // the Pact and climbs the Court again before Timekeeper opens.
+    {id: "timekeeper", name: "Timekeeper", category: "The Hourwardens", maxXp: 100000000, income: 1000000000, requires: [{task: "duke_of_the_pit", level: 10}],
+        tooltip: "Tend the great clocks in the spire where time was unmade. Every hour that passes there is counted, and paid for in gold."},
+    {id: "chronomancer", name: "Chronomancer", category: "The Hourwardens", maxXp: 1000000000, income: 5000000000, requires: [{task: "timekeeper", level: 10}],
+        tooltip: "Turn the hours back and forth at the Wardens' bidding. Kings pay dearly for a day they could live again."},
+    {id: "keeper_of_hours", name: "Keeper of Hours", category: "The Hourwardens", maxXp: 10000000000, income: 25000000000, requires: [{task: "chronomancer", level: 10}],
+        tooltip: "Hold the keys to every hour that was, and every hour that will be. Nothing in the world is older than your wealth."},
 ] as const satisfies readonly JobDefinition[]
 export const jobs: readonly JobDefinition[] = jobList
 
@@ -191,6 +201,9 @@ const itemList = [
     // Gated by souls: the first property after the Pact
     {id: "brimstone_keep", name: "Brimstone keep", category: "Properties", expense: 60000000, effect: 150, requires: [{souls: 10}],
         tooltip: "A fortress of black stone above a vent of the pit itself. The air reeks of sulphur, but the Court's favoured live nowhere finer."},
+    // Gated by echoes: the first property after Unmake Time
+    {id: "hourglass_spire", name: "Hourglass spire", category: "Properties", expense: 1000000000, effect: 400, requires: [{echoes: 10}],
+        tooltip: "A tower of glass and brass where the sand runs upwards. From its top you can watch the years go by, and none of them touch you."},
 
     // Misc
     {id: "book", name: "Book", category: "Misc", expense: 10, effect: 1.5, description: "Skill xp", boosts: [{stat: "xp", of: "skills"}], requires: [{coins: 0}],
@@ -214,6 +227,11 @@ const itemList = [
         tooltip: "A lamp that burns on a captured soul. In its cold green light, the infernal arts come easier."},
     {id: "pact_ledger", name: "Pact ledger", category: "Misc", expense: 50000000, effect: 2, description: "Infernal Court pay", boosts: [{stat: "income", of: "The Infernal Court"}], requires: [{souls: 10}],
         tooltip: "A ledger of every contract signed with the Court, kept by a clerk who never sleeps. Your claims on its treasury are always paid."},
+    // Gated by echoes
+    {id: "stilled_clock", name: "Stilled clock", category: "Misc", expense: 300000000, effect: 1.1, description: "Gamespeed", boosts: [{stat: "gameSpeed"}], requires: [{echoes: 1}],
+        tooltip: "A clock whose hands stopped the moment time was unmade. Keep it near, and the days slip past a little quicker."},
+    {id: "wardens_tome", name: "Wardens' tome", category: "Misc", expense: 800000000, effect: 2, description: "Hourwardens xp", boosts: [{stat: "xp", of: "The Hourwardens"}], requires: [{echoes: 10}],
+        tooltip: "The Hourwardens' own record of every hour they have kept. Read it, and their work comes to you as if you had always known it."},
 ] as const satisfies readonly ItemDefinition[]
 export const items: readonly ItemDefinition[] = itemList
 
@@ -227,10 +245,13 @@ const unlockList = [
     {id: "dark_magic", name: "Dark magic", category: "Dark magic", hidesNext: true, requires: [{evil: 1}]},
     {id: "infernal_arts", name: "Infernal arts", category: "Infernal arts", hidesNext: true, requires: [{souls: 1}]},
     {id: "the_infernal_court", name: "The Infernal Court", category: "The Infernal Court", requires: [{souls: 1}]},
+    {id: "the_hourwardens", name: "The Hourwardens", category: "The Hourwardens", requires: [{echoes: 1}]},
     {id: "arcane_glimpse", name: "Arcane glimpse", reveals: ["The Arcane Association", "Magic"], permanent: true, requires: [{task: "concentration", level: 100}, {task: "meditation", level: 100}]},
     {id: "dark_glimpse", name: "Dark glimpse", reveals: ["Dark magic"], permanent: true, requires: [{age: 200}]},
     // Once the Pact can first be signed
     {id: "infernal_glimpse", name: "Infernal glimpse", reveals: ["Infernal arts", "The Infernal Court"], permanent: true, requires: [{evil: 2500}]},
+    // Once time can first be unmade
+    {id: "hourwardens_glimpse", name: "Hourwardens glimpse", reveals: ["The Hourwardens"], permanent: true, requires: [{souls: 100}]},
     {id: "military_glimpse", name: "Military glimpse", reveals: ["Military"], permanent: true, requires: [{task: "strength", level: 1}]},
     // 100 times the Book's upkeep, the rule the other items follow
     {id: "misc_glimpse", name: "Misc glimpse", reveals: ["Misc"], permanent: true, requires: [{coins: 1000}]},
@@ -357,6 +378,7 @@ export const headerRowColors: Record<Category, string> = {
     "Military": "var(--pk-cat-military)",
     "The Arcane Association": "var(--pk-cat-arcane)",
     "The Infernal Court": "var(--pk-cat-infernal-court)",
+    "The Hourwardens": "var(--pk-cat-hourwardens)",
     "Fundamentals": "var(--pk-cat-fundamentals)",
     "Combat": "var(--pk-cat-combat)",
     "Magic": "var(--pk-cat-magic)",

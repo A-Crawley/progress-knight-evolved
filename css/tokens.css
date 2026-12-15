@@ -117,6 +117,9 @@ body {
     /* OKLCH hue 185, clear of the Infernal arts (160), souls (150) and the
        platinum coin (P14) */
     --pk-cat-infernal-court: #008274;
+    /* The Hourwardens share echoes' violet, OKLCH hue 285, clear of
+       happiness's blue (P14) */
+    --pk-cat-hourwardens: #6358ba;
     --pk-cat-properties: #00758d;
     --pk-cat-misc: #ac3a5a;
 
