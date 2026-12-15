@@ -73,6 +73,41 @@ export function milestones(lives: readonly LifeSummary[], evil = EVIL_MILESTONES
     ]
 }
 
+// The Scriptorium's milestones: the 10th, 50th, 100th and 200th volume
+// finished, and each scribe after the first
+export const STUDY_MILESTONES = [10, 50, 100, 200]
+export const SCRIBE_MILESTONES = [2, 3]
+
+// The parts of a LifeReport the Scriptorium's milestones need
+export interface StudySummary {
+    life: number
+    seconds: number
+    studied: number // volumes finished by the end of the life
+    scribes: number // scribes by the end of the life
+}
+
+export interface StudyMilestone {
+    kind: "volumes" | "scribes"
+    amount: number
+    life: number | null
+    seconds: number | null
+}
+
+export function studyMilestones(lives: readonly StudySummary[], studies = STUDY_MILESTONES, scribes = SCRIBE_MILESTONES): StudyMilestone[] {
+    const reached = (kind: StudyMilestone["kind"], amount: number, value: (life: StudySummary) => number): StudyMilestone => {
+        let seconds = 0
+        for (const life of lives) {
+            seconds += life.seconds
+            if (value(life) >= amount) return {kind, amount, life: life.life, seconds}
+        }
+        return {kind, amount, life: null, seconds: null}
+    }
+    return [
+        ...studies.map(amount => reached("volumes", amount, life => life.studied)),
+        ...scribes.map(amount => reached("scribes", amount, life => life.scribes)),
+    ]
+}
+
 // One cycle of a run: the lives from one Unmake Time to the next
 export interface Cycle {
     cycle: number // 1 for the lives before the first Unmake Time

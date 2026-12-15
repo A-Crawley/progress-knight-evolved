@@ -23,6 +23,9 @@
 //   with the jobs slowest to regrow (VESSEL_TASKS) and raise the lowest one
 //   a level at a time while it keeps the soul reserve, and bind the dearest
 //   Contracts to survive Unmake Time (BOUND_CONTRACTS).
+// - In the Scriptorium, whenever a scribe is free, start the open study
+//   that would finish soonest (the least Insight left), as long as its
+//   extra cost keeps the evil and soul reserves (chooseStudies).
 // - At the end of a life, unmake time if it's ready (100 souls at 500) and
 //   lifespan has levelled off, first spending every soul on Vessels (souls
 //   past the gate add no echoes, and the unmaking takes them); else sign
@@ -40,6 +43,9 @@ import { fulfilVow, isVowFulfillable } from "../../src/game/engine.ts"
 import { isForsworn } from "../../src/game/trials.ts"
 import { getIncome, getLifeNumber, setBoundCategories, isAutoPurchaseAvailable, isPactReady, isUnlocked, isUnmakeReady, rebirthOne, rebirthTwo, setAutoPurchase, signPact, unmakeTime, update } from "../../src/game/engine.ts"
 import { applyStatBoosts, getLifespan, isAlive, updateSpeed } from "../../src/game/rules.ts"
+import { canStartStudy, getFreeScribeCount, getScribeCount, getStudyCost, getStudyProgress, getStudyStatMultiplier, startStudy } from "../../src/game/scriptorium.ts"
+import { studies } from "../../src/game/data.ts"
+import type { StudyDefinition } from "../../src/game/types.ts"
 import type { Job, Skill } from "../../src/game/classes.ts"
 import type { JobDefinition } from "../../src/game/types.ts"
 
@@ -246,6 +252,32 @@ export function fillVessels(reserve = reserveOf("souls")): void {
     }
 }
 
+// What a study's extra cost leaves of its currency, which must keep the
+// reserve. Echoes have none.
+function keepsReserve(study: StudyDefinition): boolean {
+    const extra = study.extraCost
+    if (!extra || study.id in gameData.scriptorium.progress) return true
+    const reserve = extra.currency == "echoes" ? 0 : reserveOf(extra.currency)
+    return gameData[extra.currency] - extra.amount >= reserve
+}
+
+// Sets every free scribe to the open study that would finish soonest: the
+// one with the least Insight left, as Insight is shared evenly
+export function chooseStudies(): void {
+    while (getFreeScribeCount() > 0) {
+        const next = studies.filter(study => canStartStudy(study.id) && keepsReserve(study))
+            .sort((a, b) => (getStudyCost(a) - getStudyProgress(a.id)) - (getStudyCost(b) - getStudyProgress(b.id)))[0]
+        if (!next || !startStudy(next.id)) return
+    }
+}
+
+// Every volume of every study finished so far
+export function volumesStudied(): number {
+    let volumes = 0
+    for (const id in gameData.scriptorium.volumes) volumes += gameData.scriptorium.volumes[id]
+    return volumes
+}
+
 // Before unmaking time, which takes every soul: raises the Vessels as far as
 // they go, then buys the cheapest open Vessel offer and raises them again,
 // until the souls run out
@@ -259,7 +291,10 @@ export function spendSoulsOnVessels(): void {
 
 // One game step, choosing first when it's time to
 export function step(steps: number): void {
-    if (steps % SHOP_EVERY == 0) buyPrestige()
+    if (steps % SHOP_EVERY == 0) {
+        buyPrestige()
+        chooseStudies()
+    }
     if (isAutoPurchaseAvailable()) setAutoPurchase(true)
     else if (steps % SHOP_EVERY == 0) shop()
     if (steps % CHOOSE_EVERY == 0) {
@@ -290,6 +325,12 @@ export interface LifeReport {
     // Every Dark magic and Infernal arts skill's level, by id
     darkMagic: Record<string, number>
     infernalArts: Record<string, number>
+    // The study volumes finished by the end of this life, ever, and in this
+    // life: how many, and how many in the back half of the life (by age)
+    studied: number
+    studiedThisLife: number
+    studiedLate: number
+    scribes: number
     // Each Vessel's task and level, as "chairman 10"
     vessels: string[]
     job: string
@@ -315,6 +356,13 @@ const REBUILD_GAIN = 0.01
 
 // The lifespan of the last life, for rebuild lives to compare against
 let lastLifespan = 0
+
+// Lifespan without what studies add: a volume of an Annals study finishing
+// in every rebuild life would otherwise keep the bot rebuilding long after
+// its skills had levelled off
+function rebuildLifespan(): number {
+    return getLifespan() / 365 / getStudyStatMultiplier("lifespan")
+}
 
 function levelledOff(lifespan: number): boolean {
     return lifespan < lastLifespan * (1 + REBUILD_GAIN)
@@ -351,20 +399,25 @@ export function playLife(maxSteps = Infinity, onStep?: () => void): LifeReport {
     gameData.timeWarpingEnabled = true
     const life = getLifeNumber()
     const evil = gameData.evil
+    const studiedBefore = volumesStudied()
+    let studiedLate = 0
     let steps = 0
     while (isAlive() && steps < maxSteps && !isVowFulfillable()) {
+        const studied = volumesStudied()
         step(steps)
         steps++
+        if (gameData.days > getLifespan() / 2) studiedLate += volumesStudied() - studied
         onStep?.()
     }
     const age = gameData.days / 365
     const lifespan = getLifespan() / 365
+    const rebuilt = rebuildLifespan()
     const best = bestPaid()
-    const ended = isVowFulfillable() ? "vow" : shouldUnmakeTime(lifespan) ? "unmake" : shouldSignPact(lifespan) ? "pact"
-        : shouldEmbraceEvil(lifespan) ? "evil" : "rebirth"
+    const ended = isVowFulfillable() ? "vow" : shouldUnmakeTime(rebuilt) ? "unmake" : shouldSignPact(rebuilt) ? "pact"
+        : shouldEmbraceEvil(rebuilt) ? "evil" : "rebirth"
     // A Trial life is cut short (or forswears much), so it isn't a rebuild
     // life to compare the next one with
-    if (gameData.vow === null) lastLifespan = ended == "rebirth" ? lifespan : 0
+    if (gameData.vow === null) lastLifespan = ended == "rebirth" ? rebuilt : 0
     const report: LifeReport = {
         life,
         lifespan,
@@ -383,6 +436,10 @@ export function playLife(maxSteps = Infinity, onStep?: () => void): LifeReport {
         chairman: levelOf("chairman"),
         darkMagic: levelsOf("Dark magic"),
         infernalArts: levelsOf("Infernal arts"),
+        studied: volumesStudied(),
+        studiedThisLife: volumesStudied() - studiedBefore,
+        studiedLate,
+        scribes: getScribeCount(),
         vessels: getVessels().map(vessel => (vessel.task ?? "empty") + " " + vessel.level),
         job: gameData.currentJob.name,
         bestJob: best.name,

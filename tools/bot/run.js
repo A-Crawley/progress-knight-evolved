@@ -3,7 +3,8 @@
 // would take a player (with and without time warping), the best job pay and
 // the Arcane, Dark magic and Infernal arts levels. It ends with a milestone
 // summary: the first life, and the real time, to reach each amount of evil,
-// souls and echoes, each age, each Pact and each Unmake Time, and then each
+// souls and echoes, each age, each Pact and each Unmake Time, the
+// Scriptorium's 10th, 50th, 100th and 200th volume and each scribe, and then each
 // cycle between Unmake Times: its lives, time, oldest age and echoes.
 //
 //   npm run bot -- [--lives 40] [--minutes 10] [--evil 500] [--out lives.jsonl]
@@ -15,7 +16,7 @@ import fs from "node:fs"
 import { parseArgs } from "node:util"
 import { initGameData } from "../../src/game/engine.ts"
 import { gameData } from "../../src/game/state.ts"
-import { cycles, milestones } from "./milestones.ts"
+import { cycles, milestones, studyMilestones } from "./milestones.ts"
 import { playLife } from "./strategy.ts"
 
 const {values} = parseArgs({options: {
@@ -49,6 +50,7 @@ function row(report) {
             + (report.superImmortality ? " super " + report.superImmortality : ""),
         levels(report.darkMagic),
         levels(report.infernalArts),
+        "volumes " + report.studied + " (+" + report.studiedThisLife + ", " + report.studiedLate + " late)",
         report.vessels.length ? "vessels " + report.vessels.join(" ") : "",
     ].join("  ")
 }
@@ -87,6 +89,7 @@ out?.end()
 
 console.log("\nMilestones (first life, and real time to the end of it)")
 for (const milestone of milestones(reports)) console.log(milestoneRow(milestone))
+for (const milestone of studyMilestones(reports)) console.log(milestoneRow(milestone))
 
 console.log("\nCycles (from one Unmake Time to the next)")
 for (const cycle of cycles(reports)) console.log(cycleRow(cycle))
