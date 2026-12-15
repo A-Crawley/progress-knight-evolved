@@ -3,7 +3,7 @@
 
 import { test } from "vitest"
 import assert from "node:assert/strict"
-import { milestones } from "../tools/bot/milestones.ts"
+import { cycles, milestones } from "../tools/bot/milestones.ts"
 
 const lives = [
     {life: 1, age: 65, seconds: 100, evilAfter: 0},
@@ -35,7 +35,7 @@ test("a milestone no life reached says so", () => {
     const list = milestones(lives, [10_000], [300])
     assert.deepEqual(find(list, "evil", 10_000), {kind: "evil", amount: 10_000, life: null, seconds: null})
     assert.deepEqual(find(list, "age", 300), {kind: "age", amount: 300, life: null, seconds: null})
-    assert.deepEqual(milestones([], [1], [70], [], [], []).map(milestone => milestone.life), [null, null])
+    assert.deepEqual(milestones([], [1], [70], [], [], [], []).map(milestone => milestone.life), [null, null])
 })
 
 test("the default milestones cover the planned Dark magic gates and age 300", () => {
@@ -75,4 +75,30 @@ test("the default milestones cover the first Pact, Unmake Time's souls and age 5
     assert.ok(find(list, "pact", 1))
     assert.ok(find(list, "souls", 25))
     for (const age of [400, 450, 500]) assert.ok(find(list, "age", age), "age " + age)
+})
+
+test("echoes count from what was held once each life ended", () => {
+    const echoLives = [
+        {life: 1, age: 520, seconds: 100, evilAfter: 0, soulsAfter: 0, echoesAfter: 12, ended: "unmake"},
+        {life: 2, age: 300, seconds: 200, evilAfter: 0, soulsAfter: 16, echoesAfter: 12, ended: "pact"},
+        {life: 3, age: 640, seconds: 300, evilAfter: 0, soulsAfter: 0, echoesAfter: 30, ended: "unmake"},
+    ]
+    const list = milestones(echoLives, [], [], [], [], [], [10, 25, 100])
+    assert.deepEqual(find(list, "echoes", 10), {kind: "echoes", amount: 10, life: 1, seconds: 100})
+    assert.deepEqual(find(list, "echoes", 25), {kind: "echoes", amount: 25, life: 3, seconds: 600})
+    assert.equal(find(list, "echoes", 100).life, null)
+    assert.ok(find(milestones([]), "echoes", 100), "Apotheosis's placeholder gate is a default milestone")
+})
+
+test("a run is cut into cycles at each Unmake Time", () => {
+    const run = [
+        {life: 1, age: 320, seconds: 100, evilAfter: 0, soulsAfter: 16, ended: "pact"},
+        {life: 2, age: 540, seconds: 200, evilAfter: 0, soulsAfter: 0, echoesAfter: 12, ended: "unmake"},
+        {life: 3, age: 410, seconds: 300, evilAfter: 0, soulsAfter: 0, echoesAfter: 12, ended: "rebirth"},
+    ]
+    assert.deepEqual(cycles(run), [
+        {cycle: 1, lives: 2, seconds: 300, oldest: 540, pacts: 1, echoesAfter: 12, unmade: true},
+        {cycle: 2, lives: 1, seconds: 300, oldest: 410, pacts: 0, echoesAfter: 12, unmade: false},
+    ])
+    assert.deepEqual(cycles([]), [])
 })

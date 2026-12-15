@@ -182,5 +182,5 @@ test("echoes appear once there are any, with their passive", async () => {
     game.gameData.echoes = 15
     game.rerender()
     assert.ok(!isHidden("echoInfo"))
-    assert.equal(text("echoInfo"), "15 echoesFirst 100 years ×2.5 faster")
+    assert.equal(text("echoInfo"), "15 echoesFirst 200 years ×2.5 faster")
 })

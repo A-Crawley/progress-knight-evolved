@@ -22,7 +22,7 @@ function echoes(count: number): string {
     return count == 1 ? "echo" : "echoes"
 }
 
-// Echoes' passive with this many echoes held: "The first 100 years pass ×2.5 faster"
+// Echoes' passive with this many echoes held: "The first 200 years pass ×2.5 faster"
 function passive(held: number): string {
     return "The first " + ECHO_YEARS + " years pass ×" + Number(getEchoSpeedMultiplier(held).toFixed(1)) + " faster"
 }
@@ -45,14 +45,13 @@ function getReady() {
     return {
         gain: getEchoGain(),
         longest: getLongestLife(),
-        souls: gameData.souls,
         unmade: gameData.unmakeCount,
         held: gameData.echoes,
     }
 }
 
 function UnmakeReady() {
-    const {gain, longest, souls, unmade, held} = useGameValue(getReady, sameData)
+    const {gain, longest, unmade, held} = useGameValue(getReady, sameData)
     return (
         <section id="unmakeCard" className="amulet-card amulet-wide">
             <div className="amulet-pact">
@@ -90,7 +89,7 @@ function UnmakeReady() {
                     {/* With the echoes held after unmaking */}
                     <p id="unmakePassive" className="amulet-passive">{passive(held + gain)} in every life.</p>
                     <p className="amulet-pact-note">
-                        Echoes grow with your longest life since time was last unmade, {format(longest)} years, and more slowly with the souls you hold. You hold {format(souls)}.
+                        Echoes grow with your longest life since time was last unmade, {format(longest)} years. Souls past the gate add none, and are lost when time is unmade.
                     </p>
                     <button type="button" id="unmakeButton" className="amulet-cta" onClick={unmakeTime}>Unmake now for {gain} {echoes(gain)}</button>
                     <p className="amulet-fine">Ends this life · unmade {unmade} {unmade == 1 ? "time" : "times"} so far</p>
@@ -107,7 +106,7 @@ function getGlimpse() {
         age,
         // What unmaking would gain at the gate, with this cycle's longest life
         // or the gate's age, whichever is more
-        reward: getEchoGain(UNMAKE_SOULS, Math.max(getLongestLife(), UNMAKE_AGE)),
+        reward: getEchoGain(Math.max(getLongestLife(), UNMAKE_AGE)),
         held: gameData.echoes,
     }
 }

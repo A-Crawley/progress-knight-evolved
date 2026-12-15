@@ -1,5 +1,6 @@
-// The milestone summary at the end of a bot run: for each amount of evil and
-// souls, each age, each Pact and each Unmake Time, the first life to reach it and the real time
+// The milestone summary at the end of a bot run: for each amount of evil,
+// souls and echoes, each age, each Pact and each Unmake Time, the first life
+// to reach it and the real time
 // a player would have spent getting there. The prestige layers set their
 // gates from these.
 //
@@ -11,13 +12,17 @@
 
 // Today's Dark magic gates, the gates planned for the next ones, and beyond
 export const EVIL_MILESTONES = [1, 25, 50, 75, 150, 250, 500, 1_000, 2_500, 5_000, 10_000]
-export const AGE_MILESTONES = [70, 100, 150, 200, 250, 300, 400, 450, 500]
-// The Infernal arts' and Contracts' openings, and Unmake Time's gate
-export const SOUL_MILESTONES = [1, 10, 20, 25, 40, 50, 75, 100, 150, 250, 300]
+export const AGE_MILESTONES = [70, 100, 150, 200, 250, 300, 400, 450, 500, 600, 750, 1_000]
+// The Infernal arts' and Contracts' openings, Unmake Time's gate and the
+// Vessels that open by souls held
+export const SOUL_MILESTONES = [1, 10, 20, 25, 40, 50, 75, 100, 150, 250, 300, 500]
 // The Contracts that open by Pacts, and beyond
 export const PACT_MILESTONES = [1, 2, 3, 5, 8, 10, 15]
 // Times unmade, for balancing Unmake Time and setting Apotheosis's gate
-export const UNMAKE_MILESTONES = [1, 2, 3, 5]
+// (the Vessels that open by Unmake Times among them)
+export const UNMAKE_MILESTONES = [1, 2, 3, 5, 8, 10]
+// The Hourwardens (1 echo), Hourglass spire (10), and Apotheosis's gate
+export const ECHO_MILESTONES = [1, 10, 25, 50, 100]
 
 // The parts of a LifeReport (strategy.ts) a milestone needs
 export interface LifeSummary {
@@ -26,11 +31,12 @@ export interface LifeSummary {
     seconds: number // real time, with time warping
     evilAfter: number // evil held once the life had ended
     soulsAfter?: number // souls held once the life had ended
+    echoesAfter?: number // echoes held once the life had ended
     ended?: string // "pact" or "unmake" when the life ended by signing it or unmaking time
 }
 
 export interface Milestone {
-    kind: "evil" | "age" | "souls" | "pact" | "unmake"
+    kind: "evil" | "age" | "souls" | "echoes" | "pact" | "unmake"
     amount: number
     // The first life to reach it and the real time to its end, or null if
     // no life in the run did
@@ -39,7 +45,8 @@ export interface Milestone {
 }
 
 export function milestones(lives: readonly LifeSummary[], evil = EVIL_MILESTONES, ages = AGE_MILESTONES,
-    souls = SOUL_MILESTONES, pacts = PACT_MILESTONES, unmakes = UNMAKE_MILESTONES): Milestone[] {
+    souls = SOUL_MILESTONES, pacts = PACT_MILESTONES, unmakes = UNMAKE_MILESTONES,
+    echoes = ECHO_MILESTONES): Milestone[] {
     const reached = (kind: Milestone["kind"], amount: number, value: (life: LifeSummary, index: number) => number): Milestone => {
         let seconds = 0
         for (const [index, life] of lives.entries()) {
@@ -62,5 +69,38 @@ export function milestones(lives: readonly LifeSummary[], evil = EVIL_MILESTONES
         ...souls.map(amount => reached("souls", amount, life => life.soulsAfter ?? 0)),
         ...pacts.map(amount => reached("pact", amount, (_, index) => pactsSigned[index])),
         ...unmakes.map(amount => reached("unmake", amount, (_, index) => timesUnmade[index])),
+        ...echoes.map(amount => reached("echoes", amount, life => life.echoesAfter ?? 0)),
     ]
+}
+
+// One cycle of a run: the lives from one Unmake Time to the next
+export interface Cycle {
+    cycle: number // 1 for the lives before the first Unmake Time
+    lives: number
+    seconds: number // real time, with time warping
+    oldest: number // the oldest age a life reached, in years
+    pacts: number
+    echoesAfter: number // echoes held once the cycle had ended
+    unmade: boolean // whether it ended by unmaking time, not with the run
+}
+
+// The run cut into cycles at each Unmake Time
+export function cycles(lives: readonly LifeSummary[]): Cycle[] {
+    const list: Cycle[] = []
+    let current: Cycle | null = null
+    for (const life of lives) {
+        current ??= {cycle: list.length + 1, lives: 0, seconds: 0, oldest: 0, pacts: 0, echoesAfter: 0, unmade: false}
+        current.lives += 1
+        current.seconds += life.seconds
+        current.oldest = Math.max(current.oldest, life.age)
+        if (life.ended == "pact") current.pacts += 1
+        current.echoesAfter = life.echoesAfter ?? 0
+        if (life.ended == "unmake") {
+            current.unmade = true
+            list.push(current)
+            current = null
+        }
+    }
+    if (current) list.push(current)
+    return list
 }

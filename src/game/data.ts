@@ -102,12 +102,16 @@ const jobList = [
 
     // The Hourwardens: opened by the first echo (the_hourwardens unlock), the
     // tier above the Infernal Court. A new cycle has no souls, so it signs
-    // the Pact and climbs the Court again before Timekeeper opens.
-    {id: "timekeeper", name: "Timekeeper", category: "The Hourwardens", maxXp: 100000000, income: 1000000000, requires: [{task: "duke_of_the_pit", level: 10}],
+    // the Pact and climbs the Court again before Timekeeper opens, unless a
+    // Vessel holds Duke of the Pit at 10. Timekeeper pays 200 times Duke of
+    // the Pit (GAME-132): the Court's own pay boosts make a levelled Duke
+    // earn ~30 times its base, and at 4 times it Timekeeper was never worth
+    // taking.
+    {id: "timekeeper", name: "Timekeeper", category: "The Hourwardens", maxXp: 100000000, income: 50000000000, requires: [{task: "duke_of_the_pit", level: 10}],
         tooltip: "Tend the great clocks in the spire where time was unmade. Every hour that passes there is counted, and paid for in gold."},
-    {id: "chronomancer", name: "Chronomancer", category: "The Hourwardens", maxXp: 1000000000, income: 5000000000, requires: [{task: "timekeeper", level: 10}],
+    {id: "chronomancer", name: "Chronomancer", category: "The Hourwardens", maxXp: 1000000000, income: 250000000000, requires: [{task: "timekeeper", level: 10}],
         tooltip: "Turn the hours back and forth at the Wardens' bidding. Kings pay dearly for a day they could live again."},
-    {id: "keeper_of_hours", name: "Keeper of Hours", category: "The Hourwardens", maxXp: 10000000000, income: 25000000000, requires: [{task: "chronomancer", level: 10}],
+    {id: "keeper_of_hours", name: "Keeper of Hours", category: "The Hourwardens", maxXp: 10000000000, income: 1250000000000, requires: [{task: "chronomancer", level: 10}],
         tooltip: "Hold the keys to every hour that was, and every hour that will be. Nothing in the world is older than your wealth."},
 ] as const satisfies readonly JobDefinition[]
 export const jobs: readonly JobDefinition[] = jobList
@@ -202,7 +206,7 @@ const itemList = [
     {id: "brimstone_keep", name: "Brimstone keep", category: "Properties", expense: 60000000, effect: 150, requires: [{souls: 10}],
         tooltip: "A fortress of black stone above a vent of the pit itself. The air reeks of sulphur, but the Court's favoured live nowhere finer."},
     // Gated by echoes: the first property after Unmake Time
-    {id: "hourglass_spire", name: "Hourglass spire", category: "Properties", expense: 1000000000, effect: 400, requires: [{echoes: 10}],
+    {id: "hourglass_spire", name: "Hourglass spire", category: "Properties", expense: 12000000000, effect: 400, requires: [{echoes: 10}],
         tooltip: "A tower of glass and brass where the sand runs upwards. From its top you can watch the years go by, and none of them touch you."},
 
     // Misc
@@ -227,10 +231,11 @@ const itemList = [
         tooltip: "A lamp that burns on a captured soul. In its cold green light, the infernal arts come easier."},
     {id: "pact_ledger", name: "Pact ledger", category: "Misc", expense: 50000000, effect: 2, description: "Infernal Court pay", boosts: [{stat: "income", of: "The Infernal Court"}], requires: [{souls: 10}],
         tooltip: "A ledger of every contract signed with the Court, kept by a clerk who never sleeps. Your claims on its treasury are always paid."},
-    // Gated by echoes
-    {id: "stilled_clock", name: "Stilled clock", category: "Misc", expense: 300000000, effect: 1.1, description: "Gamespeed", boosts: [{stat: "gameSpeed"}], requires: [{echoes: 1}],
+    // Gated by echoes, priced against Timekeeper's pay as Brimstone keep and
+    // Pact ledger are against Duke of the Pit's
+    {id: "stilled_clock", name: "Stilled clock", category: "Misc", expense: 5000000000, effect: 1.1, description: "Gamespeed", boosts: [{stat: "gameSpeed"}], requires: [{echoes: 1}],
         tooltip: "A clock whose hands stopped the moment time was unmade. Keep it near, and the days slip past a little quicker."},
-    {id: "wardens_tome", name: "Wardens' tome", category: "Misc", expense: 800000000, effect: 2, description: "Hourwardens xp", boosts: [{stat: "xp", of: "The Hourwardens"}], requires: [{echoes: 10}],
+    {id: "wardens_tome", name: "Wardens' tome", category: "Misc", expense: 10000000000, effect: 2, description: "Hourwardens xp", boosts: [{stat: "xp", of: "The Hourwardens"}], requires: [{echoes: 10}],
         tooltip: "The Hourwardens' own record of every hour they have kept. Read it, and their work comes to you as if you had always known it."},
 ] as const satisfies readonly ItemDefinition[]
 export const items: readonly ItemDefinition[] = itemList

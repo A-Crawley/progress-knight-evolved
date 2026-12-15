@@ -137,14 +137,12 @@ export function getLongestLife(): number {
     return Math.max(gameData.longestLife, daysToYears(gameData.days))
 }
 
-// What unmaking time gains (decision P24, a placeholder for balancing):
-// ⌊(longest life ÷ 100) × 2 × (1 + log₁₀(souls ÷ 100)) × echoGain⌋. The log
-// damps what souls past the gate give; below 100 souls it gives nothing
-// rather than less than nothing. 10 echoes at the gate with a 500-year life,
-// 15 with a 750-year one.
-export function getEchoGain(souls = gameData.souls, longestLife = getLongestLife()): number {
-    const soulFactor = Math.max(0, 1 + Math.log10(souls / 100))
-    return Math.floor(longestLife / 100 * 2 * soulFactor * applyStatBoosts("echoGain", 1))
+// What unmaking time gains (decision P24, as GAME-132 tuned it):
+// ⌊(longest life ÷ 100) × 2 × echoGain⌋. Souls only open the gate: past it
+// they add nothing, so they can go into Vessels, which outlast the
+// unmaking, instead. 10 echoes with a 500-year life, 15 with a 750-year one.
+export function getEchoGain(longestLife = getLongestLife()): number {
+    return Math.floor(longestLife / 100 * 2 * applyStatBoosts("echoGain", 1))
 }
 
 // Unmake Time's gate: 100 souls held and age 500, both reached in this life
