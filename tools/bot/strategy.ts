@@ -24,7 +24,9 @@
 //   a level at a time while it keeps the soul reserve, and bind the dearest
 //   Contracts to survive Unmake Time (BOUND_CONTRACTS).
 // - At the end of a life, unmake time if it's ready (100 souls at 500) and
-//   lifespan has levelled off; else sign the Pact if it's ready (2,500 evil
+//   lifespan has levelled off, first spending every soul on Vessels (souls
+//   past the gate add no echoes, and the unmaking takes them); else sign
+//   the Pact if it's ready (2,500 evil
 //   at 300), the first time and then whenever lifespan has levelled off;
 //   else embrace evil if it reached 200, the same way; else touch the eye.
 
@@ -161,8 +163,9 @@ export function chooseSkill(): void {
 export const BOUND_CATEGORIES = ["Magic", "Dark magic", "The Arcane Association"]
 
 // The jobs the bot puts in its Vessels, in order: the ones slowest to
-// regrow. Chairman 100 also opens Cultist at once.
-export const VESSEL_TASKS = ["chairman", "duke_of_the_pit", "hellbinder", "master_wizard"]
+// regrow. Duke of the Pit 10 opens Timekeeper at the start of every life
+// once time has been unmade, and Chairman 100 opens Cultist at once.
+export const VESSEL_TASKS = ["duke_of_the_pit", "chairman", "hellbinder", "master_wizard"]
 
 // The Contracts the bot keeps through Unmake Time: the dearest ones
 export const BOUND_CONTRACTS = ["ever_burning", "deeper_pact"]
@@ -222,16 +225,26 @@ export function buyPrestige(): void {
 
 // Binds VESSEL_TASKS to the empty Vessels, then raises the lowest Vessel a
 // level at a time while the souls left keep the reserve
-export function fillVessels(): void {
+export function fillVessels(reserve = reserveOf("souls")): void {
     getVessels().forEach((vessel, slot) => {
         const task = VESSEL_TASKS.find(id => !getVessels().some(other => other.task == id))
         if (vessel.task === null && task) bindVessel(slot, task)
     })
-    const reserve = reserveOf("souls")
     for (;;) {
         const vessels = getVessels()
         const lowest = vessels.reduce((best, vessel, slot) => vessel.level < vessels[best].level ? slot : best, 0)
         if (vessels.length == 0 || gameData.souls - getVesselLevelCost(vessels[lowest].level + 1) < reserve || !raiseVessel(lowest)) break
+    }
+}
+
+// Before unmaking time, which takes every soul: raises the Vessels as far as
+// they go, then buys the cheapest open Vessel offer and raises them again,
+// until the souls run out
+export function spendSoulsOnVessels(): void {
+    for (;;) {
+        fillVessels(0)
+        const next = getOpenOffers("vessels").filter(offer => !ownsOffer(offer.id)).sort((a, b) => a.cost - b.cost)[0]
+        if (!next || !buyOffer(next.id)) break
     }
 }
 
@@ -366,7 +379,10 @@ export function playLife(maxSteps = Infinity, onStep?: () => void): LifeReport {
         soulsAfter: gameData.souls,
         echoesAfter: gameData.echoes,
     }
-    if (ended == "unmake") unmakeTime()
+    if (ended == "unmake") {
+        spendSoulsOnVessels()
+        unmakeTime()
+    }
     else if (ended == "pact") signPact()
     else if (ended == "evil") rebirthTwo()
     else rebirthOne()
