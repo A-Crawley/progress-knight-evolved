@@ -7,6 +7,7 @@ import { jobs, skills, items, unlocks, achievements, startingItems, namesById, i
 import { gameData, MAX_LIVES, currencies } from "./state.ts"
 import type { LifeBest, LifeEnd, Currency, Vessel } from "./state.ts"
 import { boostingOffers, getOfferEffect, clearShop, ownsOffer, getOffer, getShopOffers, AUTO_PURCHASE_OFFER } from "./prestige.ts"
+import { boostingStudies, getStudyEffect, isScriptoriumOpen, progressStudies } from "./scriptorium.ts"
 import { updateSpeed, getSourceEffect, applyStatBoosts, applySpeed, daysToYears, getLifespan } from "./rules.ts"
 import { Job, Skill, Item, TaskRequirement, CoinRequirement, AgeRequirement, CurrencyRequirement } from "./classes.ts"
 import type { Requirement } from "./classes.ts"
@@ -70,8 +71,9 @@ function boostApplies(target: string, entity: Job | Skill | Item): boolean {
     return entity.baseData.category == target || entity.baseData.id == target
 }
 
-// Effect functions of every skill, item and prestige offer that boosts stat
-// for entity. An offer's effect is 1 until it is owned.
+// Effect functions of every skill, item, prestige offer and study that
+// boosts stat for entity. An offer's effect is 1 until it is owned, and a
+// study's until it is finished.
 function getBoostEffects(stat: TargetedStat, entity: Job | Skill | Item): (() => number)[] {
     // Only xp, income and expense boosts can match stat, and they always
     // have a target (types.ts)
@@ -86,6 +88,9 @@ function getBoostEffects(stat: TargetedStat, entity: Job | Skill | Item): (() =>
         }
         for (const offer of boostingOffers) {
             if (matches(offer.effect.boost as Boost, scope)) effects.push(getOfferEffect(offer))
+        }
+        for (const study of boostingStudies) {
+            if (matches(study.effect.boost as Boost, scope)) effects.push(getStudyEffect(study))
         }
     }
     return effects
@@ -150,6 +155,35 @@ export function getEchoGain(souls = gameData.souls, longestLife = getLongestLife
 // Unmake Time's gate: 100 souls held and age 500, both reached in this life
 export function isUnmakeReady(): boolean {
     return isUnlocked("unmake_souls") && isUnlocked("unmake_age")
+}
+
+// The Insight a day of life adds for each power of ten that the skill
+// levels add up to (getInsightRate). A placeholder for balancing (GAME-136).
+export const INSIGHT_PER_DAY = 1
+
+// The sum of every skill's level in this life
+export function getSkillLevelSum(): number {
+    let sum = 0
+    for (const taskName in gameData.taskData) {
+        const task = gameData.taskData[taskName]
+        if (task instanceof Skill) sum += task.level
+    }
+    return sum
+}
+
+// The Insight each day of life adds, once the Scriptorium is open:
+// INSIGHT_PER_DAY × log₁₀(1 + the sum of skill levels) × insightGain. The
+// log keeps it growing through a life without running away late on. 0
+// before the Scriptorium opens.
+export function getInsightRate(): number {
+    if (!isScriptoriumOpen()) return 0
+    return INSIGHT_PER_DAY * Math.log10(1 + getSkillLevelSum()) * applyStatBoosts("insightGain", 1)
+}
+
+// Adds the Insight of this step's days. Like the days, nothing is added
+// while paused or once the life is over.
+function increaseInsight(): void {
+    progressStudies(getInsightRate() * applySpeed(1))
 }
 
 // Raises the most of each currency ever held to what is held now
@@ -801,6 +835,7 @@ export function update() {
     doCurrentTask(gameData.currentSkill)
     applyExpenses()
     updateRequirements()
+    increaseInsight()
     // Only watches the coins; it changes nothing the game uses
     gameData.lifePeakCoins = getLifePeakCoins()
     updateMostHeld()
