@@ -40,7 +40,7 @@ test("open, the tab shows Insight a day and each branch's open and glimpsed stud
     await loadScriptorium()
     assert.equal(squash(document.getElementById("insightRate")), "+2 Insight a day")
     assert.match(squash(document.querySelector(".scriptorium-head")), /Your scribe is free/)
-    assert.deepEqual(rows("annals"), ["First pages100 InsightLifespan ×2Ready"])
+    assert.deepEqual(rows("annals"), ["First pages I100 InsightLifespan ×2 a volumeReady"])
     assert.deepEqual(rows("martial"), ["Second pagesOpens after First pages"], "glimpsed one step ahead")
     assert.deepEqual(rows("grimoires"), ["Black margins100 Insight · 50 evilA feature50 evil more"], "the After the Pact study is out of sight")
     assert.equal(squash(document.querySelector("#grimoiresBranch .prestige-more")), "1 more to find")
@@ -60,7 +60,7 @@ test("clicking a study's bar sets the scribe to work, and clicking it again stop
     assert.deepEqual(game.gameData.scriptorium.scribes, ["test_first"])
     game.gameData.scriptorium.progress.test_first = 40
     game.rerender()
-    assert.match(rows("annals")[0], /^First pages40 \/ 100 InsightLifespan ×2.* left$/)
+    assert.match(rows("annals")[0], /^First pages I40 \/ 100 InsightLifespan ×2 a volume.* left$/)
     assert.ok(document.querySelector("#annalsBranch .study-fill.current"), "worked on, in the current-task gold")
     assert.equal(screen.getByRole("button", { name: /Sharper quills/ }).disabled, true, "no free scribe")
     assert.match(rows("notes")[0], /No free scribe$/)
@@ -79,13 +79,22 @@ test("the time left is real time at the current rate", async () => {
     assert.match(rows("annals")[0], /Paused$/)
 })
 
+test("a finished volume opens the next, dearer one, and says what the volumes give now", async () => {
+    const game = await loadScriptorium()
+    game.gameData.scriptorium.volumes.test_first = 1
+    game.rerender()
+    assert.deepEqual(rows("annals"), ["First pages II200 InsightLifespan ×2 a volume · ×2 nowReady"])
+    assert.deepEqual(rows("martial"), ["Second pages200 InsightStrength xp ×3Ready"], "one volume opens what needs the study")
+})
+
 test("a finished study shows a tick and its effect", async () => {
     const game = await loadScriptorium()
-    game.gameData.scriptorium.studied.add("test_first")
+    game.gameData.scriptorium.volumes.test_first = 3
+    game.gameData.scriptorium.volumes.test_insight = 1
     game.rerender()
-    assert.deepEqual(rows("annals"), ["First pagesLifespan ×2Studied"])
-    assert.ok(screen.getByRole("img", { name: "Studied" }))
-    assert.deepEqual(rows("martial"), ["Second pages200 InsightStrength xp ×3Ready"])
+    assert.deepEqual(rows("annals"), ["First pagesLifespan ×2 a volume · ×4 nowAll 3 volumes"])
+    assert.deepEqual(rows("notes")[0], "Sharper quillsInsight ×2Studied")
+    assert.equal(screen.getAllByRole("img", { name: "Studied" }).length, 2)
 })
 
 test("the sidebar shows each scribe's study and the time it has left", async () => {
@@ -117,6 +126,6 @@ test("the tab is glimpsed at Concentration and Meditation 50, with a gold dot wh
     game.gameData.scriptorium.progress.test_first = 99.9
     game.task("Concentration").level = 99
     game.ticks(1)
-    assert.ok(game.gameData.scriptorium.studied.has("test_first"))
+    assert.equal(game.gameData.scriptorium.volumes.test_first, 1)
     assert.ok(dot(), "the study finished, so the scribe waits again")
 })
