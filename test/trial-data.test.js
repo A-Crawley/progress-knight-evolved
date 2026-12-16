@@ -24,13 +24,14 @@ test("Tier I opens through the Embrace evil cycles and the Pacts", async () => {
     ])
 })
 
-test("each Trial has three tiers, each opening on the first reset of the next layer up", async () => {
+test("each Trial has three tiers, each opening on the next layer up: its first reset, or for Iron will II its third", async () => {
     const game = await loadEngine()
     for (const trial of game.api.trials) {
         assert.equal(trial.tiers.length, 3, trial.id)
         const first = layers.indexOf(trial.tiers[0].opensAt.resets)
         trial.tiers.slice(1).forEach((tier, index) => {
-            assert.deepEqual(tier.opensAt, {resets: layers[first + index + 1], count: 1}, trial.id + " tier " + (index + 2))
+            const count = trial.id == "iron_will" && index == 0 ? 3 : 1
+            assert.deepEqual(tier.opensAt, {resets: layers[first + index + 1], count}, trial.id + " tier " + (index + 2))
         })
     }
 })

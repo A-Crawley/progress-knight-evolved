@@ -39,7 +39,8 @@ for (const [trial, save] of openings) {
 
         const attempts = []
         while (attempts.length < 2 && !game.gameData.trialTiersKept[trial]) {
-            game.api.touchTheEyeUnderVow(trial)
+            // After a lapse the bot may already have taken this vow again
+            if (game.gameData.vow?.trial != trial) game.api.touchTheEyeUnderVow(trial)
             attempts.push(bot.playLife())
         }
         assert.equal(game.gameData.trialTiersKept[trial], 1,

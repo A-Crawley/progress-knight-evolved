@@ -32,20 +32,25 @@
 //   the Pact if it's ready (2,500 evil
 //   at 300), the first time and then whenever lifespan has levelled off;
 //   else embrace evil if it reached 200, the same way; else touch the eye.
-// - Under a vow (Trials of the Eye), leave whatever it forswears alone, and
-//   fulfil the vow as soon as its goal is met.
+// - Trials of the Eye: a life that would end by touching the eye ends under
+//   a vow instead while a Trial has a tier open, taking the one whose goal
+//   looks cheapest (chooseVow). Under a vow, leave whatever it forswears
+//   alone, fulfil the vow as soon as its goal is met, and otherwise let it
+//   lapse with the life, by touching the eye.
 
 import { itemCategories, jobs, namesById, skills, unlocks } from "../../src/game/data.ts"
 import { gameData } from "../../src/game/state.ts"
 import { getOpenOffers, buyOffer, ownsOffer } from "../../src/game/prestige.ts"
 import { bindVessel, getVesselLevelCost, getVessels, raiseVessel, setBoundContracts } from "../../src/game/engine.ts"
-import { fulfilVow, isVowFulfillable } from "../../src/game/engine.ts"
-import { isForsworn } from "../../src/game/trials.ts"
+import { fulfilVow, getTaskById, isVowFulfillable, touchTheEyeUnderVow } from "../../src/game/engine.ts"
+import { getNextTier, getTrial, isForsworn, isTrialOpen } from "../../src/game/trials.ts"
+import { goalProgress } from "../../src/ui/vowText.ts"
+import { trials } from "../../src/game/data.ts"
 import { getIncome, getLifeNumber, setBoundCategories, isAutoPurchaseAvailable, isPactReady, isUnlocked, isUnmakeReady, rebirthOne, rebirthTwo, setAutoPurchase, signPact, unmakeTime, update } from "../../src/game/engine.ts"
 import { applyStatBoosts, getLifespan, isAlive, updateSpeed } from "../../src/game/rules.ts"
 import { canStartStudy, getFreeScribeCount, getScribeCount, getStudyCost, getStudyProgress, getStudyStatMultiplier, startStudy } from "../../src/game/scriptorium.ts"
 import { studies } from "../../src/game/data.ts"
-import type { StudyDefinition } from "../../src/game/types.ts"
+import type { StudyDefinition, TrialDefinition, TrialGoal } from "../../src/game/types.ts"
 import type { Job, Skill } from "../../src/game/classes.ts"
 import type { JobDefinition } from "../../src/game/types.ts"
 
@@ -114,7 +119,29 @@ function bestPaid(): Job {
     return best
 }
 
+// Under a vow whose goal is a job's level, or reaching a job, that job,
+// while the goal is still to meet
+function vowGoalJob(): JobDefinition | undefined {
+    const trial = gameData.vow ? getTrial(gameData.vow.trial) : undefined
+    if (!trial || !gameData.vow) return undefined
+    for (const condition of trial.tiers[gameData.vow.tier].goal) {
+        const id = "reached" in condition ? condition.reached : condition.task
+        const job = jobs.find(job => job.id == id)
+        if (!job) continue
+        const level = "reached" in condition ? 1 : condition.level as number
+        if (task(job).level < level) return job
+    }
+    return undefined
+}
+
 export function chooseJob(): void {
+    // Work the vow's goal job once it opens; until then the usual route
+    // leads there
+    const goal = vowGoalJob()
+    if (goal && usable(goal.name)) {
+        gameData.currentJob = task(goal)
+        return
+    }
     if (!unlocked("Elite knight")) {
         gameData.currentJob = topOf("Military") ?? topOf("Common work") ?? gameData.currentJob
         return
@@ -338,6 +365,54 @@ export interface LifeReport {
     bestJob: string
     bestPay: number
     ended: "unmake" | "pact" | "evil" | "rebirth" | "vow" // vow: fulfilled
+    // The vow the life was lived under, as "ascetic I kept" or "ascetic I
+    // lapsed", and the one the next life is lived under ("ascetic II")
+    vow?: string
+    nextVow?: string
+    // A lapsed vow's goal as far as it got: "Meditation 60 of 75"
+    vowProgress?: string
+}
+
+// Trials: how many times the bot lets a tier lapse before it stops taking it
+export const VOW_ATTEMPTS = 2
+
+const TIER_NAMES = ["I", "II", "III"]
+
+// The lives let lapse under a tier, the one being lived among them: it is
+// only chosen for when it ends without being kept
+function lapses(trial: string, tier: number): number {
+    const living = gameData.vow?.trial == trial && gameData.vow.tier == tier ? 1 : 0
+    return living + gameData.lives.filter(life => life.vow?.trial == trial && life.vow.tier == tier && !life.vow.kept).length
+}
+
+// How far a goal looks from what the bot has done: the share of a task's
+// best level the goal asks for, of the lifespan for an age, and for a job to
+// reach, half if it was reached before. Its dearest condition counts.
+function goalCost(goal: readonly TrialGoal[], lifespan: number): number {
+    return Math.max(...goal.map(condition => {
+        if ("reached" in condition) return (getTaskById(condition.reached)?.maxLevel ?? 0) > 0 ? 0.5 : 1
+        if (condition.task !== undefined) {
+            const task = getTaskById(condition.task)
+            return condition.level / Math.max(1, task?.level ?? 0, task?.maxLevel ?? 0)
+        }
+        if (condition.age !== undefined) return condition.age / Math.max(1, lifespan)
+        return 1
+    }))
+}
+
+// The open Trial whose next tier's goal looks cheapest, of those not let
+// lapse VOW_ATTEMPTS times; first in the data on a tie
+export function chooseVow(lifespan: number): TrialDefinition | undefined {
+    let best: TrialDefinition | undefined
+    let bestCost = Infinity
+    for (const trial of trials) {
+        if (!isTrialOpen(trial)) continue
+        const tier = getNextTier(trial) as number
+        if (lapses(trial.id, tier) >= VOW_ATTEMPTS) continue
+        const cost = goalCost(trial.tiers[tier].goal, lifespan)
+        if (cost < bestCost) [best, bestCost] = [trial, cost]
+    }
+    return best
 }
 
 function levelsOf(category: string): Record<string, number> {
@@ -356,6 +431,9 @@ const REBUILD_GAIN = 0.01
 
 // The lifespan of the last life, for rebuild lives to compare against
 let lastLifespan = 0
+
+// The lifespan of the last life lived under no vow, for an age goal's cost
+let lastFreeLifespan = 0
 
 // Lifespan without what studies add: a volume of an Annals study finishing
 // in every rebuild life would otherwise keep the bot rebuilding long after
@@ -413,8 +491,10 @@ export function playLife(maxSteps = Infinity, onStep?: () => void): LifeReport {
     const lifespan = getLifespan() / 365
     const rebuilt = rebuildLifespan()
     const best = bestPaid()
-    const ended = isVowFulfillable() ? "vow" : shouldUnmakeTime(rebuilt) ? "unmake" : shouldSignPact(rebuilt) ? "pact"
-        : shouldEmbraceEvil(rebuilt) ? "evil" : "rebirth"
+    // A vow not met lapses with the life, which only touches the eye
+    const vow = gameData.vow
+    const ended = isVowFulfillable() ? "vow" : vow !== null ? "rebirth" : shouldUnmakeTime(rebuilt) ? "unmake"
+        : shouldSignPact(rebuilt) ? "pact" : shouldEmbraceEvil(rebuilt) ? "evil" : "rebirth"
     // A Trial life is cut short (or forswears much), so it isn't a rebuild
     // life to compare the next one with
     if (gameData.vow === null) lastLifespan = ended == "rebirth" ? rebuilt : 0
@@ -449,6 +529,12 @@ export function playLife(maxSteps = Infinity, onStep?: () => void): LifeReport {
         soulsAfter: gameData.souls,
         echoesAfter: gameData.echoes,
     }
+    if (vow !== null) {
+        report.vow = vow.trial + " " + TIER_NAMES[vow.tier] + (ended == "vow" ? " kept" : " lapsed")
+        if (ended != "vow") report.vowProgress = goalProgress((getTrial(vow.trial) as TrialDefinition).tiers[vow.tier].goal)
+    }
+    if (vow === null) lastFreeLifespan = lifespan
+    const nextVow = ended == "rebirth" ? chooseVow(lastFreeLifespan) : undefined
     if (ended == "vow") fulfilVow()
     else if (ended == "unmake") {
         spendSoulsOnVessels()
@@ -456,6 +542,10 @@ export function playLife(maxSteps = Infinity, onStep?: () => void): LifeReport {
     }
     else if (ended == "pact") signPact()
     else if (ended == "evil") rebirthTwo()
+    else if (nextVow) {
+        touchTheEyeUnderVow(nextVow.id)
+        report.nextVow = nextVow.id + " " + TIER_NAMES[gameData.vow?.tier ?? 0]
+    }
     else rebirthOne()
     report.evilAfter = gameData.evil
     report.soulsAfter = gameData.souls
