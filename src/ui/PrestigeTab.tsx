@@ -310,11 +310,15 @@ function maxLevelOf(id: string): number {
 }
 
 function getContractChoice() {
+    const bound = getBoundContracts()
+    const open = getOpenOffers("contracts").map(offer => offer.id)
     return {
         count: getBoundContractCount(),
-        bound: getBoundContracts(),
-        // The Contracts the player has seen open
-        shown: getOpenOffers("contracts").map(offer => ({id: offer.id, name: offer.name, owned: ownsOffer(offer.id)})),
+        bound,
+        // The Contracts the player has seen open, then any bound one that
+        // isn't open this cycle, so it can still be unbound
+        shown: [...open, ...bound.filter(id => !open.includes(id))]
+            .map(id => ({id, name: getOffer(id)?.name ?? id, owned: ownsOffer(id)})),
     }
 }
 
@@ -326,22 +330,29 @@ function ContractPicker() {
         if (bound.includes(id)) setBoundContracts(bound.filter(other => other != id))
         else setBoundContracts(bound.length < count ? [...bound, id] : [...bound.slice(0, count - 1), id])
     }
-    const names = bound.map(id => getOffer(id)?.name ?? id)
-    const unowned = bound.filter(id => !ownsOffer(id)).length
+    const nameOf = (id: string) => getOffer(id)?.name ?? id
+    const names = bound.map(nameOf)
+    const unowned = bound.filter(id => !ownsOffer(id)).map(nameOf)
     return (
         <div className="prestige-binding">
             <p>{count == 1 ? "Choose a Contract. It survives" : "Choose up to " + count + " Contracts. They survive"} when you unmake time.</p>
             <div role="group" aria-label="Bound contracts" className="prestige-categories">
-                {shown.map(({id, name}) => (
-                    <button key={id} type="button" className="quiet-button prestige-category" aria-pressed={bound.includes(id)}
-                        style={{"--cat": "var(--pk-stat-soul)"} as CSSProperties} onClick={() => toggle(id)}>
-                        {name}
-                    </button>
-                ))}
+                {shown.map(({id, name, owned}) => {
+                    const unownedBound = bound.includes(id) && !owned
+                    return (
+                        <button key={id} type="button" className={classNames("quiet-button prestige-category", unownedBound && "prestige-unowned")}
+                            aria-pressed={bound.includes(id)} style={{"--cat": "var(--pk-stat-soul)"} as CSSProperties} onClick={() => toggle(id)}>
+                            {name}
+                            {unownedBound && <span className="prestige-price">not owned</span>}
+                        </button>
+                    )
+                })}
             </div>
             <p className="prestige-note">
                 {names.length == 0 ? "Nothing bound yet" : names.join(", ") + (names.length == 1 ? " is" : " are") + " bound"}
-                {unowned > 0 ? " · only a Contract you own survives" : " · you can change it any time before you unmake time"}
+                {unowned.length > 0
+                    ? " · " + unowned.join(" and ") + " won't survive Unmake Time until you own " + (unowned.length == 1 ? "it" : "them")
+                    : " · you can change it any time before you unmake time"}
             </p>
         </div>
     )
