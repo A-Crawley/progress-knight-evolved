@@ -59,6 +59,9 @@ test("Embrace evil shows its reward once ready", async () => {
 test("after an Embrace evil, the Pact's gates show their progress", async () => {
     await renderAt(150, gameData => { gameData.rebirthTwoCount = 3; gameData.evil = 1010 })
     assert.equal(squash(strip().querySelector(".path-text")), "Next Sign the Pact Evil 1,010 / 2,500 Age 150 / 300")
+    // Touch the eye is ready, but ending the life gets the Pact no nearer
+    assert.equal(strip().querySelector(".path-ready"), null)
+    assert.ok(!strip().classList.contains("path-strip-ready"))
 })
 
 test("a reached gate is ticked while the other is still to go", async () => {

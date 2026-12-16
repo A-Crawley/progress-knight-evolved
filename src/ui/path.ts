@@ -71,19 +71,23 @@ export function isStepReady(step: PathStep): boolean {
     return step.gates.every(isUnlocked)
 }
 
-// What the strip shows: the highest ready reset, and the highest glimpsed
-// reset above it that isn't ready yet. Either can be null; both are null
-// before anything is glimpsed.
+// What the strip shows: the highest glimpsed reset that isn't ready yet, if
+// nothing above it is ready (next), and the highest ready reset that leads
+// there (ready). Only the reset just below next counts as leading there: it
+// builds what next's gates ask for, while a lower one would end the life for
+// nothing next needs. Either can be null; both are null before anything is
+// glimpsed.
 export function getPath(steps: readonly PathStep[] = pathSteps): {ready: PathStep | null, next: PathStep | null} {
-    let ready: PathStep | null = null
-    let next: PathStep | null = null
-    for (const step of steps) {
+    let nextIndex = -1
+    let readyIndex = -1
+    steps.forEach((step, index) => {
         if (isStepReady(step)) {
-            ready = step
-            next = null
+            readyIndex = index
+            nextIndex = -1
         } else if (step.glimpsed()) {
-            next = step
+            nextIndex = index
         }
-    }
-    return {ready, next}
+    })
+    if (nextIndex >= 0 && readyIndex < nextIndex - 1) readyIndex = -1
+    return {ready: steps[readyIndex] ?? null, next: steps[nextIndex] ?? null}
 }

@@ -36,7 +36,7 @@ export function PathStrip({ids, onOpenAmulet}: {ids: boolean, onOpenAmulet: () =
     if (ready && !next) {
         return (
             <button type="button" className="path-strip path-strip-ready" id={ids ? "pathStrip" : undefined} onClick={onOpenAmulet}>
-                <span className="path-text">{readyText}</span>
+                <span>{readyText}</span>
                 <ArrowIcon />
             </button>
         )

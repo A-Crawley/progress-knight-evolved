@@ -3422,8 +3422,7 @@ body.effects-off .fx-anim::after {
     display: inline-flex;
     align-items: center;
     gap: var(--pk-space-2);
-    min-height: var(--pk-control-height);
-    padding: 0 var(--pk-space-4);
+    padding: var(--pk-space-1) var(--pk-space-3);
     border: 0;
     border-radius: var(--pk-radius);
     font-family: inherit;
