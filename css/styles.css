@@ -3439,6 +3439,129 @@ body.effects-off .fx-anim::after {
     background-color: color-mix(in srgb, var(--pk-text) 12%, var(--pk-accent));
 }
 
+/* The Path strip, in both headers under the vow banner's place: the reset
+   being worked toward with a chip for each gate, and gold once one is ready */
+.path-strip {
+    box-sizing: border-box;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--pk-space-2) var(--pk-space-4);
+    flex: 1 1 100%;
+    width: 100%;
+    padding: var(--pk-space-2) var(--pk-space-3);
+    border: 0;
+    border-radius: var(--pk-radius);
+    background-color: var(--pk-raised);
+    color: var(--pk-text-secondary);
+    font-family: inherit;
+    font-size: var(--pk-text-sm);
+    text-align: left;
+}
+
+.phone-header .path-strip {
+    margin-top: var(--pk-space-2);
+}
+
+.path-text {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--pk-space-1) var(--pk-space-3);
+}
+
+.path-text b {
+    font-weight: 600;
+    color: var(--pk-text);
+}
+
+.path-kicker {
+    font-size: var(--pk-text-xs);
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--pk-text-muted);
+}
+
+.path-gate {
+    display: inline-flex;
+    align-items: baseline;
+    gap: var(--pk-space-1);
+    padding: 2px var(--pk-space-2);
+    border-radius: var(--pk-radius);
+    background-color: var(--pk-line);
+    white-space: nowrap;
+}
+
+.path-gate-label {
+    color: var(--pk-text-muted);
+}
+
+.path-gate strong {
+    font-weight: 600;
+    color: var(--pk-text);
+}
+
+.path-gate-evil strong {
+    color: var(--pk-stat-evil);
+}
+
+.path-gate.met,
+.path-gate.met strong {
+    color: var(--pk-gain-text);
+}
+
+/* Ready: the strip itself, or its button beside the next gates, in gold */
+.path-strip-ready,
+.path-ready {
+    background-color: var(--pk-accent);
+    color: var(--pk-on-accent);
+    cursor: pointer;
+}
+
+.path-strip-ready .path-text b,
+.path-ready b {
+    color: inherit;
+    font-weight: 700;
+}
+
+.path-ready {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--pk-space-2);
+    padding: var(--pk-space-1) var(--pk-space-3);
+    border: 0;
+    border-radius: var(--pk-radius);
+    font-family: inherit;
+    font-size: var(--pk-text-sm);
+}
+
+.path-strip-ready:hover,
+.path-ready:hover {
+    background-color: color-mix(in srgb, var(--pk-text) 12%, var(--pk-accent));
+}
+
+@media (max-width: 639px) {
+    .path-text {
+        gap: var(--pk-space-1) var(--pk-space-2);
+    }
+
+    .path-gate {
+        font-size: var(--pk-text-xs);
+    }
+
+    .path-ready {
+        width: 100%;
+        min-height: var(--pk-touch);
+        justify-content: space-between;
+    }
+
+    .path-strip-ready {
+        min-height: var(--pk-touch);
+    }
+}
+
 @media (max-width: 639px) {
     .trial-list {
         grid-template-columns: minmax(0, 1fr);
