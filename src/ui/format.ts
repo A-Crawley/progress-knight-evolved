@@ -29,6 +29,12 @@ export function format(number: number | string): number | string {
     return sign + scaled.toFixed(1) + units[tier]
 }
 
+// A multiplier such as a max level's xp bonus: one decimal below ×1,000,
+// the short format from there up
+export function formatMultiplier(multiplier: number): string {
+    return "×" + (multiplier < 1000 ? multiplier.toFixed(1) : format(multiplier))
+}
+
 // Coin tier -> its colour, as a design token (css/tokens.css, css/dark.css)
 const coinColors = {
     "p": "var(--pk-coin-p)",

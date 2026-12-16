@@ -2,13 +2,20 @@
 
 import { test } from "vitest"
 import assert from "node:assert/strict"
-import { format, formatCoins, formatDuration } from "../src/ui/format.ts"
+import { format, formatCoins, formatDuration, formatMultiplier } from "../src/ui/format.ts"
 
 test("numbers below 1000 are shown as-is", async () => {
     assert.equal(format(0), 0)
     assert.equal(format(5), 5)
     assert.equal(format(999), 999)
     assert.equal(format(0.5), 0.5)
+})
+
+test("multipliers keep one decimal below a thousand, then use suffixes", async () => {
+    assert.equal(formatMultiplier(3), "×3.0")
+    assert.equal(formatMultiplier(42.25), "×42.3")
+    assert.equal(formatMultiplier(326.33349), "×326.3")
+    assert.equal(formatMultiplier(2500), "×2.5k")
 })
 
 test("larger numbers use suffixes with one decimal place", async () => {
