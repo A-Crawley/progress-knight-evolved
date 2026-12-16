@@ -149,6 +149,22 @@ test("max levels are shown after the first rebirth", async () => {
     assert.equal(text(cell("Beggar", "maxLevel")), "20")
 })
 
+test("max levels show what the next Touch the eye keeps, this life's level once it is higher", async () => {
+    const game = await renderComponent("TaskTable.tsx", "TaskTable", { kind: "jobs" })
+    game.task("Beggar").level = 20
+    game.engine.rebirthOne()
+    game.task("Beggar").level = 35
+    game.rerender()
+    assert.equal(text(cell("Beggar", "maxLevel")), "35")
+    // Embrace evil clears the stored max levels; this life's levels still count
+    game.task("Beggar").level = 50
+    game.engine.rebirthTwo()
+    game.task("Beggar").level = 12
+    game.rerender()
+    assert.equal(game.task("Beggar").maxLevel, 0)
+    assert.equal(text(cell("Beggar", "maxLevel")), "12")
+})
+
 test("skip checkboxes appear with auto-learn and change which skills are skipped", async () => {
     const game = await renderComponent("TaskTable.tsx", "TaskTable", { kind: "skills" })
     assert.equal(cell("Strength", "skipSkill").style.display, "none")
