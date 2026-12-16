@@ -13,11 +13,13 @@ import { AmuletTab } from "./AmuletTab.tsx"
 import { PrestigeTab, getOpenShops } from "./PrestigeTab.tsx"
 import { SettingsTab } from "./SettingsTab.tsx"
 import { ScriptoriumTab } from "./ScriptoriumTab.tsx"
+import { Trials, isTrialsTabShown } from "./Trials.tsx"
+import { ChronicleTab, isChronicleTabShown } from "./ChronicleTab.tsx"
 import { isScriptoriumOpen, isScribeWaiting } from "../game/scriptorium.ts"
 import { AchievementToast } from "./AchievementToast.tsx"
 import { classNames } from "./classNames.ts"
 
-export type TabName = "jobs" | "skills" | "shop" | "rebirth" | "prestige" | "scriptorium" | "settings"
+export type TabName = "jobs" | "skills" | "shop" | "rebirth" | "prestige" | "scriptorium" | "trials" | "chronicle" | "settings"
 
 // unlock: the unlock (data.ts) that shows the tab; shown: what shows it
 // instead. phoneLabel: a shorter label for the phone's tab bar. dot: when
@@ -43,6 +45,8 @@ const tabs: TabInfo[] = [
     // Glimpsed before it opens; the dot while a scribe waits for a study
     {name: "scriptorium", label: "Scriptorium", phoneLabel: "Scribes", id: "scriptoriumTabButton",
         shown: () => isUnlocked("scriptorium_glimpse") || isScriptoriumOpen(), dot: isScribeWaiting},
+    {name: "trials", label: "Trials", id: "trialsTabButton", shown: isTrialsTabShown},
+    {name: "chronicle", label: "Chronicle", id: "chronicleTabButton", shown: isChronicleTabShown},
     {name: "settings", label: "Settings", end: true},
 ]
 
@@ -124,6 +128,10 @@ export function App() {
                             <Tab name="prestige" selected={selectedTab}><PrestigeTab /></Tab>
                             {" "}
                             <Tab name="scriptorium" selected={selectedTab}><ScriptoriumTab /></Tab>
+                            {" "}
+                            <Tab name="trials" selected={selectedTab}><Trials /></Tab>
+                            {" "}
+                            <Tab name="chronicle" selected={selectedTab}><ChronicleTab /></Tab>
                             {" "}
                             <Tab name="settings" selected={selectedTab}><SettingsTab /></Tab>
                             {" "}

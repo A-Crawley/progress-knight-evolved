@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 
-// Trials of the Eye on the page: the Amulet's list of Trials, the vow and
+// Trials of the Eye on the page: the Trials tab's list, the vow and
 // Fulfil the vow in the header, forsworn rows, and vows in Past lives.
 // Played with the Trials in test/fixtures/trials.json.
 
@@ -17,29 +17,35 @@ const render = (file, component, props = {}) => renderComponent(file, component,
 const trialCard = name => screen.getByText(name).closest("li")
 const takeButton = name => screen.getByRole("button", { name: "Touch the eye under the vow of " + name })
 
-test("the Trials stay out of sight until Embrace evil is glimpsed", async () => {
-    const game = await render("AmuletTab.tsx", "AmuletTab")
-    assert.equal(document.getElementById("trials"), null)
+test("the Trials tab shows from the first open Tier I, and stays", async () => {
+    const game = await render("App.tsx", "App")
+    const tab = () => document.getElementById("trialsTabButton")
+    assert.ok(tab().classList.contains("hidden"))
     game.task("Immortality").level = 33 ** 3 - 1
     game.gameData.days = 365 * 200
     game.ticks(1)
-    assert.ok(document.getElementById("trials"))
-    // Nothing has opened yet
-    assert.match(trialCard("Test common").textContent, /Opens at the 1st Embrace evil/)
+    assert.ok(tab().classList.contains("hidden"), "not yet at Embrace evil's glimpse")
+    game.engine.rebirthTwo()
+    game.rerender()
+    assert.ok(!tab().classList.contains("hidden"))
+    assert.match(trialCard("Test late").textContent, /Opens at the 1st Unmake Time/)
+    game.engine.signPact()
+    game.rerender()
+    assert.ok(!tab().classList.contains("hidden"))
 })
 
 test("the game's own eight Trials are listed, two open after the first Embrace evil", async () => {
-    const game = await renderComponent("AmuletTab.tsx", "AmuletTab")
+    const game = await renderComponent("Trials.tsx", "Trials")
     game.engine.rebirthTwo()
     game.rerender()
-    assert.equal(document.querySelectorAll("#trials .trial").length, 8)
-    assert.equal(document.querySelectorAll("#trials .trial-open").length, 2)
+    assert.equal(document.querySelectorAll("#trialList .trial").length, 8)
+    assert.equal(document.querySelectorAll("#trialList .trial-open").length, 2)
     assert.match(trialCard("Beggar's oath").textContent, /Merchant level 50/)
     assert.match(trialCard("Penance").textContent, /Opens at the 3rd Pact/)
 })
 
 test("each Trial shows its vow, its next goal and boon, and its tiers", async () => {
-    const game = await render("AmuletTab.tsx", "AmuletTab")
+    const game = await render("Trials.tsx", "Trials")
     game.engine.rebirthTwo()
     game.rerender()
     const card = trialCard("Test common")
@@ -57,9 +63,10 @@ test("each Trial shows its vow, its next goal and boon, and its tiers", async ()
 })
 
 test("a vow is taken with a quiet button once the eye is ready, and Touch the eye keeps the gold", async () => {
-    const game = await render("AmuletTab.tsx", "AmuletTab")
+    const game = await render("App.tsx", "App")
     game.engine.rebirthTwo()
     game.rerender()
+    fireEvent.click(document.getElementById("trialsTabButton"))
     assert.equal(takeButton("Test common").disabled, true)
     game.gameData.days = 365 * 65
     game.ticks(1)
@@ -69,7 +76,8 @@ test("a vow is taken with a quiet button once the eye is ready, and Touch the ey
     fireEvent.click(takeButton("Test common"))
     assert.deepEqual(game.gameData.vow, { trial: "test_common", tier: 0 })
     assert.equal(game.gameData.rebirthOneCount, 1)
-    assert.match(trialCard("Test common").textContent, /Living under this vow/)
+    const trials = within(document.getElementById("trialList"))
+    assert.match(trials.getByText("Test common").closest("li").textContent, /Living under this vow/)
 })
 
 test("touching the eye under a vow warns that the vow lapses", async () => {

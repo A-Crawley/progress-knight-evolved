@@ -481,15 +481,19 @@ th {
     }
 
     /* The visible tabs share the bar equally (--tab-count is set in App).
-       No font size on the bar, so the spaces between the tabs have no width */
+       No font size on the bar, so the spaces between the tabs have no width.
+       Past what fits, the bar scrolls sideways so every tab stays reachable */
     .tab-bar {
         font-size: 0;
+        white-space: nowrap;
+        overflow-x: auto;
     }
 
     body .tab-bar .tabButton,
     body .tab-bar .tabButton.tab-end {
         float: none;
         width: calc(100% / var(--tab-count));
+        min-width: 64px;
         height: var(--pk-touch);
         line-height: var(--pk-touch);
         font-size: var(--pk-text-xs);
@@ -2076,6 +2080,28 @@ table.w3-bordered tr.next-tr {
     background-color: var(--pk-accent);
 }
 
+/* The Trials and Chronicle tabs: a title, then their sections */
+.tab-page {
+    display: flex;
+    flex-direction: column;
+    gap: var(--pk-space-6);
+    padding: var(--pk-space-4) 0;
+}
+
+.tab-page .page-title {
+    margin: 0;
+    font-family: var(--pk-font-display);
+    font-size: var(--pk-text-2xl);
+    font-weight: 700;
+    letter-spacing: 0.03em;
+    line-height: 1.25;
+}
+
+/* Section labels stay small, over the tab panel's h2 size */
+.tab-page .card-label {
+    font-size: var(--pk-text-xs);
+}
+
 /* A tab with a shorter label on phones */
 .tab-label-phone {
     display: none;
@@ -2710,10 +2736,6 @@ body.effects-off .fx-anim::after {
     gap: var(--pk-space-3);
 }
 
-.amulet .past-lives .card-label {
-    font-size: var(--pk-text-xs);
-}
-
 .past-table {
     display: flex;
     flex-direction: column;
@@ -2825,10 +2847,6 @@ body.effects-off .fx-anim::after {
     display: flex;
     flex-direction: column;
     gap: var(--pk-space-3);
-}
-
-.amulet .achievements .card-label {
-    font-size: var(--pk-text-xs);
 }
 
 .achievements-count {
@@ -3147,27 +3165,10 @@ body.effects-off .fx-anim::after {
 
 /* The Amulet's list of Trials: a card per Trial. Open ones are raised,
    glimpsed ones flat and outlined, like locked achievements. */
-.trials {
-    display: flex;
-    flex-direction: column;
-    gap: var(--pk-space-3);
-}
-
-.amulet .trials .card-label {
-    font-size: var(--pk-text-xs);
-}
-
 .trials-count {
-    margin-left: var(--pk-space-2);
-    font-weight: 600;
-    letter-spacing: normal;
-    text-transform: none;
-    color: var(--pk-text-secondary);
-}
-
-.trials-intro {
     margin: 0;
-    color: var(--pk-text-muted);
+    font-weight: 600;
+    color: var(--pk-text-secondary);
 }
 
 .trial-list {
