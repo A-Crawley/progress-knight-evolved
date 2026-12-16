@@ -159,13 +159,37 @@ test("Vessels and Laws open on the most of their paid currency held, and on thei
     ]
     const game = await loadEngine({offers})
     const open = () => ["vessels", "laws"].flatMap(shop => game.api.getOpenOffers(shop).map(offer => offer.id))
-    Object.assign(game.gameData, {souls: 39, echoes: 4, divinity: 500})
+    Object.assign(game.gameData, {souls: 40, echoes: 5, divinity: 500})
     game.fastTicks(1)
-    assert.deepEqual(open(), [], "just short, and divinity opens nothing")
-    Object.assign(game.gameData, {souls: 40, echoes: 5})
-    game.fastTicks(1)
-    assert.deepEqual(open(), ["vessel_held", "law_held"])
+    assert.deepEqual(open(), [], "souls and echoes held open nothing before the shop's own first reset")
     game.api.unmakeTime()
+    assert.deepEqual(open(), ["vessel_held", "vessel_reset"], "souls held before unmaking count, and divinity opens nothing")
     game.api.apotheosis()
     assert.deepEqual(open(), ["vessel_held", "vessel_reset", "law_held", "law_reset"])
+})
+
+test("an offer that waits for another opens once that one is owned, and an owned offer stays shown", async () => {
+    const offers = [
+        {id: "base", layer: "vessels", cost: 1, opensAt: {resets: 1}, effect: {feature: true}},
+        {id: "waits", layer: "vessels", cost: 1, opensAt: {held: 5, after: "base"}, effect: {feature: true}},
+    ]
+    const game = await loadEngine({offers})
+    const open = () => game.api.getOpenOffers("vessels").map(offer => offer.id)
+    game.gameData.ownedOffers.add("waits")
+    assert.deepEqual(open(), ["waits"], "a save that owns it before its shop opens keeps showing it")
+    game.gameData.ownedOffers.delete("waits")
+    Object.assign(game.gameData, {unmakeCount: 1, souls: 10})
+    game.fastTicks(1)
+    assert.deepEqual(open(), ["base"])
+    assert.equal(game.api.buyOffer("waits"), false)
+    assert.ok(game.api.buyOffer("base"))
+    assert.deepEqual(open(), ["base", "waits"])
+})
+
+test("an offer can only wait for an offer in its own shop", async () => {
+    const offers = [
+        {id: "tithe", layer: "tithes", cost: 1, opensAt: {resets: 1}, effect: {feature: true}},
+        {id: "waits", layer: "vessels", cost: 1, opensAt: {held: 5, after: "tithe"}, effect: {feature: true}},
+    ]
+    await assert.rejects(loadEngine({offers}), /isn't in its shop/)
 })

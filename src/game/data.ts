@@ -286,7 +286,9 @@ export const unlocks: readonly UnlockDefinition[] = unlockList
 
 // The prestige shops' offers (prestige.ts), each shop's in its own order.
 // opensAt: {resets: n} after the shop's reset has happened n times (Tithes:
-//   Embrace evil), or {held: n} once n of its currency has been held.
+//   Embrace evil), or {held: n} once n of its currency has been held, with
+//   after: id also waiting for that offer of the shop to be owned. In
+//   Vessels and Laws, held only counts from the shop's first reset.
 // The bindings, Inheritance, Steward's ledger, Half-remembered dark, the
 // Vessels and the bound contracts are features: the engine checks for them
 // by id.
@@ -339,7 +341,7 @@ const offerList = [
     {id: "first_vessel", name: "First vessel", description: "A Vessel: bind souls to a job or skill, up to level 10",
         layer: "vessels", cost: 10, opensAt: {resets: 1}, effect: {feature: true}},
     {id: "deeper_vessel", name: "Deeper vessel", description: "Vessels hold up to level 25",
-        layer: "vessels", cost: 25, opensAt: {held: 50}, effect: {feature: true}},
+        layer: "vessels", cost: 25, opensAt: {held: 50, after: "first_vessel"}, effect: {feature: true}},
     {id: "second_vessel", name: "Second vessel", description: "A second Vessel",
         layer: "vessels", cost: 40, opensAt: {resets: 2}, effect: {feature: true}},
     {id: "bound_contract", name: "Bound contract", description: "One chosen Contract survives Unmake Time",
@@ -347,7 +349,7 @@ const offerList = [
     {id: "third_vessel", name: "Third vessel", description: "A third Vessel",
         layer: "vessels", cost: 80, opensAt: {resets: 3}, effect: {feature: true}},
     {id: "wider_vessel", name: "Wider vessel", description: "Vessels hold up to level 50",
-        layer: "vessels", cost: 100, opensAt: {held: 150}, effect: {feature: true}},
+        layer: "vessels", cost: 100, opensAt: {held: 150, after: "deeper_vessel"}, effect: {feature: true}},
     {id: "echoing_hollow", name: "Echoing hollow", description: "Echo gain ×1.5",
         layer: "vessels", cost: 150, opensAt: {resets: 5}, effect: {boost: {stat: "echoGain"}, multiplier: 1.5}},
     {id: "fourth_vessel", name: "Fourth vessel", description: "A fourth Vessel",
