@@ -4,7 +4,7 @@
 
 import { test } from "vitest"
 import assert from "node:assert/strict"
-import { fireEvent, screen } from "@testing-library/react"
+import { fireEvent, screen, within } from "@testing-library/react"
 import { renderComponent } from "../helpers/react.js"
 
 const squash = element => element.textContent.replace(/\s+/g, " ").trim()
@@ -129,5 +129,22 @@ test("with Bound contract owned, an open Contract can be bound and changed", asy
     assert.match(squash(picker.parentElement), /Evil's due is bound · you can change it/)
     game.gameData.ownedOffers.delete("evils_due")
     game.rerender()
-    assert.match(squash(document.querySelector("#vesselsShop .prestige-binding")), /only a Contract you own survives/)
+    assert.match(squash(document.querySelector("#vesselsShop .prestige-binding")), /Evil's due won't survive Unmake Time until you own it/)
+    assert.equal(squash(within(picker).getByRole("button", { name: /Evil's due/ })), "Evil's duenot owned")
+})
+
+test("a bound Contract that isn't open this cycle still shows, and can be unbound", async () => {
+    const game = await loadVessels("bound_contract")
+    game.gameData.mostHeld.souls = 100
+    game.gameData.boundContracts = ["ever_burning"]
+    game.rerender()
+    const picker = screen.getByRole("group", { name: "Bound contracts" })
+    assert.deepEqual([...picker.querySelectorAll("button")].map(squash),
+        ["Evil's due", "Inheritance", "Half-remembered dark", "Soul interest", "Ever-burningnot owned"])
+    const chip = screen.getByRole("button", { name: /Ever-burning/ })
+    assert.equal(chip.getAttribute("aria-pressed"), "true")
+    assert.match(squash(picker.parentElement), /Ever-burning is bound · Ever-burning won't survive Unmake Time until you own it/)
+    fireEvent.click(chip)
+    assert.deepEqual(game.gameData.boundContracts, [])
+    assert.equal(screen.queryByRole("button", { name: /Ever-burning/ }), null, "unbound, it goes until it opens")
 })
