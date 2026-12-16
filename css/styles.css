@@ -2523,14 +2523,17 @@ table.w3-bordered tr.next-tr {
 }
 
 .amulet-also-detail {
-    flex: 1;
+    flex: 1 1 12em;
     min-width: 0;
     color: var(--pk-text-muted);
 }
 
+/* Beside the detail where there's room; under it, to the right, on phones */
 .amulet-also-actions {
     display: flex;
+    flex: 1 1 auto;
     flex-wrap: wrap;
+    justify-content: flex-end;
     gap: var(--pk-space-2);
 }
 
