@@ -2106,7 +2106,6 @@ table.w3-bordered tr.next-tr {
         grid-template-columns: minmax(0, 1fr) auto;
         column-gap: var(--pk-space-2);
         align-items: baseline;
-        padding: var(--pk-space-2) 0;
     }
 
     .scriptorium .prestige-row > :first-child {
@@ -2140,6 +2139,12 @@ table.w3-bordered tr.next-tr {
     }
 
     .study-progress {
+        display: none;
+    }
+
+    /* Said on every study while the scribes are busy, and the purse says
+       it once already */
+    .study-no-scribe {
         display: none;
     }
 
