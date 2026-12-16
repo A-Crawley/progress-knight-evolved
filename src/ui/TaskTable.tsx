@@ -80,7 +80,7 @@ function getRow(name: string, categoryName: string) {
         income: task instanceof Job ? formatCoins(task.getIncome()) : null,
         xpGain: format(task.getXpGain()),
         xpLeft: format(task.getXpLeft()),
-        maxLevel: task.maxLevel,
+        maxLevel: task.getMaxLevelNextLife(),
         maxLevelShown: gameData.rebirthOneCount > 0,
         isSkill,
         skipShown: isSkill && gameData.automation.autoLearn,
