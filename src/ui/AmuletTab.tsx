@@ -12,7 +12,7 @@ import type { TaskRequirementSpec } from "../game/types.ts"
 import { gameData } from "../game/state.ts"
 import { sameData, shallowEqual, useGameValue } from "./gameStore.ts"
 import { classNames } from "./classNames.ts"
-import { format } from "./format.ts"
+import { format, formatMultiplier } from "./format.ts"
 import { PastLives } from "./PastLives.tsx"
 import { Achievements } from "./Achievements.tsx"
 import { PactCard } from "./PactCard.tsx"
@@ -123,7 +123,7 @@ export function AmuletTab() {
                                 <span aria-hidden="true" className="amulet-swatch"></span>
                                 <span className="amulet-bonus-name">{name}</span>
                                 <span className="amulet-bonus-max">max {format(max)}</span>
-                                <strong className="amulet-bonus-gain">{"×" + (max < 1000 ? gain.toFixed(1) : format(gain))}</strong>
+                                <strong className="amulet-bonus-gain">{formatMultiplier(gain)}</strong>
                             </div>
                         ))}
                     </div>

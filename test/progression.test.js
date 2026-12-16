@@ -157,6 +157,17 @@ test("automation and the quick task display also stay unlocked after a rebirth",
     assert.equal(isUnlocked(game, "Quick task display"), true)
 })
 
+test("the Amulet tab stays once reached, through every reset", async () => {
+    const game = await loadGame()
+    game.api.gameData.days = 365 * 25
+    assert.equal(isUnlocked(game, "Rebirth tab"), true)
+    for (const reset of ["rebirthOne", "rebirthTwo", "signPact", "unmakeTime"]) {
+        game.api[reset]()
+        assert.equal(game.api.daysToYears(game.api.gameData.days), 14)
+        assert.equal(isUnlocked(game, "Rebirth tab"), true, "after " + reset)
+    }
+})
+
 test("isUnlocked says whether an unlock has been reached, by id, without changing anything", async () => {
     const game = await loadGame()
     assert.equal(game.api.isUnlocked("shop"), false)
