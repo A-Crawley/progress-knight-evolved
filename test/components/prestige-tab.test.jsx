@@ -24,9 +24,10 @@ test("no shop shows until its first offer opens", async () => {
 
 test("the first Tithe shows with its price, then the next two glimpsed with what opens them", async () => {
     await loadTithes({evil: 64})
-    assert.match(squash(document.querySelector("#tithesShop .prestige-shop-head")), /Tithes.*Paid in evil\. Kept until you sign the pact\..*64\.\d evil to spend.*1 of 10 open/)
+    assert.match(squash(document.querySelector("#evilShops .prestige-shop-head")), /^Evil64\.\d evil to spend$/)
+    assert.equal(squash(document.querySelector("#tithesShop .prestige-subshop-head")), "TithesKept until you sign the pact. 1 of 10 open.")
     assert.deepEqual(rows(), [
-        "Bound memories64 / 100 evilOne chosen category keeps its max levels through Embrace evil36 more",
+        "Bound memories64 / 100 evilOne chosen category keeps its max levels through Embrace evil",
         "Borrowed yearsOpens once you've held 250 evil",
         "Second bindingOpens after your 10th Embrace evil",
     ])
@@ -78,7 +79,7 @@ const vesselRows = () => [...document.querySelectorAll(".vessel-row:not(.vessel-
 
 test("the Vessels shop shows once time is unmade, with no board until a Vessel is bought", async () => {
     await loadVessels()
-    assert.match(squash(document.querySelector("#vesselsShop .prestige-shop-head")), /Vessels.*Paid in souls\. Kept until apotheosis\./)
+    assert.match(squash(document.querySelector("#vesselsShop .prestige-subshop-head")), /^VesselsKept until apotheosis\./)
     assert.match(squash(document.querySelector("#vesselsShop .prestige-row")), /^First vessel/)
     assert.equal(screen.queryByRole("group", { name: "Vessels" }), null)
 })
@@ -147,4 +148,45 @@ test("a bound Contract that isn't open this cycle still shows, and can be unboun
     fireEvent.click(chip)
     assert.deepEqual(game.gameData.boundContracts, [])
     assert.equal(screen.queryByRole("button", { name: /Ever-burning/ }), null, "unbound, it goes until it opens")
+})
+
+const sections = () => [...document.querySelectorAll(".prestige > section")].map(section => section.id)
+
+test("shops are grouped by currency under one purse, and a group with something to buy comes first", async () => {
+    const game = await renderComponent("PrestigeTab.tsx", "PrestigeTab")
+    Object.assign(game.gameData, {rebirthTwoCount: 30, pactCount: 3, evil: 0, souls: 71})
+    game.ticks(1)
+    assert.deepEqual(sections(), ["soulsShops", "evilShops"], "souls can buy a Contract, evil nothing")
+    assert.equal(document.querySelectorAll("#soulsShops .prestige-to-spend").length, 1)
+    game.gameData.souls = 0
+    game.gameData.evil = 150
+    game.rerender()
+    assert.deepEqual(sections(), ["evilShops", "soulsShops"])
+    game.gameData.evil = 0
+    game.rerender()
+    assert.deepEqual(sections(), ["evilShops", "soulsShops"], "with nothing to buy, layer order")
+})
+
+test("offers are cheapest first, with those past the next one folded, and owned ones folded but for the pickers", async () => {
+    const game = await loadTithes({rebirthTwoCount: 30, evil: 600})
+    game.gameData.mostHeld.evil = 20000
+    for (const id of ["bound_memories", "borrowed_years", "black_candles"]) game.gameData.ownedOffers.add(id)
+    game.rerender()
+    const shop = document.getElementById("tithesShop")
+    const visible = [...shop.querySelectorAll(".prestige-offers > .prestige-row")].map(squash)
+    assert.equal(visible.length, 2)
+    assert.match(visible[1], /^Bound memories.*Owned$/)
+    assert.match(visible[0], /^Ember of greed600 \/ 1,000 evil/, "the next offer stays in sight as a target")
+    assert.ok(screen.getByRole("group", { name: "Bound categories" }), "Bound memories keeps its picker in sight")
+    const folds = [...shop.querySelectorAll(".prestige-fold > summary")].map(squash)
+    assert.deepEqual(folds, ["6 more from 1,500 to 20,000 evil", "2 owned"])
+    const owned = shop.querySelectorAll(".prestige-fold")[1]
+    assert.deepEqual([...owned.querySelectorAll(".prestige-row")].map(row => row.textContent.replace(/Lifespan.*|Dark magic.*/, "")),
+        ["Borrowed years", "Black candles"])
+})
+
+test("an affordable offer reads Ready, and the rest show only have / cost", async () => {
+    await loadTithes({rebirthTwoCount: 10, evil: 250})
+    assert.deepEqual([...document.querySelectorAll("#tithesShop .prestige-status")].map(squash), ["Ready", "", ""],
+        "Bound memories, then Borrowed years and the folded Second binding")
 })

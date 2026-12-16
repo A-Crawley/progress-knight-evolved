@@ -1730,6 +1730,32 @@ table.w3-bordered tr.next-tr {
     font-weight: 700;
 }
 
+/* A shop inside its currency's section: Tithes under Evil, Contracts and
+   Vessels under Souls */
+.prestige-subshop {
+    display: flex;
+    flex-direction: column;
+    gap: var(--pk-space-2);
+}
+
+.prestige-subshop + .prestige-subshop {
+    padding-top: var(--pk-space-3);
+}
+
+.prestige-subshop-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    column-gap: var(--pk-space-3);
+}
+
+.prestige .prestige-subshop h3 {
+    margin: 0;
+    font-family: var(--pk-font-display);
+    font-size: var(--pk-text-lg);
+    font-weight: 700;
+}
+
 .prestige-note {
     margin: 0;
     font-size: var(--pk-text-xs);
@@ -1857,6 +1883,41 @@ table.w3-bordered tr.next-tr {
 .prestige-ready {
     font-weight: 600;
     color: var(--offer);
+}
+
+/* Owned offers, and offers far beyond the purse, folded into one line */
+.prestige-fold > summary {
+    min-height: 44px;
+    display: flex;
+    align-items: center;
+    gap: var(--pk-space-2);
+    padding: 0 var(--pk-space-3);
+    border-bottom: 1px solid var(--pk-line);
+    color: var(--pk-text-muted);
+    cursor: pointer;
+    list-style: none;
+}
+
+.prestige-fold > summary::-webkit-details-marker {
+    display: none;
+}
+
+.prestige-fold > summary::after {
+    content: "▸";
+    font-size: var(--pk-text-xs);
+}
+
+.prestige-fold[open] > summary::after {
+    content: "▾";
+}
+
+.prestige-fold > summary:hover {
+    color: var(--pk-text);
+}
+
+.prestige-fold > summary:focus-visible {
+    outline: 2px solid var(--pk-accent);
+    outline-offset: -2px;
 }
 
 .prestige-more {
