@@ -265,7 +265,7 @@ function StudyBar({study, active}: {study: StudyDefinition, active: boolean}) {
                 </span>
             </button>
             <span>{bar.effect}</span>
-            <span className={classNames("prestige-status", (active || bar.canStart) && "prestige-ready")}>{status}</span>
+            <span className={classNames("prestige-status", (active || bar.canStart) && "prestige-ready", status == "No free scribe" && "study-no-scribe")}>{status}</span>
         </div>
     )
 }

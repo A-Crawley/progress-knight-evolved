@@ -2074,6 +2074,24 @@ table.w3-bordered tr.next-tr {
     background-color: color-mix(in srgb, var(--offer) var(--pk-bar-tint), var(--pk-bar-track));
 }
 
+/* A study's bar is a button: the track is the page's colour, set into the
+   section, with a hairline round it. One that can be started has an
+   outline in the Scriptorium's colour; one that can't is only the hairline,
+   with muted text. */
+.study-bar {
+    background-color: var(--pk-panel);
+    box-shadow: inset 0 0 0 1px var(--pk-line);
+}
+
+.study-bar:not(:disabled):not(:has(.current)) {
+    box-shadow: inset 0 0 0 2px var(--offer);
+}
+
+.study-bar:disabled {
+    background-color: transparent;
+    color: var(--pk-text-muted);
+}
+
 /* One line in the bar: the cost keeps its width and the name gives way */
 .study-name {
     min-width: 0;
@@ -2092,14 +2110,59 @@ table.w3-bordered tr.next-tr {
     grid-template-columns: minmax(240px, 360px) minmax(0, 1fr) 88px;
 }
 
-/* Phones: the fill shows the progress, so the bar keeps the name; the
-   Insight purse sits on the left, under the title */
+/* Phones: the bar, or a studied or locked study's name, has the row's
+   whole width, with what it does and its status on one line under it, all
+   from the same left edge as the text in the bar. The fill shows the
+   progress, so the bar keeps the name; the Insight purse sits on the left,
+   under the title */
 @media (max-width: 639px) {
+    .scriptorium .prestige-shop {
+        padding: var(--pk-space-4);
+    }
+
     .scriptorium .prestige-row {
         grid-template-columns: minmax(0, 1fr) auto;
+        column-gap: var(--pk-space-2);
+        align-items: baseline;
+    }
+
+    .scriptorium .prestige-row > :first-child {
+        grid-column: 1 / -1;
+        align-self: center;
+    }
+
+    .scriptorium .prestige-row > :nth-child(2) {
+        grid-column: 1;
+        padding-left: var(--pk-space-3);
+    }
+
+    .scriptorium .prestige-row > :nth-child(3) {
+        grid-column: 2;
+        grid-row: 2;
+        padding-right: var(--pk-space-3);
+    }
+
+    /* A studied study has no bar: its status goes beside its name */
+    .scriptorium .study-studied > :first-child {
+        grid-column: 1;
+    }
+
+    .scriptorium .study-studied > :nth-child(2) {
+        grid-column: 1 / -1;
+    }
+
+    .scriptorium .study-studied > :nth-child(3) {
+        grid-row: 1;
+        align-self: center;
     }
 
     .study-progress {
+        display: none;
+    }
+
+    /* Said on every study while the scribes are busy, and the purse says
+       it once already */
+    .study-no-scribe {
         display: none;
     }
 
