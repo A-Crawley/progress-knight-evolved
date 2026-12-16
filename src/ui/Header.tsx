@@ -12,6 +12,7 @@ import { classNames } from "./classNames.ts"
 import { getLifeShare } from "./life.ts"
 import { useFillBar } from "./fillBar.ts"
 import { VowBanner } from "./VowBanner.tsx"
+import { PathStrip } from "./PathStrip.tsx"
 
 // Everything the header shows, so it renders only when some of it changes
 function getView() {
@@ -36,7 +37,8 @@ function getLifeBarShare(): number {
     return getLifeShare(gameData.days)
 }
 
-export function Header() {
+// onOpenAmulet: opens the Amulet tab, for the Path strip
+export function Header({onOpenAmulet}: {onOpenAmulet: () => void}) {
     const {age, lifespan, day, speed, echoBoost, paused, lifeOver} = useGameValue(getView, sameData)
     const lifeFill = useRef<HTMLDivElement>(null)
     useFillBar(lifeFill, getLifeBarShare)
@@ -69,6 +71,7 @@ export function Header() {
                     </button>
                 </div>
                 <VowBanner ids={true} />
+                <PathStrip ids={true} onOpenAmulet={onOpenAmulet} />
                 <div id="deathText" className={classNames("header-death", !lifeOver && "hidden")}>
                     <div className="header-death-title">Age has caught up to you</div>
                     <div>Your age has met your lifespan, use the amulet to rebirth before you pass away</div>

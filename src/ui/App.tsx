@@ -1,6 +1,6 @@
 // The whole page: the header, the sidebar, the tab bar and the selected tab.
 
-import { memo, useEffect, useState } from "react"
+import { memo, useCallback, useEffect, useState } from "react"
 import type { ReactNode } from "react"
 import { getLifeNumber, isUnlocked } from "../game/engine.ts"
 import { useGameValue } from "./gameStore.ts"
@@ -78,6 +78,7 @@ function getDottedTabs(): string {
 export function App() {
     const [selectedTab, setSelectedTab] = useState<TabName>("jobs")
     const [sidebarOpen, setSidebarOpen] = useSidebarOpen()
+    const openAmulet = useCallback(() => setSelectedTab("rebirth"), [])
 
     // After a rebirth (or any other reset) the page goes back to the Jobs tab
     const rebirths = useGameValue(getLifeNumber)
@@ -91,8 +92,8 @@ export function App() {
 
     return (
         <>
-            <Header />
-            <PhoneHeader />
+            <Header onOpenAmulet={openAmulet} />
+            <PhoneHeader onOpenAmulet={openAmulet} />
             <div className="page">
                 {" "}
                 <div className="layout">
