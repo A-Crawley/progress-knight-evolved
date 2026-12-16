@@ -1,5 +1,7 @@
-// The Prestige tab: the prestige shops, each a section once its first offer
-// opens. The Tithes, Contracts and Vessels have offers so far (data.ts).
+// The Prestige tab: the prestige shops, grouped by the currency they are
+// paid in, one purse to a group, and a group with something to buy first.
+// Each shop shows once its first offer opens. The Tithes, Contracts and
+// Vessels have offers so far (data.ts).
 
 import type { CSSProperties } from "react"
 import { canBuyOffer, getOffer, getOpenOffers, getShopOffers, isOfferOpen, ownsOffer, shops } from "../game/prestige.ts"
@@ -16,11 +18,17 @@ import { isCategoryHidden, isCategoryUnseen } from "./RequiredRow.tsx"
 
 // What each shop says about itself, and what its reset is called
 const shopInfo: Record<PrestigeShop, {title: string, note: string, reset: string}> = {
-    tithes: {title: "Tithes", note: "Paid in evil. Kept until you sign the pact.", reset: "Embrace evil"},
-    contracts: {title: "Contracts", note: "Paid in souls. Kept until you unmake time.", reset: "pact"},
-    vessels: {title: "Vessels", note: "Paid in souls. Kept until apotheosis.", reset: "Unmake Time"},
-    laws: {title: "Laws", note: "Paid in echoes. Kept for good.", reset: "apotheosis"},
+    tithes: {title: "Tithes", note: "Kept until you sign the pact.", reset: "Embrace evil"},
+    contracts: {title: "Contracts", note: "Kept until you unmake time.", reset: "pact"},
+    vessels: {title: "Vessels", note: "Kept until apotheosis.", reset: "Unmake Time"},
+    laws: {title: "Laws", note: "Kept for good.", reset: "apotheosis"},
 }
+
+// The currencies the shops are paid in, in layer order
+const currencyTitles: Partial<Record<Currency, string>> = {evil: "Evil", souls: "Souls", echoes: "Echoes"}
+
+// Owned offers that stay in sight, as their pickers are choices
+const PICKER_OFFERS = ["bound_memories", "bound_contract"]
 
 // The colour each currency is shown in (css/tokens.css). Divinity gets its
 // own colour with its layer; until then the accent.
@@ -55,60 +63,111 @@ export function getOpenShops(): PrestigeShop[] {
     return (Object.keys(shops) as PrestigeShop[]).filter(shop => getOpenOffers(shop).length > 0)
 }
 
+// The currencies with an open shop: those with an offer that can be bought
+// now first, then the rest, each in layer order
+export function getCurrencyOrder(): Currency[] {
+    const open = getOpenShops()
+    const currencies = (Object.keys(currencyTitles) as Currency[]).filter(currency => open.some(shop => shops[shop].currency == currency))
+    const affordable = (currency: Currency) => open.some(shop => shops[shop].currency == currency && getOpenOffers(shop).some(offer => canBuyOffer(offer.id)))
+    return [...currencies.filter(affordable), ...currencies.filter(currency => !affordable(currency))]
+}
+
 export function PrestigeTab() {
-    const open = useGameValue(() => getOpenShops().join(" "))
+    const order = useGameValue(() => getCurrencyOrder().join(" "))
     return (
         <div className="prestige">
             <header className="amulet-head">
                 <h1 className="prestige-title">Prestige</h1>
                 <p className="amulet-subtitle">Spend what your rebirths leave behind. Each shop appears with its first offer.</p>
             </header>
-            {open.split(" ").filter(Boolean).map(shop => <ShopSection key={shop} shop={shop as PrestigeShop} />)}
+            {order.split(" ").filter(Boolean).map(currency => <CurrencySection key={currency} currency={currency as Currency} />)}
         </div>
     )
 }
 
+function getCurrencyShops(currency: Currency) {
+    return {
+        toSpend: held(gameData[currency]),
+        open: getOpenShops().filter(shop => shops[shop].currency == currency),
+    }
+}
+
+// The shops paid in one currency, under its one purse
+function CurrencySection({currency}: {currency: Currency}) {
+    const {toSpend, open} = useGameValue(() => getCurrencyShops(currency), sameData)
+    return (
+        <section id={currency + "Shops"} className="prestige-shop" style={{"--offer": currencyColours[currency]} as CSSProperties}>
+            <div className="prestige-shop-head">
+                <h2>{currencyTitles[currency]}</h2>
+                <div className="prestige-purse">
+                    <span className="prestige-to-spend">{toSpend} <span>{currency} to spend</span></span>
+                </div>
+            </div>
+            {open.map(shop => <ShopSection key={shop} shop={shop} />)}
+        </section>
+    )
+}
+
+type Row = {id: string, state: "open" | "owned" | "locked"}
+
+// A shop's rows: what can be bought, cheapest first, down to the first offer
+// that costs more than the purse holds, with the dearer ones folded under it;
+// the owned offers with a picker; the rest of the owned folded; then the
+// next offers to open
 function getShop(shop: PrestigeShop) {
     const currency = shops[shop].currency
     const offers = getShopOffers(shop)
     const opened = offers.filter(isOfferOpen)
     const unopened = offers.filter(offer => !isOfferOpen(offer))
+    const forSale = opened.filter(offer => !ownsOffer(offer.id)).sort((a, b) => a.cost - b.cost)
+    const reach = forSale.findIndex(offer => offer.cost > gameData[currency])
+    const shown = reach < 0 ? forSale : forSale.slice(0, reach + 1)
+    const far = reach < 0 ? [] : forSale.slice(reach + 1)
+    const owned = opened.filter(offer => ownsOffer(offer.id))
+    const row = (state: Row["state"]) => (offer: OfferDefinition): Row => ({id: offer.id, state})
     return {
-        currency,
-        toSpend: held(gameData[currency]),
         openCount: opened.length,
         total: offers.length,
-        rows: [
-            ...opened.map(offer => ({id: offer.id, state: ownsOffer(offer.id) ? "owned" : "open"})),
-            ...unopened.slice(0, GLIMPSED).map(offer => ({id: offer.id, state: "locked"})),
-        ],
+        rows: shown.map(row("open")),
+        far: {rows: far.map(row("open")), from: far[0]?.cost ?? 0, to: far.at(-1)?.cost ?? 0},
+        pickers: owned.filter(offer => PICKER_OFFERS.includes(offer.id)).map(row("owned")),
+        owned: owned.filter(offer => !PICKER_OFFERS.includes(offer.id)).map(row("owned")),
+        locked: unopened.slice(0, GLIMPSED).map(row("locked")),
         toFind: Math.max(0, unopened.length - GLIMPSED),
     }
 }
 
 function ShopSection({shop}: {shop: PrestigeShop}) {
-    const {currency, toSpend, openCount, total, rows, toFind} = useGameValue(() => getShop(shop), sameData)
+    const {openCount, total, rows, far, pickers, owned, locked, toFind} = useGameValue(() => getShop(shop), sameData)
     const info = shopInfo[shop]
+    const currency = shops[shop].currency
+    const offerRows = (list: Row[]) => list.map(({id, state}) => <OfferRow key={id} id={id} state={state} />)
     return (
-        <section id={shop + "Shop"} className="prestige-shop" style={{"--offer": currencyColours[currency]} as CSSProperties}>
-            <div className="prestige-shop-head">
-                <div>
-                    <h2>{info.title}</h2>
-                    <p className="prestige-note">{info.note}</p>
-                </div>
-                <div className="prestige-purse">
-                    <span className="prestige-to-spend">{toSpend} <span>{currency} to spend</span></span>
-                    <span className="prestige-note">{openCount} of {total} open</span>
-                </div>
+        <div id={shop + "Shop"} className="prestige-subshop">
+            <div className="prestige-subshop-head">
+                <h3>{info.title}</h3>
+                <p className="prestige-note">{info.note} {openCount} of {total} open.</p>
             </div>
             {shop == "vessels" && <VesselBoard />}
             <div className="prestige-offers">
-                {rows.map(({id, state}) => (
-                    <OfferRow key={id} id={id} state={state} />
-                ))}
+                {offerRows(rows)}
+                {far.rows.length > 0 && (
+                    <details className="prestige-fold">
+                        <summary>{far.rows.length} more from {whole(far.from)} to {whole(far.to)} {currency}</summary>
+                        {offerRows(far.rows)}
+                    </details>
+                )}
+                {offerRows(pickers)}
+                {owned.length > 0 && (
+                    <details className="prestige-fold">
+                        <summary>{owned.length} owned</summary>
+                        {offerRows(owned)}
+                    </details>
+                )}
+                {offerRows(locked)}
                 {toFind > 0 && <p className="prestige-more">{toFind} more to find</p>}
             </div>
-        </section>
+        </div>
     )
 }
 
@@ -164,9 +223,7 @@ function OfferRow({id, state}: {id: string, state: string}) {
                 </span>
             </button>
             <span>{offer.description}</span>
-            <span className={classNames("prestige-status", affordable && "prestige-ready")}>
-                {affordable ? "Ready" : whole(offer.cost - have) + " more"}
-            </span>
+            <span className={classNames("prestige-status", affordable && "prestige-ready")}>{affordable && "Ready"}</span>
         </div>
     )
 }
