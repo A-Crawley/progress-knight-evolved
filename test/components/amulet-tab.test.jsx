@@ -84,20 +84,21 @@ const pastRows = () => [...document.querySelectorAll("#pastLives [role=row]")].s
     .map(row => [...row.querySelectorAll("[role=cell]")].map(cell => cell.textContent.trim().replace(/\s+/g, " ")))
 
 test("past lives stay hidden until there is one", async () => {
-    const game = await renderComponent("AmuletTab.tsx", "AmuletTab")
+    const game = await renderComponent("PastLives.tsx", "PastLives")
     assert.equal(document.getElementById("pastLives"), null)
     game.task("Beggar").level = 5
-    fireEvent.click(screen.getByRole("button", { name: "Touch the eye" }))
+    game.engine.rebirthOne()
+    game.rerender()
     assert.ok(document.getElementById("pastLives"))
 })
 
 test("past lives list each life, then the one being lived", async () => {
-    const game = await renderComponent("AmuletTab.tsx", "AmuletTab")
+    const game = await renderComponent("PastLives.tsx", "PastLives")
     game.task("Footman").level = 31
     game.task("Strength").level = 112
     game.gameData.days = 365 * 66
     game.gameData.coins = 81200
-    fireEvent.click(screen.getByRole("button", { name: "Touch the eye" }))
+    game.engine.rebirthOne()
     game.task("Squire").level = 14
     game.task("Concentration").level = 40
     game.task("Evil control").level = 100
@@ -106,7 +107,7 @@ test("past lives list each life, then the one being lived", async () => {
     game.gameData.days = 365 * 200
     game.gameData.coins = 341
     game.ticks(1)
-    fireEvent.click(screen.getByRole("button", { name: "Embrace evil" }))
+    game.engine.rebirthTwo()
     game.task("Immortality").level = 0
     game.gameData.lives.push({ life: 3, end: "rebirth", age: 30, job: { id: "gone", level: 2 }, skill: { id: "strength", level: 1 }, peakCoins: 0, evil: 0 })
     game.task("Farmer").level = 7
@@ -128,7 +129,7 @@ test("past lives list each life, then the one being lived", async () => {
 })
 
 test("only the 10 latest past lives show until Show all", async () => {
-    const game = await renderComponent("AmuletTab.tsx", "AmuletTab")
+    const game = await renderComponent("PastLives.tsx", "PastLives")
     for (let i = 0; i < 14; i++) game.engine.rebirthOne()
     game.ticks(1)
     assert.equal(pastRows().length, 11, "10 past lives and the living one")
@@ -185,11 +186,11 @@ test("a ready Pact shows its gain, takes the gold button and signs", async () =>
     assert.equal(game.gameData.evil, 0)
     assert.equal(document.getElementById("pactCard"), null, "the next life has to reach the gate again")
     assert.equal(shown("pactTeaser"), true)
-    assert.ok(document.getElementById("rebirthOneButton").classList.contains("amulet-cta"))
+    assert.equal(document.getElementById("rebirthOneButton").disabled, true, "Touch the eye waits for 65 again")
 })
 
 test("a life that ended in the Pact shows the souls it gained", async () => {
-    const game = await renderComponent("AmuletTab.tsx", "AmuletTab")
+    const game = await renderComponent("App.tsx", "App")
     Object.assign(game.gameData, { evil: 2840, days: 365 * 312 })
     game.engine.signPact()
     game.gameData.requirements["Rebirth tab"].completed = true
@@ -249,10 +250,81 @@ test("a ready Unmake Time shows its gain, takes the gold button from the Pact an
 })
 
 test("a life that unmade time shows the echoes it gained", async () => {
-    const game = await renderComponent("AmuletTab.tsx", "AmuletTab")
+    const game = await renderComponent("App.tsx", "App")
     Object.assign(game.gameData, { souls: 1000, days: 365 * 612 })
     game.engine.unmakeTime()
     game.gameData.requirements["Rebirth tab"].completed = true
     game.rerender()
     assert.equal(pastRows()[0].at(-1), "Age 612 · unmade time (+12 echoes)")
+})
+
+const cardOrder = () => [...document.querySelectorAll(".amulet-cards > section:not(.hidden)")].map(card => card.id || "also")
+const goldButtons = () => [...document.querySelectorAll(".amulet .amulet-cta")].map(button => button.id)
+
+test("before the first Embrace evil the story and each card's telling show as they always have", async () => {
+    const game = await renderComponent("AmuletTab.tsx", "AmuletTab")
+    game.engine.rebirthOne()
+    game.gameData.days = 365 * 65
+    game.ticks(1)
+    assert.equal(document.getElementById("amuletStory"), null)
+    assert.ok(screen.getByText(/strange looking amulet on your 25th birthday/))
+    assert.ok(screen.getByText(/a living eyeball emerges/))
+    assert.deepEqual(cardOrder(), ["rebirthNote2", "rebirthTeaser"].filter(id => !isHidden(id)))
+    assert.equal(document.getElementById("eyeRow"), null)
+})
+
+test("after the first Embrace evil the story folds away and Touch the eye is a compact row", async () => {
+    const game = await renderComponent("AmuletTab.tsx", "AmuletTab")
+    game.engine.rebirthTwo()
+    game.gameData.days = 365 * 65
+    game.ticks(1)
+    const story = document.getElementById("amuletStory")
+    assert.equal(story.open, false)
+    assert.ok(story.contains(screen.getByText(/strange looking amulet on your 25th birthday/)))
+    assert.ok(story.contains(screen.getByText(/a living eyeball emerges/)))
+    assert.equal(document.getElementById("rebirthNote2"), null, "no Touch the eye card")
+    const row = document.getElementById("eyeRow")
+    assert.ok(row.contains(document.getElementById("rebirthOneButton")))
+    assert.match(squash(row), /Touch the eye/)
+    assert.deepEqual(goldButtons(), ["rebirthOneButton"], "the only reset ready")
+    fireEvent.click(document.getElementById("rebirthOneButton"))
+    assert.equal(game.gameData.rebirthOneCount, 1)
+})
+
+test("Touch the eye's row waits for 65", async () => {
+    const game = await renderComponent("AmuletTab.tsx", "AmuletTab")
+    game.engine.rebirthTwo()
+    game.rerender()
+    assert.match(squash(document.getElementById("eyeRow")), /At age 65/)
+    assert.equal(document.getElementById("rebirthOneButton").disabled, true)
+    assert.deepEqual(goldButtons(), [])
+})
+
+test("ready for Unmake Time, the cards run from the highest layer down, with the resets below the Pact compact", async () => {
+    const game = await renderComponent("AmuletTab.tsx", "AmuletTab")
+    Object.assign(game.gameData, { rebirthTwoCount: 4, pactCount: 2, souls: 400, evil: 2840, days: 365 * 612 })
+    for (const name of ["Unmake souls", "Unmake age", "Pact evil", "Pact age", "Rebirth note 2", "Rebirth note 3"]) game.gameData.requirements[name].completed = true
+    game.rerender()
+    assert.deepEqual(cardOrder(), ["unmakeCard", "pactCard", "also"])
+    assert.deepEqual([...document.querySelectorAll(".amulet-also-row")].map(row => row.id), ["evilRow", "eyeRow"])
+    assert.match(squash(document.getElementById("evilRow")), /Embrace evil \+[\d.]+ evil/)
+    assert.deepEqual(goldButtons(), ["unmakeButton"])
+    assert.ok(document.getElementById("amuletStory").textContent.includes("At 500 the ledger closes"))
+    assert.equal(document.getElementById("unmakeCard").textContent.includes("At 500 the ledger closes"), false)
+
+    fireEvent.click(document.getElementById("rebirthTwoButton"))
+    assert.equal(game.gameData.rebirthTwoCount, 5)
+})
+
+test("once time has been unmade, the Pact is a compact row too", async () => {
+    const game = await renderComponent("AmuletTab.tsx", "AmuletTab")
+    Object.assign(game.gameData, { rebirthTwoCount: 4, pactCount: 2, unmakeCount: 1, evil: 2840, days: 365 * 320 })
+    for (const name of ["Pact evil", "Pact age", "Rebirth note 2"]) game.gameData.requirements[name].completed = true
+    game.rerender()
+    assert.deepEqual(cardOrder(), ["unmakeTeaser", "also"])
+    assert.deepEqual([...document.querySelectorAll(".amulet-also-row")].map(row => row.id), ["pactRow", "evilRow", "eyeRow"])
+    assert.deepEqual(goldButtons(), ["pactButton"])
+    fireEvent.click(document.getElementById("pactButton"))
+    assert.equal(game.gameData.pactCount, 3)
+    assert.match(squash(document.getElementById("pactRow")), /Hold 2,500 evil at age 300/)
 })

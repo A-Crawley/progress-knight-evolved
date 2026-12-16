@@ -3,8 +3,12 @@
 // souls); Vessels and Laws in the currency one layer down (souls, echoes),
 // so earlier currencies keep being spent (plan decision P3). An offer is
 // shown once it opens, either after enough of the shop's own resets or once
-// enough of the currency it's paid in has been held, and both of those only
-// ever go up, so an open offer stays open.
+// enough of the currency it's paid in has been held (some also wait for
+// another offer of their shop). Vessels and Laws are paid in a currency held
+// before they can be used, so there the most held only counts from the
+// shop's first reset.
+// Resets and the most held only ever go up, so an open offer stays open
+// while what it waits for is owned, and an owned offer always counts as open.
 // A shop's offers are lost when the layer above it resets (engine.ts).
 //
 // Only reads data.ts and state.ts, so rules.ts can use it for offer boosts.
@@ -23,13 +27,14 @@ export const MAX_SHOP_OFFERS = 10
 
 type ResetCount = "rebirthTwoCount" | "pactCount" | "unmakeCount" | "apotheosisCount"
 
-// What each shop is paid in (and opens on by the most held), and the reset
-// its offers count: the reset of the shop's own layer
-export const shops: Record<PrestigeShop, {readonly currency: Currency, readonly resets: ResetCount}> = {
-    tithes: {currency: "evil", resets: "rebirthTwoCount"},
-    contracts: {currency: "souls", resets: "pactCount"},
-    vessels: {currency: "souls", resets: "unmakeCount"},
-    laws: {currency: "echoes", resets: "apotheosisCount"},
+// What each shop is paid in (and opens on by the most held), the reset its
+// offers count (the reset of the shop's own layer), and whether it is paid in
+// the currency of the layer below
+export const shops: Record<PrestigeShop, {readonly currency: Currency, readonly resets: ResetCount, readonly paidBelow: boolean}> = {
+    tithes: {currency: "evil", resets: "rebirthTwoCount", paidBelow: false},
+    contracts: {currency: "souls", resets: "pactCount", paidBelow: false},
+    vessels: {currency: "souls", resets: "unmakeCount", paidBelow: true},
+    laws: {currency: "echoes", resets: "apotheosisCount", paidBelow: true},
 }
 
 // Throws unless the offers fit the shops: known shops, unique ids, a cost
@@ -44,6 +49,12 @@ export function checkOffers(offers: readonly OfferDefinition[]): void {
         if (!isAmount(offer.cost)) throw new Error("Offer " + offer.id + " has an invalid cost")
         const opening = offer.opensAt.resets ?? offer.opensAt.held
         if (!isAmount(opening)) throw new Error("Offer " + offer.id + " has an invalid opening")
+    }
+    for (const offer of offers) {
+        const after = offer.opensAt.after
+        if (after !== undefined && offers.find(other => other.id == after)?.layer != offer.layer) {
+            throw new Error("Offer " + offer.id + " opens after " + after + ", which isn't in its shop")
+        }
     }
     for (const shop in shops) {
         if (offers.filter(offer => offer.layer == shop).length > MAX_SHOP_OFFERS) {
@@ -73,7 +84,10 @@ export function getShopOffers(shop: PrestigeShop): OfferDefinition[] {
 
 export function isOfferOpen(offer: OfferDefinition): boolean {
     const shop = shops[offer.layer]
+    if (ownsOffer(offer.id)) return true
     if (offer.opensAt.resets !== undefined) return gameData[shop.resets] >= offer.opensAt.resets
+    if (shop.paidBelow && gameData[shop.resets] < 1) return false
+    if (offer.opensAt.after !== undefined && !ownsOffer(offer.opensAt.after)) return false
     return gameData.mostHeld[shop.currency] >= offer.opensAt.held
 }
 

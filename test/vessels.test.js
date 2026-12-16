@@ -8,11 +8,11 @@ import { loadEngine } from "./helpers/engine.js"
 
 const VESSELS = [
     ["first_vessel", 10, {resets: 1}],
-    ["deeper_vessel", 25, {held: 50}],
+    ["deeper_vessel", 25, {held: 50, after: "first_vessel"}],
     ["second_vessel", 40, {resets: 2}],
     ["bound_contract", 60, {held: 100}],
     ["third_vessel", 80, {resets: 3}],
-    ["wider_vessel", 100, {held: 150}],
+    ["wider_vessel", 100, {held: 150, after: "deeper_vessel"}],
     ["echoing_hollow", 150, {resets: 5}],
     ["fourth_vessel", 200, {held: 250}],
     ["brimmed_vessel", 300, {resets: 8}],
@@ -33,17 +33,21 @@ test("the ten Vessels cost and open as the plan says", async () => {
 test("Vessels open with each Unmake Time and with the most souls ever held", async () => {
     const game = await loadEngine()
     const open = () => game.api.getOpenOffers("vessels").map(offer => offer.id)
-    assert.deepEqual(open(), [])
-    game.gameData.unmakeCount = 1
-    assert.deepEqual(open(), ["first_vessel"])
     game.gameData.souls = 100
     game.fastTicks(1)
+    assert.deepEqual(open(), [], "no Vessel before the first Unmake Time, however many souls are held")
+    game.gameData.unmakeCount = 1
+    assert.deepEqual(open(), ["first_vessel", "bound_contract"])
     game.api.unmakeTime()
     assert.equal(game.gameData.souls, 0)
-    assert.deepEqual(open(), ["first_vessel", "deeper_vessel", "second_vessel", "bound_contract"], "souls held before unmaking still count")
+    assert.deepEqual(open(), ["first_vessel", "second_vessel", "bound_contract"], "souls held before unmaking still count")
+    own(game, "first_vessel")
+    assert.deepEqual(open(), ["first_vessel", "deeper_vessel", "second_vessel", "bound_contract"], "Deeper vessel waits for the first Vessel")
     game.gameData.unmakeCount = 8
     game.gameData.souls = 500
     game.fastTicks(1)
+    assert.equal(open().length, 9, "Wider vessel waits for Deeper vessel")
+    own(game, "deeper_vessel")
     assert.equal(open().length, 10)
 })
 

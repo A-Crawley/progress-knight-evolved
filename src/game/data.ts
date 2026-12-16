@@ -136,7 +136,7 @@ const skillList = [
         tooltip: "Strengthen your neurons through habit and repetition, improving strength gains throughout the body."},
 
     // Magic
-    {id: "mana_control", name: "Mana control", category: "Magic", maxXp: 100, effect: 0.01, description: "T.A.A. xp", boosts: [{stat: "xp", of: "The Arcane Association"}], requires: [{task: "concentration", level: 200}, {task: "meditation", level: 200}],
+    {id: "mana_control", name: "Mana control", category: "Magic", maxXp: 100, effect: 0.01, description: "Arcane xp", boosts: [{stat: "xp", of: "The Arcane Association"}], requires: [{task: "concentration", level: 200}, {task: "meditation", level: 200}],
         tooltip: "Strengthen your mana channels throughout your body, aiding you in becoming a more powerful magical user."},
     {id: "immortality", name: "Immortality", category: "Magic", maxXp: 100, effect: 0.01, description: "Longer lifespan", effectCurve: {type: "log", base: 33}, boosts: [{stat: "lifespan"}], requires: [{task: "apprentice_mage", level: 10}],
         tooltip: "Lengthen your lifespan through the means of magic. However, is this truly the immortality you have tried seeking for...?"},
@@ -158,7 +158,7 @@ const skillList = [
         tooltip: "Siphon the years from those around you and weave them into your own, holding old age at bay a little longer."},
     {id: "blood_meditation", name: "Blood meditation", category: "Dark magic", maxXp: 100, effect: 0.01, description: "Evil gain", boosts: [{stat: "evilGain"}], requires: [{evil: 75}],
         tooltip: "Grow and culture the evil within you through the sacrifice of other living beings, drastically increasing evil gain."},
-    {id: "forbidden_lore", name: "Forbidden lore", category: "Dark magic", maxXp: 100, effect: 0.01, description: "Magic and T.A.A. xp", boosts: [{stat: "xp", of: "Magic"}, {stat: "xp", of: "The Arcane Association"}], requires: [{evil: 150}],
+    {id: "forbidden_lore", name: "Forbidden lore", category: "Dark magic", maxXp: 100, effect: 0.01, description: "Magic and Arcane xp", boosts: [{stat: "xp", of: "Magic"}, {stat: "xp", of: "The Arcane Association"}], requires: [{evil: 150}],
         tooltip: "Study the tomes the Arcane Association keeps locked away. What they teach of magic, they were right to hide."},
     {id: "hex_of_haste", name: "Hex of haste", category: "Dark magic", maxXp: 100, effect: 0.01, description: "Gamespeed", effectCurve: {type: "log", base: 10, divisor: 8}, boosts: [{stat: "gameSpeed"}], requires: [{evil: 250}],
         tooltip: "Lay a curse upon time itself, so that the days hurry past at your command."},
@@ -264,7 +264,7 @@ const unlockList = [
     // 100 times the Book's upkeep, the rule the other items follow
     {id: "misc_glimpse", name: "Misc glimpse", reveals: ["Misc"], permanent: true, requires: [{coins: 1000}]},
     {id: "shop", name: "Shop", permanent: true, requires: [{coins: 750}]},
-    {id: "rebirth_tab", name: "Rebirth tab", requires: [{age: 25}]},
+    {id: "rebirth_tab", name: "Rebirth tab", permanent: true, requires: [{age: 25}]},
     {id: "rebirth_note_1", name: "Rebirth note 1", requires: [{age: 45}]},
     {id: "rebirth_note_2", name: "Rebirth note 2", requires: [{age: 65}]},
     {id: "rebirth_note_3", name: "Rebirth note 3", requires: [{age: 200}]},
@@ -286,7 +286,9 @@ export const unlocks: readonly UnlockDefinition[] = unlockList
 
 // The prestige shops' offers (prestige.ts), each shop's in its own order.
 // opensAt: {resets: n} after the shop's reset has happened n times (Tithes:
-//   Embrace evil), or {held: n} once n of its currency has been held.
+//   Embrace evil), or {held: n} once n of its currency has been held, with
+//   after: id also waiting for that offer of the shop to be owned. In
+//   Vessels and Laws, held only counts from the shop's first reset.
 // The bindings, Inheritance, Steward's ledger, Half-remembered dark, the
 // Vessels and the bound contracts are features: the engine checks for them
 // by id.
@@ -339,7 +341,7 @@ const offerList = [
     {id: "first_vessel", name: "First vessel", description: "A Vessel: bind souls to a job or skill, up to level 10",
         layer: "vessels", cost: 10, opensAt: {resets: 1}, effect: {feature: true}},
     {id: "deeper_vessel", name: "Deeper vessel", description: "Vessels hold up to level 25",
-        layer: "vessels", cost: 25, opensAt: {held: 50}, effect: {feature: true}},
+        layer: "vessels", cost: 25, opensAt: {held: 50, after: "first_vessel"}, effect: {feature: true}},
     {id: "second_vessel", name: "Second vessel", description: "A second Vessel",
         layer: "vessels", cost: 40, opensAt: {resets: 2}, effect: {feature: true}},
     {id: "bound_contract", name: "Bound contract", description: "One chosen Contract survives Unmake Time",
@@ -347,7 +349,7 @@ const offerList = [
     {id: "third_vessel", name: "Third vessel", description: "A third Vessel",
         layer: "vessels", cost: 80, opensAt: {resets: 3}, effect: {feature: true}},
     {id: "wider_vessel", name: "Wider vessel", description: "Vessels hold up to level 50",
-        layer: "vessels", cost: 100, opensAt: {held: 150}, effect: {feature: true}},
+        layer: "vessels", cost: 100, opensAt: {held: 150, after: "deeper_vessel"}, effect: {feature: true}},
     {id: "echoing_hollow", name: "Echoing hollow", description: "Echo gain ×1.5",
         layer: "vessels", cost: 150, opensAt: {resets: 5}, effect: {boost: {stat: "echoGain"}, multiplier: 1.5}},
     {id: "fourth_vessel", name: "Fourth vessel", description: "A fourth Vessel",

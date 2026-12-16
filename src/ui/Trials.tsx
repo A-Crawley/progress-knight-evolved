@@ -1,4 +1,4 @@
-// The Amulet tab's Trials of the Eye (trials.ts): a row for each Trial with
+// The Trials tab (trials.ts): a row for each Trial with
 // its vow, the goal and boon of its next tier, and its tiers as three marks.
 // An open Trial is taken on with a quiet "Touch the eye under this vow"
 // button; one that hasn't opened yet is glimpsed with what opens it.
@@ -52,28 +52,31 @@ function getRow(trial: TrialDefinition): TrialRow {
     }
 }
 
-// Everything the section shows. It stays out of sight until Embrace evil is
-// glimpsed, or a Trial has opened, so the Trials arrive with evil.
+// The tab shows from the first open Tier I. Reset counts only grow, so
+// once shown it stays.
+export function isTrialsTabShown(): boolean {
+    return trials.some(trial => isTierOpen(trial, 0))
+}
+
+// Everything the tab shows
 function getView() {
-    const rows = trials.map(getRow)
-    const shown = isUnlocked("dark_glimpse") || rows.some(row => row.state != "glimpsed")
     // A vow is taken by touching the eye, so only once the eye is ready
-    return {rows: shown ? rows : [], eyeReady: isUnlocked("rebirth_note_2")}
+    return {rows: trials.map(getRow), eyeReady: isUnlocked("rebirth_note_2")}
 }
 
 export function Trials() {
     const {rows, eyeReady} = useGameValue(getView, sameData)
-    if (rows.length == 0) return null
     const keptCount = rows.reduce((sum, row) => sum + row.kept, 0)
     const tierCount = rows.reduce((sum, row) => sum + row.tiers, 0)
     return (
-        <section id="trials" className="trials" aria-labelledby="trialsLabel">
-            <h2 id="trialsLabel" className="card-label">
-                Trials of the Eye<span className="trials-count">{keptCount} of {tierCount} tiers kept</span>
-            </h2>
-            <p className="trials-intro">
-                Live one life under a vow. Reach its goal and fulfil the vow to keep a boon for good. If the life ends first, you lose nothing but that life.
-            </p>
+        <section id="trialList" className="tab-page trials" aria-labelledby="trialsLabel">
+            <header className="amulet-head">
+                <h1 id="trialsLabel" className="page-title">Trials of the Eye</h1>
+                <p className="amulet-subtitle">
+                    Live one life under a vow. Reach its goal and fulfil the vow to keep a boon for good. If the life ends first, you lose nothing but that life.
+                </p>
+                <p className="trials-count">{keptCount} of {tierCount} tiers kept</p>
+            </header>
             <ul className="trial-list">
                 {rows.map(row => (
                     <li key={row.id} className={classNames("trial", "trial-" + row.state)}>

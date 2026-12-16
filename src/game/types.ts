@@ -90,8 +90,11 @@ export type OfferEffect =
     | {readonly feature: true, readonly boost?: never, readonly multiplier?: never}
 
 // When an offer is shown: once the shop's reset has happened this many times,
-// or once the most ever held of the currency the shop is paid in reaches this much
-export type OfferOpening = {readonly resets: number, readonly held?: never} | {readonly held: number, readonly resets?: never}
+// or once the most ever held of the currency the shop is paid in reaches this
+// much, and then only after the offer named by after (an id) is owned
+export type OfferOpening =
+    | {readonly resets: number, readonly held?: never, readonly after?: never}
+    | {readonly held: number, readonly after?: string, readonly resets?: never}
 
 export interface OfferDefinition {
     readonly id: string

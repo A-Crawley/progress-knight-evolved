@@ -1,6 +1,6 @@
 // The whole page: the header, the sidebar, the tab bar and the selected tab.
 
-import { memo, useEffect, useState } from "react"
+import { memo, useCallback, useEffect, useState } from "react"
 import type { ReactNode } from "react"
 import { getLifeNumber, isUnlocked } from "../game/engine.ts"
 import { useGameValue } from "./gameStore.ts"
@@ -13,11 +13,13 @@ import { AmuletTab } from "./AmuletTab.tsx"
 import { PrestigeTab, getOpenShops } from "./PrestigeTab.tsx"
 import { SettingsTab } from "./SettingsTab.tsx"
 import { ScriptoriumTab } from "./ScriptoriumTab.tsx"
+import { Trials, isTrialsTabShown } from "./Trials.tsx"
+import { ChronicleTab, isChronicleTabShown } from "./ChronicleTab.tsx"
 import { isScriptoriumOpen, isScribeWaiting } from "../game/scriptorium.ts"
 import { AchievementToast } from "./AchievementToast.tsx"
 import { classNames } from "./classNames.ts"
 
-export type TabName = "jobs" | "skills" | "shop" | "rebirth" | "prestige" | "scriptorium" | "settings"
+export type TabName = "jobs" | "skills" | "shop" | "rebirth" | "prestige" | "scriptorium" | "trials" | "chronicle" | "settings"
 
 // unlock: the unlock (data.ts) that shows the tab; shown: what shows it
 // instead. phoneLabel: a shorter label for the phone's tab bar. dot: when
@@ -43,6 +45,8 @@ const tabs: TabInfo[] = [
     // Glimpsed before it opens; the dot while a scribe waits for a study
     {name: "scriptorium", label: "Scriptorium", phoneLabel: "Scribes", id: "scriptoriumTabButton",
         shown: () => isUnlocked("scriptorium_glimpse") || isScriptoriumOpen(), dot: isScribeWaiting},
+    {name: "trials", label: "Trials", id: "trialsTabButton", shown: isTrialsTabShown},
+    {name: "chronicle", label: "Chronicle", id: "chronicleTabButton", shown: isChronicleTabShown},
     {name: "settings", label: "Settings", end: true},
 ]
 
@@ -78,6 +82,7 @@ function getDottedTabs(): string {
 export function App() {
     const [selectedTab, setSelectedTab] = useState<TabName>("jobs")
     const [sidebarOpen, setSidebarOpen] = useSidebarOpen()
+    const openAmulet = useCallback(() => setSelectedTab("rebirth"), [])
 
     // After a rebirth (or any other reset) the page goes back to the Jobs tab
     const rebirths = useGameValue(getLifeNumber)
@@ -91,8 +96,8 @@ export function App() {
 
     return (
         <>
-            <Header />
-            <PhoneHeader />
+            <Header onOpenAmulet={openAmulet} />
+            <PhoneHeader onOpenAmulet={openAmulet} />
             <div className="page">
                 {" "}
                 <div className="layout">
@@ -123,6 +128,10 @@ export function App() {
                             <Tab name="prestige" selected={selectedTab}><PrestigeTab /></Tab>
                             {" "}
                             <Tab name="scriptorium" selected={selectedTab}><ScriptoriumTab /></Tab>
+                            {" "}
+                            <Tab name="trials" selected={selectedTab}><Trials /></Tab>
+                            {" "}
+                            <Tab name="chronicle" selected={selectedTab}><ChronicleTab /></Tab>
                             {" "}
                             <Tab name="settings" selected={selectedTab}><SettingsTab /></Tab>
                             {" "}

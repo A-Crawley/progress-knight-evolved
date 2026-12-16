@@ -255,9 +255,10 @@ export function reserveOf(currency: "evil" | "souls"): number {
 export function buyPrestige(): void {
     for (const [shop, currency] of Object.entries(PRESTIGE_SHOPS) as [keyof typeof PRESTIGE_SHOPS, "evil" | "souls"][]) {
         const reserve = reserveOf(currency)
-        const offers = getOpenOffers(shop).filter(offer => !ownsOffer(offer.id)).sort((a, b) => a.cost - b.cost)
-        for (const offer of offers) {
-            if (gameData[currency] - offer.cost < reserve || !buyOffer(offer.id)) break
+        // Looks again after each buy, as an offer can open another
+        for (;;) {
+            const offer = getOpenOffers(shop).filter(offer => !ownsOffer(offer.id)).sort((a, b) => a.cost - b.cost)[0]
+            if (!offer || gameData[currency] - offer.cost < reserve || !buyOffer(offer.id)) break
         }
     }
     setBoundCategories(BOUND_CATEGORIES)

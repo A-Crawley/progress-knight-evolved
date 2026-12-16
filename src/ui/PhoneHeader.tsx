@@ -13,6 +13,7 @@ import { formatCoins } from "./format.ts"
 import { getLifeShare } from "./life.ts"
 import { useFillBar } from "./fillBar.ts"
 import { VowBanner } from "./VowBanner.tsx"
+import { PathStrip } from "./PathStrip.tsx"
 
 const signColors: Record<string, string> = {"+": "var(--pk-gain)", "-": "var(--pk-loss)", "": "var(--pk-text-muted)"}
 
@@ -37,7 +38,8 @@ function getLifeBarShare(): number {
     return getLifeShare(gameData.days)
 }
 
-export function PhoneHeader() {
+// onOpenAmulet: opens the Amulet tab, for the Path strip
+export function PhoneHeader({onOpenAmulet}: {onOpenAmulet: () => void}) {
     const {paused, coins, net, sign, age, lifespan, day, lifeOver} = useGameValue(getView, sameData)
     const lifeFill = useRef<HTMLDivElement>(null)
     useFillBar(lifeFill, getLifeBarShare)
@@ -65,6 +67,7 @@ export function PhoneHeader() {
                 <div className="life-bar-fill" ref={lifeFill}></div>
             </div>
             <VowBanner ids={false} />
+            <PathStrip ids={false} onOpenAmulet={onOpenAmulet} />
             {lifeOver && <div className="phone-header-death">Age has caught up to you</div>}
         </header>
     )

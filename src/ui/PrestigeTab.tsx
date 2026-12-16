@@ -51,11 +51,16 @@ function ordinal(n: number): string {
     return n + suffix
 }
 
-// "Opens after your 10th Embrace evil" or "Opens once you've held 1,000 evil"
+// "Opens after your 10th Embrace evil", "Opens once you've held 1,000 evil"
+// or, for an offer that waits for another, "Opens once you own First vessel"
 export function openingText(offer: OfferDefinition): string {
     const shop = shops[offer.layer]
-    if (offer.opensAt.resets !== undefined) return "Opens after your " + ordinal(offer.opensAt.resets) + " " + shopInfo[offer.layer].reset
-    return "Opens once you've held " + whole(offer.opensAt.held) + " " + shop.currency
+    const {resets, held, after} = offer.opensAt
+    if (resets !== undefined) return "Opens after your " + ordinal(resets) + " " + shopInfo[offer.layer].reset
+    const heldText = "held " + whole(held) + " " + shop.currency
+    if (after === undefined || ownsOffer(after)) return "Opens once you've " + heldText
+    const own = "own " + (getOffer(after)?.name ?? after)
+    return gameData.mostHeld[shop.currency] >= held ? "Opens once you " + own : "Opens once you " + own + " and have " + heldText
 }
 
 // The shops with an open offer, in order
@@ -181,6 +186,7 @@ function OfferRow({id, state}: {id: string, state: string}) {
     const offer = getOffer(id) as OfferDefinition
     const currency = shops[offer.layer].currency
     const {have, affordable} = useGameValue(() => getPrice(offer), sameData)
+    const opening = useGameValue(() => openingText(offer))
     if (state == "locked") {
         return (
             <div className="prestige-row prestige-locked">
@@ -188,7 +194,7 @@ function OfferRow({id, state}: {id: string, state: string}) {
                     <svg aria-hidden="true" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round"><rect x="5" y="11" width="14" height="10" rx="2"></rect><path d="M8 11V7a4 4 0 0 1 8 0v4"></path></svg>
                     {offer.name}
                 </span>
-                <span className="prestige-effect">{openingText(offer)}</span>
+                <span className="prestige-effect">{opening}</span>
                 <span></span>
             </div>
         )
