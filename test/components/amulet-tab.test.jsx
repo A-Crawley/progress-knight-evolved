@@ -186,7 +186,7 @@ test("a ready Pact shows its gain, takes the gold button and signs", async () =>
     assert.equal(game.gameData.evil, 0)
     assert.equal(document.getElementById("pactCard"), null, "the next life has to reach the gate again")
     assert.equal(shown("pactTeaser"), true)
-    assert.equal(document.getElementById("rebirthOneButton").disabled, true, "Touch the eye waits for 65 again")
+    assert.ok(document.getElementById("rebirthOneButton").classList.contains("amulet-cta"), "Touch the eye stays ready")
 })
 
 test("a life that ended in the Pact shows the souls it gained", async () => {
@@ -291,7 +291,7 @@ test("after the first Embrace evil the story folds away and Touch the eye is a c
     assert.equal(game.gameData.rebirthOneCount, 1)
 })
 
-test("Touch the eye's row waits for 65", async () => {
+test("Touch the eye's row waits for 65 until the eye has been reached once", async () => {
     const game = await renderComponent("AmuletTab.tsx", "AmuletTab")
     game.engine.rebirthTwo()
     game.rerender()

@@ -168,6 +168,18 @@ test("the Amulet tab stays once reached, through every reset", async () => {
     }
 })
 
+test("Touch the eye stays ready once 65 has been reached, through every reset", async () => {
+    const game = await loadGame()
+    game.api.gameData.days = 365 * 64
+    assert.equal(isUnlocked(game, "Rebirth note 2"), false)
+    game.api.gameData.days = 365 * 65
+    assert.equal(isUnlocked(game, "Rebirth note 2"), true)
+    for (const reset of ["rebirthOne", "rebirthTwo", "signPact", "unmakeTime"]) {
+        game.api[reset]()
+        assert.equal(isUnlocked(game, "Rebirth note 2"), true, "after " + reset)
+    }
+})
+
 test("isUnlocked says whether an unlock has been reached, by id, without changing anything", async () => {
     const game = await loadGame()
     assert.equal(game.api.isUnlocked("shop"), false)
