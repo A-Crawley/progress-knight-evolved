@@ -165,6 +165,12 @@ test("max levels show what the next Touch the eye keeps, this life's level once 
     assert.equal(text(cell("Beggar", "maxLevel")), "12")
 })
 
+test("Arcane Association xp effects are spelled out", async () => {
+    await renderComponent("TaskTable.tsx", "TaskTable", { kind: "skills" })
+    assert.match(text(cell("Mana control", "effect")), /^×[\d.]+ arcane xp$/)
+    assert.match(text(cell("Forbidden lore", "effect")), /^×[\d.]+ magic and arcane xp$/)
+})
+
 test("skip checkboxes appear with auto-learn and change which skills are skipped", async () => {
     const game = await renderComponent("TaskTable.tsx", "TaskTable", { kind: "skills" })
     assert.equal(cell("Strength", "skipSkill").style.display, "none")

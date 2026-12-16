@@ -136,7 +136,7 @@ const skillList = [
         tooltip: "Strengthen your neurons through habit and repetition, improving strength gains throughout the body."},
 
     // Magic
-    {id: "mana_control", name: "Mana control", category: "Magic", maxXp: 100, effect: 0.01, description: "T.A.A. xp", boosts: [{stat: "xp", of: "The Arcane Association"}], requires: [{task: "concentration", level: 200}, {task: "meditation", level: 200}],
+    {id: "mana_control", name: "Mana control", category: "Magic", maxXp: 100, effect: 0.01, description: "Arcane xp", boosts: [{stat: "xp", of: "The Arcane Association"}], requires: [{task: "concentration", level: 200}, {task: "meditation", level: 200}],
         tooltip: "Strengthen your mana channels throughout your body, aiding you in becoming a more powerful magical user."},
     {id: "immortality", name: "Immortality", category: "Magic", maxXp: 100, effect: 0.01, description: "Longer lifespan", effectCurve: {type: "log", base: 33}, boosts: [{stat: "lifespan"}], requires: [{task: "apprentice_mage", level: 10}],
         tooltip: "Lengthen your lifespan through the means of magic. However, is this truly the immortality you have tried seeking for...?"},
@@ -158,7 +158,7 @@ const skillList = [
         tooltip: "Siphon the years from those around you and weave them into your own, holding old age at bay a little longer."},
     {id: "blood_meditation", name: "Blood meditation", category: "Dark magic", maxXp: 100, effect: 0.01, description: "Evil gain", boosts: [{stat: "evilGain"}], requires: [{evil: 75}],
         tooltip: "Grow and culture the evil within you through the sacrifice of other living beings, drastically increasing evil gain."},
-    {id: "forbidden_lore", name: "Forbidden lore", category: "Dark magic", maxXp: 100, effect: 0.01, description: "Magic and T.A.A. xp", boosts: [{stat: "xp", of: "Magic"}, {stat: "xp", of: "The Arcane Association"}], requires: [{evil: 150}],
+    {id: "forbidden_lore", name: "Forbidden lore", category: "Dark magic", maxXp: 100, effect: 0.01, description: "Magic and Arcane xp", boosts: [{stat: "xp", of: "Magic"}, {stat: "xp", of: "The Arcane Association"}], requires: [{evil: 150}],
         tooltip: "Study the tomes the Arcane Association keeps locked away. What they teach of magic, they were right to hide."},
     {id: "hex_of_haste", name: "Hex of haste", category: "Dark magic", maxXp: 100, effect: 0.01, description: "Gamespeed", effectCurve: {type: "log", base: 10, divisor: 8}, boosts: [{stat: "gameSpeed"}], requires: [{evil: 250}],
         tooltip: "Lay a curse upon time itself, so that the days hurry past at your command."},
