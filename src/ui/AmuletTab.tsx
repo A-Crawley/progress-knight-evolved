@@ -13,11 +13,8 @@ import { gameData } from "../game/state.ts"
 import { sameData, shallowEqual, useGameValue } from "./gameStore.ts"
 import { classNames } from "./classNames.ts"
 import { format, formatMultiplier } from "./format.ts"
-import { PastLives } from "./PastLives.tsx"
-import { Achievements } from "./Achievements.tsx"
 import { PactCard } from "./PactCard.tsx"
 import { UnmakeCard } from "./UnmakeCard.tsx"
-import { Trials } from "./Trials.tsx"
 
 // The age that Rebirth II waits for (the "rebirth_note_3" unlock in data.ts)
 const EVIL_AGE = 200
@@ -171,9 +168,6 @@ export function AmuletTab() {
 
                 <UnmakeCard />
             </div>
-            <Trials />
-            <Achievements />
-            <PastLives />
         </div>
     )
 }

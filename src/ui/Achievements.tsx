@@ -1,4 +1,4 @@
-// The Amulet tab's achievements: those earned, with their flavour line, and
+// The Chronicle tab's achievements: those earned, with their flavour line, and
 // those still to earn, with a hint. A layer's locked ones stay out of sight
 // until the layer is glimpsed (engine.ts, isAchievementShown).
 
