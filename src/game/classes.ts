@@ -40,6 +40,12 @@ export class Task {
         return getMaxLevelMultiplier(this.maxLevel)
     }
 
+    // The max level the next Touch the eye keeps: this life's level, if it
+    // has passed the stored one
+    getMaxLevelNextLife(): number {
+        return Math.max(this.maxLevel, this.level)
+    }
+
     getXpGain(): number {
         return applyMultipliers(10, this.xpMultipliers)
     }
