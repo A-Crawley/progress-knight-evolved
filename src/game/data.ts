@@ -266,7 +266,7 @@ const unlockList = [
     {id: "shop", name: "Shop", permanent: true, requires: [{coins: 750}]},
     {id: "rebirth_tab", name: "Rebirth tab", permanent: true, requires: [{age: 25}]},
     {id: "rebirth_note_1", name: "Rebirth note 1", requires: [{age: 45}]},
-    {id: "rebirth_note_2", name: "Rebirth note 2", requires: [{age: 65}]},
+    {id: "rebirth_note_2", name: "Rebirth note 2", permanent: true, requires: [{age: 65}]},
     {id: "rebirth_note_3", name: "Rebirth note 3", requires: [{age: 200}]},
     {id: "evil_info", name: "Evil info", requires: [{evil: 1}]},
     // The Pact's gate: both in the same life (engine.ts, isPactReady). A
