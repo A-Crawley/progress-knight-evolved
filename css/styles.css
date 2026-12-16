@@ -2092,11 +2092,51 @@ table.w3-bordered tr.next-tr {
     grid-template-columns: minmax(240px, 360px) minmax(0, 1fr) 88px;
 }
 
-/* Phones: the fill shows the progress, so the bar keeps the name; the
-   Insight purse sits on the left, under the title */
+/* Phones: the bar, or a studied or locked study's name, has the row's
+   whole width, with what it does and its status on one line under it, all
+   from the same left edge as the text in the bar. The fill shows the
+   progress, so the bar keeps the name; the Insight purse sits on the left,
+   under the title */
 @media (max-width: 639px) {
+    .scriptorium .prestige-shop {
+        padding: var(--pk-space-4);
+    }
+
     .scriptorium .prestige-row {
         grid-template-columns: minmax(0, 1fr) auto;
+        column-gap: var(--pk-space-2);
+        align-items: baseline;
+        padding: var(--pk-space-2) 0;
+    }
+
+    .scriptorium .prestige-row > :first-child {
+        grid-column: 1 / -1;
+        align-self: center;
+    }
+
+    .scriptorium .prestige-row > :nth-child(2) {
+        grid-column: 1;
+        padding-left: var(--pk-space-3);
+    }
+
+    .scriptorium .prestige-row > :nth-child(3) {
+        grid-column: 2;
+        grid-row: 2;
+        padding-right: var(--pk-space-3);
+    }
+
+    /* A studied study has no bar: its status goes beside its name */
+    .scriptorium .study-studied > :first-child {
+        grid-column: 1;
+    }
+
+    .scriptorium .study-studied > :nth-child(2) {
+        grid-column: 1 / -1;
+    }
+
+    .scriptorium .study-studied > :nth-child(3) {
+        grid-row: 1;
+        align-self: center;
     }
 
     .study-progress {
