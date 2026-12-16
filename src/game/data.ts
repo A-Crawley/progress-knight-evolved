@@ -399,10 +399,10 @@ const studyList = [
         requires: [{study: "sundial_treatise"}, {resets: "pactCount", count: 3}], effect: {boost: {stat: "gameSpeed"}, multiplier: 1.05}},
     {id: "annals_of_the_unmade", name: "Annals of the unmade", description: "Lifespan ×1.1", branch: "annals", cost: 200000000, volumes: 5,
         requires: [{study: "deathless_genealogies"}, {resets: "unmakeCount", count: 1}], effect: {boost: {stat: "lifespan"}, multiplier: 1.1}},
-    {id: "desert_sayings", name: "Desert sayings", description: "Happiness ×1.05", branch: "annals", cost: 4000000, volumes: 5,
-        requires: [{trial: "ascetic", tiers: 1}], effect: {boost: {stat: "happiness"}, multiplier: 1.05}},
-    {id: "candle_end_almanac", name: "Candle-end almanac", description: "Game speed ×1.03", branch: "annals", cost: 6000000, volumes: 5,
-        requires: [{trial: "short_candle", tiers: 1}], effect: {boost: {stat: "gameSpeed"}, multiplier: 1.03}},
+    {id: "desert_sayings", name: "Desert sayings", description: "Happiness ×1.03", branch: "annals", cost: 4000000, volumes: 5,
+        requires: [{trial: "ascetic", tiers: 1}], effect: {boost: {stat: "happiness"}, multiplier: 1.03}},
+    {id: "candle_end_almanac", name: "Candle-end almanac", description: "Concentration xp ×1.25", branch: "annals", cost: 6000000, volumes: 5,
+        requires: [{trial: "short_candle", tiers: 1}], effect: {boost: {stat: "xp", of: "concentration"}, multiplier: 1.25}},
 
     // Ledgers: coins and items
     {id: "thrifty_accounts", name: "Thrifty accounts", description: "Upkeep ×0.95", branch: "ledgers", cost: 1900000, volumes: 8,
@@ -461,14 +461,14 @@ const studyList = [
         requires: [{study: "margin_heresies"}, {resets: "pactCount", count: 2}], effect: {boost: {stat: "xp", of: "Infernal arts"}, multiplier: 1.25}},
     {id: "book_of_echoes", name: "Book of echoes", description: "Echo gain ×1.1", branch: "grimoires", cost: 300000000, volumes: 5, extraCost: {currency: "echoes", amount: 5},
         requires: [{study: "soul_cartography"}, {resets: "unmakeCount", count: 1}], effect: {boost: {stat: "echoGain"}, multiplier: 1.1}},
-    {id: "hedge_school_slate", name: "Hedge-school slate", description: "Productivity xp ×1.5", branch: "grimoires", cost: 3000000, volumes: 5,
-        requires: [{trial: "the_unlettered", tiers: 1}], effect: {boost: {stat: "xp", of: "productivity"}, multiplier: 1.5}},
-    {id: "blind_commentary", name: "The blind commentary", description: "Max level bonus ×1.02", branch: "grimoires", cost: 8000000, volumes: 5,
-        requires: [{trial: "blind_eye", tiers: 1}], effect: {boost: {stat: "maxLevelBonus"}, multiplier: 1.02}},
-    {id: "hollow_hymnal", name: "The hollow hymnal", description: "Evil gain ×1.05", branch: "grimoires", cost: 6000000, volumes: 5,
-        requires: [{trial: "hollow_heart", tiers: 1}], effect: {boost: {stat: "evilGain"}, multiplier: 1.05}},
-    {id: "penitents_roll", name: "Penitent's roll", description: "Soul gain ×1.05", branch: "grimoires", cost: 12000000, volumes: 5,
-        requires: [{trial: "penance", tiers: 1}], effect: {boost: {stat: "soulGain"}, multiplier: 1.05}},
+    {id: "hedge_school_slate", name: "Hedge-school slate", description: "Productivity xp ×1.25", branch: "grimoires", cost: 3000000, volumes: 5,
+        requires: [{trial: "the_unlettered", tiers: 1}], effect: {boost: {stat: "xp", of: "productivity"}, multiplier: 1.25}},
+    {id: "blind_commentary", name: "The blind commentary", description: "Max level bonus ×1.01", branch: "grimoires", cost: 8000000, volumes: 5,
+        requires: [{trial: "blind_eye", tiers: 1}], effect: {boost: {stat: "maxLevelBonus"}, multiplier: 1.01}},
+    {id: "hollow_hymnal", name: "The hollow hymnal", description: "Evil gain ×1.03", branch: "grimoires", cost: 6000000, volumes: 5,
+        requires: [{trial: "hollow_heart", tiers: 1}], effect: {boost: {stat: "evilGain"}, multiplier: 1.03}},
+    {id: "penitents_roll", name: "Penitent's roll", description: "Soul gain ×1.03", branch: "grimoires", cost: 12000000, volumes: 5,
+        requires: [{trial: "penance", tiers: 1}], effect: {boost: {stat: "soulGain"}, multiplier: 1.03}},
 
     // Scribe's notes: the Scriptorium itself, and quality of life. The
     // scribes and the routes are features (scriptorium.ts, engine.ts).
@@ -549,9 +549,10 @@ export const achievements: readonly AchievementDefinition[] = achievementList
 // kept for good. Each Trial has up to three tiers, each opening a prestige
 // layer after the last, with a harder goal and a bigger boon.
 //
-// The goals and boons are placeholders until the bot measures them
-// (GAME-140). Tier I opens through the Embrace evil cycles and the Pacts;
-// each later tier on the next layer up.
+// Tier I opens through the Embrace evil cycles and the Pacts; each later
+// tier on the next layer up. Tuned with the bot (GAME-140): it keeps each
+// tier within two lives of its opening, and boons stack across tiers to
+// little, so the 1st Pact and Unmake Time move by less than a tenth.
 const embraced = (count: number) => ({resets: "rebirthTwoCount", count}) as const
 const firstPact = {resets: "pactCount", count: 1} as const
 const thirdPact = {resets: "pactCount", count: 3} as const
@@ -571,16 +572,16 @@ const trialList = [
     {id: "the_unlettered", name: "The unlettered", vow: "Fundamentals skills forsworn",
         restriction: {forsworn: ["Fundamentals"]},
         tiers: [
-            {goal: [{task: "footman", level: 50}], boon: {effectOf: ["concentration", "productivity"], multiplier: 1.1}, boonText: "Concentration and Productivity effect +10%", opensAt: embraced(1)},
-            {goal: [{task: "footman", level: 200}], boon: {effectOf: ["concentration", "productivity"], multiplier: 1.15}, boonText: "Concentration and Productivity effect +15% more", opensAt: firstPact},
-            {goal: [{task: "footman", level: 500}], boon: {effectOf: ["concentration", "productivity"], multiplier: 1.25}, boonText: "Concentration and Productivity effect +25% more", opensAt: firstUnmake},
+            {goal: [{task: "footman", level: 30}], boon: {effectOf: ["concentration", "productivity"], multiplier: 1.05}, boonText: "Concentration and Productivity effect +5%", opensAt: embraced(1)},
+            {goal: [{task: "footman", level: 200}], boon: {effectOf: ["concentration", "productivity"], multiplier: 1.05}, boonText: "Concentration and Productivity effect +5% more", opensAt: firstPact},
+            {goal: [{task: "footman", level: 500}], boon: {effectOf: ["concentration", "productivity"], multiplier: 1.1}, boonText: "Concentration and Productivity effect +10% more", opensAt: firstUnmake},
         ]},
     {id: "ascetic", name: "Ascetic", vow: "Homeless, with no Misc items",
         restriction: {forsworn: ["Properties", "Misc"]},
         tiers: [
-            {goal: [{task: "meditation", level: 75}], boon: {boosts: [{stat: "happiness"}], multiplier: 1.2}, boonText: "Happiness ×1.2", opensAt: embraced(3)},
-            {goal: [{task: "meditation", level: 250}], boon: {boosts: [{stat: "happiness"}], multiplier: 1.2}, boonText: "Happiness ×1.2 more", opensAt: firstPact},
-            {goal: [{task: "meditation", level: 600}], boon: {boosts: [{stat: "happiness"}], multiplier: 1.25}, boonText: "Happiness ×1.25 more", opensAt: firstUnmake},
+            {goal: [{task: "meditation", level: 75}], boon: {boosts: [{stat: "happiness"}], multiplier: 1.1}, boonText: "Happiness ×1.1", opensAt: embraced(3)},
+            {goal: [{task: "meditation", level: 250}], boon: {boosts: [{stat: "happiness"}], multiplier: 1.1}, boonText: "Happiness ×1.1 more", opensAt: firstPact},
+            {goal: [{task: "meditation", level: 600}], boon: {boosts: [{stat: "happiness"}], multiplier: 1.15}, boonText: "Happiness ×1.15 more", opensAt: firstUnmake},
         ]},
     // Holy and Legendary knight need Mana control, a Magic skill, so the
     // line stops at Elite knight. Elite knight needs Strength 300, out of
@@ -588,39 +589,39 @@ const trialList = [
     {id: "iron_will", name: "Iron will", vow: "Magic skills forsworn",
         restriction: {forsworn: ["Magic"]},
         tiers: [
-            {goal: [{task: "elite_knight", level: 1}], boon: {boosts: [{stat: "income", of: "Military"}, {stat: "xp", of: "Military"}], multiplier: 1.5}, boonText: "Military pay and xp ×1.5", opensAt: embraced(5)},
-            {goal: [{task: "elite_knight", level: 50}], boon: {boosts: [{stat: "income", of: "Military"}, {stat: "xp", of: "Military"}], multiplier: 2}, boonText: "Military pay and xp ×2 more", opensAt: thirdPact},
-            {goal: [{task: "elite_knight", level: 250}], boon: {boosts: [{stat: "income", of: "Military"}, {stat: "xp", of: "Military"}], multiplier: 3}, boonText: "Military pay and xp ×3 more", opensAt: firstUnmake},
+            {goal: [{task: "elite_knight", level: 1}], boon: {boosts: [{stat: "income", of: "Military"}, {stat: "xp", of: "Military"}], multiplier: 1.25}, boonText: "Military pay and xp ×1.25", opensAt: embraced(5)},
+            {goal: [{task: "elite_knight", level: 50}], boon: {boosts: [{stat: "income", of: "Military"}, {stat: "xp", of: "Military"}], multiplier: 1.5}, boonText: "Military pay and xp ×1.5 more", opensAt: thirdPact},
+            {goal: [{task: "elite_knight", level: 250}], boon: {boosts: [{stat: "income", of: "Military"}, {stat: "xp", of: "Military"}], multiplier: 2}, boonText: "Military pay and xp ×2 more", opensAt: firstUnmake},
         ]},
     {id: "short_candle", name: "Short candle", vow: "Your lifespan is fixed at 50",
         restriction: {lifespan: 50},
         tiers: [
-            {goal: [{reached: "apprentice_mage"}], boon: {boosts: [{stat: "xp", of: "all"}], multiplier: 2, beforeAge: 25}, boonText: "Xp in the first 25 years ×2", opensAt: embraced(8)},
-            {goal: [{reached: "mage"}], boon: {boosts: [{stat: "xp", of: "all"}], multiplier: 1.5, beforeAge: 25}, boonText: "Xp in the first 25 years ×1.5 more", opensAt: firstPact},
-            {goal: [{reached: "wizard"}], boon: {boosts: [{stat: "xp", of: "all"}], multiplier: 1.5, beforeAge: 25}, boonText: "Xp in the first 25 years ×1.5 more", opensAt: firstUnmake},
+            {goal: [{reached: "apprentice_mage"}], boon: {boosts: [{stat: "xp", of: "all"}], multiplier: 1.5, beforeAge: 25}, boonText: "Xp in the first 25 years ×1.5", opensAt: embraced(8)},
+            {goal: [{reached: "mage"}], boon: {boosts: [{stat: "xp", of: "all"}], multiplier: 1.25, beforeAge: 25}, boonText: "Xp in the first 25 years ×1.25 more", opensAt: firstPact},
+            {goal: [{reached: "wizard"}], boon: {boosts: [{stat: "xp", of: "all"}], multiplier: 1.25, beforeAge: 25}, boonText: "Xp in the first 25 years ×1.25 more", opensAt: firstUnmake},
         ]},
     {id: "blind_eye", name: "Blind eye", vow: "No max-level bonus",
         restriction: {noMaxLevelBonus: true},
         tiers: [
-            {goal: [{age: 80}], boon: {boosts: [{stat: "maxLevelBonus"}], multiplier: 1.03}, boonText: "Max-level bonus +3%", opensAt: embraced(12)},
-            {goal: [{age: 150}], boon: {boosts: [{stat: "maxLevelBonus"}], multiplier: 1.05}, boonText: "Max-level bonus +5% more", opensAt: firstPact},
-            {goal: [{age: 300}], boon: {boosts: [{stat: "maxLevelBonus"}], multiplier: 1.07}, boonText: "Max-level bonus +7% more", opensAt: firstUnmake},
+            {goal: [{age: 75}], boon: {boosts: [{stat: "maxLevelBonus"}], multiplier: 1.02}, boonText: "Max-level bonus +2%", opensAt: embraced(12)},
+            {goal: [{age: 85}], boon: {boosts: [{stat: "maxLevelBonus"}], multiplier: 1.03}, boonText: "Max-level bonus +3% more", opensAt: firstPact},
+            {goal: [{age: 300}], boon: {boosts: [{stat: "maxLevelBonus"}], multiplier: 1.05}, boonText: "Max-level bonus +5% more", opensAt: firstUnmake},
         ]},
     {id: "hollow_heart", name: "Hollow heart", vow: "Dark magic forsworn",
         restriction: {forsworn: ["Dark magic"]},
         tiers: [
-            {goal: [{age: 90}], boon: {boosts: [{stat: "evilGain"}], multiplier: 1.1}, boonText: "Evil gain ×1.1", opensAt: firstPact},
-            {goal: [{age: 250}], boon: {boosts: [{stat: "evilGain"}], multiplier: 1.15}, boonText: "Evil gain ×1.15 more", opensAt: firstUnmake},
-            {goal: [{age: 500}], boon: {boosts: [{stat: "evilGain"}], multiplier: 1.25}, boonText: "Evil gain ×1.25 more", opensAt: firstApotheosis},
+            {goal: [{age: 70}], boon: {boosts: [{stat: "evilGain"}], multiplier: 1.05}, boonText: "Evil gain ×1.05", opensAt: firstPact},
+            {goal: [{age: 250}], boon: {boosts: [{stat: "evilGain"}], multiplier: 1.1}, boonText: "Evil gain ×1.1 more", opensAt: firstUnmake},
+            {goal: [{age: 500}], boon: {boosts: [{stat: "evilGain"}], multiplier: 1.15}, boonText: "Evil gain ×1.15 more", opensAt: firstApotheosis},
         ]},
     // The souls passive only counts when evil is embraced, which a Trial life
     // never does, so Penance gives up what souls do within a life instead
     {id: "penance", name: "Penance", vow: "Infernal arts forsworn, and souls don't multiply evil gain",
         restriction: {forsworn: ["Infernal arts"], noSoulsPassive: true},
         tiers: [
-            {goal: [{task: "strength", level: 100}], boon: {boosts: [{stat: "soulGain"}], multiplier: 1.1}, boonText: "Soul gain ×1.1", opensAt: thirdPact},
-            {goal: [{task: "strength", level: 300}], boon: {boosts: [{stat: "soulGain"}], multiplier: 1.15}, boonText: "Soul gain ×1.15 more", opensAt: firstUnmake},
-            {goal: [{task: "strength", level: 700}], boon: {boosts: [{stat: "soulGain"}], multiplier: 1.25}, boonText: "Soul gain ×1.25 more", opensAt: firstApotheosis},
+            {goal: [{task: "strength", level: 100}], boon: {boosts: [{stat: "soulGain"}], multiplier: 1.05}, boonText: "Soul gain ×1.05", opensAt: thirdPact},
+            {goal: [{task: "strength", level: 300}], boon: {boosts: [{stat: "soulGain"}], multiplier: 1.1}, boonText: "Soul gain ×1.1 more", opensAt: firstUnmake},
+            {goal: [{task: "strength", level: 700}], boon: {boosts: [{stat: "soulGain"}], multiplier: 1.15}, boonText: "Soul gain ×1.15 more", opensAt: firstApotheosis},
         ]},
 ] as const satisfies readonly TrialDefinition[]
 export const trials: readonly TrialDefinition[] = trialList
