@@ -2488,6 +2488,104 @@ table.w3-bordered tr.next-tr {
     color: var(--pk-danger-text);
 }
 
+/* The resets below a layer already done, one compact row each */
+.amulet-also {
+    display: flex;
+    flex-direction: column;
+    gap: var(--pk-space-2);
+}
+
+.tab-panel .amulet-also .card-label {
+    font-size: var(--pk-text-xs);
+}
+
+.tab-panel .amulet-also ul {
+    display: flex;
+    flex-direction: column;
+    gap: var(--pk-space-2);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.amulet-also-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--pk-space-2) var(--pk-space-4);
+    padding: var(--pk-space-3) var(--pk-space-4);
+    border-radius: var(--pk-radius);
+    background-color: var(--pk-raised);
+}
+
+.amulet-also-name {
+    font-weight: 600;
+}
+
+.amulet-also-detail {
+    flex: 1;
+    min-width: 0;
+    color: var(--pk-text-muted);
+}
+
+.amulet-also-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--pk-space-2);
+}
+
+.amulet-also-actions .amulet-cta {
+    height: var(--pk-control-height);
+    padding: 0 var(--pk-space-4);
+    font-size: var(--pk-text-sm);
+}
+
+.amulet-also-gain {
+    color: var(--pk-gain-text);
+}
+
+.amulet-also-evil {
+    color: var(--pk-stat-evil);
+}
+
+.amulet-also-soul {
+    color: var(--pk-stat-soul);
+}
+
+/* The amulet's story, folded away once the first two resets are learnt */
+.amulet-story-fold summary {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--pk-space-2);
+    min-height: var(--pk-control-height);
+    cursor: pointer;
+    list-style: none;
+    color: var(--pk-text-secondary);
+    font-weight: 600;
+}
+
+.amulet-story-fold summary::-webkit-details-marker {
+    display: none;
+}
+
+/* A chevron that turns down when open */
+.amulet-story-fold summary::before {
+    content: "";
+    width: 6px;
+    height: 6px;
+    border-right: 2px solid currentColor;
+    border-bottom: 2px solid currentColor;
+    transform: rotate(-45deg);
+}
+
+.amulet-story-fold[open] summary::before {
+    transform: rotate(45deg);
+}
+
+.amulet-story-fold .amulet-story {
+    margin-top: var(--pk-space-3);
+}
+
 .amulet-road {
     display: flex;
     flex-direction: column;

@@ -10,6 +10,8 @@ import type { TaskRequirementSpec } from "../game/types.ts"
 import { gameData } from "../game/state.ts"
 import { sameData, shallowEqual, useGameValue } from "./gameStore.ts"
 import { classNames } from "./classNames.ts"
+import { PactStory } from "./AmuletStory.tsx"
+import { CompactReset } from "./CompactReset.tsx"
 
 // The gate, read from the "pact_evil" and "pact_age" unlocks in data.ts
 const PACT_EVIL = (unlocks.find(unlock => unlock.id == "pact_evil")?.requires[0] as {evil: number}).evil
@@ -38,10 +40,32 @@ function getShown() {
     }
 }
 
-export function PactCard() {
+// folded: the story is folded away (AmuletStory.tsx), so the card has no
+// telling of its own
+export function PactCard({folded = false}: {folded?: boolean}) {
     const {ready, glimpsed} = useGameValue(getShown, shallowEqual)
-    if (ready) return <PactReady />
+    if (ready) return <PactReady folded={folded} />
     return <PactGlimpse hidden={!glimpsed} />
+}
+
+// The Pact as a compact row, once time has been unmade
+export function PactRow() {
+    const {ready} = useGameValue(getShown, shallowEqual)
+    return ready ? <PactReadyRow /> : (
+        <CompactReset id="pactRow" name="Sign the Pact" detail={"Hold " + format(PACT_EVIL) + " evil at age " + PACT_AGE}>
+            <button type="button" id="pactButton" className="quiet-button" disabled>Sign the Pact</button>
+        </CompactReset>
+    )
+}
+
+function PactReadyRow() {
+    const {souls, unmakeReady} = useGameValue(getReady, sameData)
+    const gain = souls + " " + plural(souls, "soul", "souls")
+    return (
+        <CompactReset id="pactRow" name="Sign the Pact" detail={<b className="amulet-also-soul">+{gain}</b>}>
+            <button type="button" id="pactButton" className={unmakeReady ? "quiet-button" : "amulet-cta"} onClick={signPact}>Sign now for {gain}</button>
+        </CompactReset>
+    )
 }
 
 function getReady() {
@@ -60,7 +84,7 @@ function getReady() {
     }
 }
 
-function PactReady() {
+function PactReady({folded}: {folded: boolean}) {
     const {souls, evil, next, progress, held, pacts, unmakeReady} = useGameValue(getReady, sameData)
     const gain = souls + " " + plural(souls, "soul", "souls")
     return (
@@ -74,9 +98,7 @@ function PactReady() {
                             <h2>Sign the Pact</h2>
                         </div>
                     </div>
-                    <p className="amulet-flavour">
-                        At {PACT_AGE} the mouth stops laughing. A ledger opens across the amulet&apos;s face, one line left blank for your name.
-                    </p>
+                    {!folded && <div className="amulet-flavour"><PactStory /></div>}
                     <div className="amulet-ledger">
                         <div>
                             <h3 className="card-label">The pact takes</h3>
