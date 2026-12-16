@@ -7,9 +7,9 @@
 //
 // Only reads data.ts and state.ts, so rules.ts can use it for study boosts.
 
-import { studies, studyBranches, namesById } from "./data.ts"
+import { studies, studyBranches, namesById, trials } from "./data.ts"
 import { gameData } from "./state.ts"
-import type { GlobalStat, StudyBranch, StudyDefinition, StudyReset } from "./types.ts"
+import type { GlobalStat, StudyBranch, StudyDefinition, StudyRequirement, StudyReset } from "./types.ts"
 
 // The studies that each add a scribe to the one the Scriptorium starts with
 export const SCRIBE_STUDIES = ["second_scribe", "third_scribe"]
@@ -24,7 +24,8 @@ const extraCurrencies = ["evil", "souls", "echoes"]
 
 // Throws unless the studies fit together: unique ids, known branches, costs
 // that are whole and not negative, requirements that name studies or resets
-// that exist, and no study that needs itself, however indirectly
+// that exist and Trial tiers that could be kept, and no study that needs
+// itself, however indirectly
 export function checkStudies(definitions: readonly StudyDefinition[]): void {
     const byId = new Map<string, StudyDefinition>()
     for (const study of definitions) {
@@ -44,6 +45,17 @@ export function checkStudies(definitions: readonly StudyDefinition[]): void {
         for (const requirement of study.requires) {
             if (requirement.study !== undefined) {
                 if (!byId.has(requirement.study)) throw new Error("Study " + study.id + " requires unknown study " + requirement.study)
+            } else if (requirement.trial !== undefined) {
+                // data.ts checks the Trial ids as it compiles. A Trial missing
+                // here (tests swap in their own) leaves the study closed.
+                const trial = trials.find(trial => trial.id == requirement.trial)
+                if (!Number.isInteger(requirement.tiers) || requirement.tiers < 1 || (trial && requirement.tiers > trial.tiers.length)) {
+                    throw new Error("Study " + study.id + " requires a tier Trial " + requirement.trial + " doesn't have")
+                }
+            } else if (requirement.tiersKept !== undefined) {
+                if (!Number.isInteger(requirement.tiersKept) || requirement.tiersKept < 1) {
+                    throw new Error("Study " + study.id + " has an invalid tiers kept requirement")
+                }
             } else if (!studyResets.includes(requirement.resets) || !isAmount(requirement.count)) {
                 throw new Error("Study " + study.id + " has an invalid reset requirement")
             }
@@ -119,12 +131,22 @@ export function getStudyCost(study: StudyDefinition): number {
     return getVolumeCost(study, Math.min(getVolumes(study.id) + 1, getMaxVolumes(study)))
 }
 
-// Whether every requirement of a study is met. Finished studies and resets
-// never go back, so once met they stay met.
+// Whether a study's requirement is met. Finished studies, resets and Trial
+// tiers kept never go back, so once met it stays met.
+export function isStudyRequirementMet(requirement: StudyRequirement): boolean {
+    if (requirement.study !== undefined) return isStudied(requirement.study)
+    if (requirement.trial !== undefined) return (gameData.trialTiersKept[requirement.trial] ?? 0) >= requirement.tiers
+    if (requirement.tiersKept !== undefined) return getAllTiersKept() >= requirement.tiersKept
+    return gameData[requirement.resets] >= requirement.count
+}
+
+// Every tier kept, of every Trial
+export function getAllTiersKept(): number {
+    return Object.values(gameData.trialTiersKept).reduce((sum, kept) => sum + kept, 0)
+}
+
 export function meetsStudyRequirements(study: StudyDefinition): boolean {
-    return study.requires.every(requirement => requirement.study !== undefined
-        ? isStudied(requirement.study)
-        : gameData[requirement.resets] >= requirement.count)
+    return study.requires.every(isStudyRequirementMet)
 }
 
 // The scribes: one to start with, and one more for each scribe study finished

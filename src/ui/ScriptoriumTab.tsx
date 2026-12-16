@@ -4,18 +4,20 @@
 
 import { useRef } from "react"
 import type { CSSProperties } from "react"
-import { studyBranches, namesById } from "../game/data.ts"
+import { studyBranches, namesById, trials } from "../game/data.ts"
 import { gameData } from "../game/state.ts"
 import { getGameSpeed } from "../game/rules.ts"
 import { getInsightRate, getStudyDaysLeft, isUnlocked } from "../game/engine.ts"
 import { canStartStudy, getActiveStudies, getBranchStudies, getFreeScribeCount, getMaxVolumes, getScribeCount, getStudy, getStudyCost,
-    getStudyProgress, getVolumeMultiplier, getVolumes, isScriptoriumOpen, isStudied, isStudyComplete, meetsStudyRequirements } from "../game/scriptorium.ts"
+    getStudyProgress, getVolumeMultiplier, getVolumes, isScriptoriumOpen, isStudyComplete, isStudyRequirementMet, meetsStudyRequirements } from "../game/scriptorium.ts"
+import { getTrial, isTrialOpen } from "../game/trials.ts"
 import type { StudyBranch, StudyDefinition, StudyRequirement, StudyReset } from "../game/types.ts"
 import { startStudy, stopStudy } from "./actions.ts"
 import { sameData, shallowEqual, useGameValue } from "./gameStore.ts"
 import { useFillBar } from "./fillBar.ts"
 import { classNames } from "./classNames.ts"
 import { format, formatDuration } from "./format.ts"
+import { tierNames } from "./vowText.ts"
 
 // What each branch's studies are about
 const branchNotes: Record<StudyBranch, string> = {
@@ -65,18 +67,23 @@ function effectText(study: StudyDefinition): string {
     return study.description + " a volume" + now
 }
 
-function isRequirementMet(requirement: StudyRequirement): boolean {
-    return requirement.study !== undefined ? isStudied(requirement.study) : gameData[requirement.resets] >= requirement.count
-}
+const isRequirementMet = isStudyRequirementMet
 
-// "Annals of the long-lived" or "your 1st Pact"
+// "Annals of the long-lived", "your 1st Pact", "keeping the vow of Ascetic
+// II" or "keeping a vow"
 function requirementText(requirement: StudyRequirement): string {
     if (requirement.study !== undefined) return getStudy(requirement.study)?.name ?? requirement.study
+    if (requirement.trial !== undefined) {
+        const tier = requirement.tiers > 1 ? " " + tierNames[requirement.tiers - 1] : ""
+        return "keeping the vow of " + (getTrial(requirement.trial)?.name ?? requirement.trial) + tier
+    }
+    if (requirement.tiersKept !== undefined) return requirement.tiersKept == 1 ? "keeping a vow" : "keeping " + requirement.tiersKept + " vows"
     return "your " + ordinal(requirement.count) + " " + resetInfo[requirement.resets].name
 }
 
 // A study not yet open is glimpsed one step ahead: every requirement not met
-// is a study that can be started, or a reset whose layer has been glimpsed
+// is a study that can be started, a reset whose layer has been glimpsed, or
+// a Trial tier to keep while a Trial can be taken
 function isGlimpsed(study: StudyDefinition): boolean {
     return study.requires.every(requirement => {
         if (isRequirementMet(requirement)) return true
@@ -84,6 +91,12 @@ function isGlimpsed(study: StudyDefinition): boolean {
             const needed = getStudy(requirement.study)
             return needed !== undefined && meetsStudyRequirements(needed)
         }
+        // A Trial's study shows once the Trial can be taken
+        if (requirement.trial !== undefined) {
+            const trial = getTrial(requirement.trial)
+            return trial !== undefined && isTrialOpen(trial)
+        }
+        if (requirement.tiersKept !== undefined) return trials.some(isTrialOpen)
         const glimpse = resetInfo[requirement.resets].glimpse
         return glimpse !== undefined && isUnlocked(glimpse)
     })

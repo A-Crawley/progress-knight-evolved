@@ -5,20 +5,28 @@ import { test } from "vitest"
 import assert from "node:assert/strict"
 import { loadEngine } from "./helpers/engine.js"
 
-test("each branch has seven to ten studies, and checkStudies accepts them all", async () => {
+test("each branch has seven to ten studies besides the Trials' own, and checkStudies accepts them all", async () => {
     const game = await loadEngine()
     game.api.checkStudies(game.api.studies)
     for (const branch of Object.keys(game.api.studyBranches)) {
-        const count = game.api.getBranchStudies(branch).length
+        const count = game.api.getBranchStudies(branch).filter(study => !study.requires.some(requirement => requirement.trial)).length
         assert.ok(count >= 7 && count <= 10, branch + " has " + count)
     }
-    assert.equal(game.api.getStudy("vow_keeper"), undefined, "kept for Trials")
+})
+
+test("each Trial opens one study once its Tier I is kept, and keeping any vow opens Vow keeper", async () => {
+    const game = await loadEngine()
+    const byTrial = game.api.studies.filter(study => study.requires.some(requirement => requirement.trial))
+    assert.deepEqual(byTrial.map(study => study.requires).map(requires => requires.length), byTrial.map(() => 1), "a Trial's study needs nothing else")
+    assert.deepEqual(byTrial.map(study => study.requires[0].trial).sort(), game.api.trials.map(trial => trial.id).sort())
+    assert.ok(byTrial.every(study => study.requires[0].tiers == 1))
+    assert.deepEqual(game.api.getStudy("vow_keeper").requires, [{study: "margin_notes"}, {tiersKept: 1}])
 })
 
 test("every feature study is one the game checks for", async () => {
     const game = await loadEngine()
     const features = game.api.studies.filter(study => study.effect.feature).map(study => study.id).sort()
-    assert.deepEqual(features, [...game.api.SCRIBE_STUDIES, game.api.REMEMBER_THE_ROUTE, game.api.A_STEADY_HAND].sort())
+    assert.deepEqual(features, [...game.api.SCRIBE_STUDIES, game.api.REMEMBER_THE_ROUTE, game.api.A_STEADY_HAND, game.api.VOW_KEEPER].sort())
 })
 
 test("each branch starts with a study open at the Arcane glimpse, and later ones open with the layers", async () => {

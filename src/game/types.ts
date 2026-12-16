@@ -196,9 +196,13 @@ export type StudyReset = "rebirthOneCount" | "rebirthTwoCount" | "pactCount" | "
 // requirements must be met.
 // study: that study (by id) is finished
 // resets: that reset has happened at least count times
+// trial: at least that many tiers of that Trial (by id) were kept
+// tiersKept: at least that many tiers were kept, of any Trials
 export type StudyRequirement =
-    | {readonly study: string, readonly resets?: never, readonly count?: never}
-    | {readonly resets: StudyReset, readonly count: number, readonly study?: never}
+    | {readonly study: string, readonly resets?: never, readonly count?: never, readonly trial?: never, readonly tiers?: never, readonly tiersKept?: never}
+    | {readonly resets: StudyReset, readonly count: number, readonly study?: never, readonly trial?: never, readonly tiers?: never, readonly tiersKept?: never}
+    | {readonly trial: string, readonly tiers: number, readonly study?: never, readonly resets?: never, readonly count?: never, readonly tiersKept?: never}
+    | {readonly tiersKept: number, readonly study?: never, readonly resets?: never, readonly count?: never, readonly trial?: never, readonly tiers?: never}
 
 // A study's cost beyond Insight, in a prestige currency, paid when a scribe
 // first starts on it

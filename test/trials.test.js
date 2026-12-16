@@ -303,3 +303,19 @@ test("a boon only counts once its tier is kept", async () => {
     game.gameData.trialTiersKept.test_blind = 1
     assert.equal(game.api.getBoonStatMultiplier("maxLevelBonus"), 1.1)
 })
+
+test("with Vow keeper studied, the last vow can be taken again until its tiers are all kept", async () => {
+    const game = await withTrialsOpen()
+    assert.equal(game.api.getVowToRepeat(), undefined, "no vow taken yet")
+    game.api.touchTheEyeUnderVow("test_common")
+    assert.equal(game.api.getVowToRepeat(), undefined, "not without the study")
+    game.gameData.scriptorium.volumes.vow_keeper = 1
+    assert.equal(game.api.getVowToRepeat()?.id, "test_common", "the vow being lived")
+    game.api.rebirthOne()
+    assert.equal(game.api.getVowToRepeat()?.id, "test_common", "the last life's vow, lapsed")
+    game.api.touchTheEyeUnderVow("test_common")
+    task(game, "Beggar").level = 10
+    game.api.fulfilVow()
+    // Tier II waits for the Pact
+    assert.equal(game.api.getVowToRepeat(), undefined, "no tier open to keep")
+})

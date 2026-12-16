@@ -163,6 +163,20 @@ test("a study waits for its requirements: another study, or a reset", async () =
     assert.equal(game.api.canStartStudy("test_pact"), true)
 })
 
+test("a study can wait for a Trial's tier to be kept, or for any vow kept", async () => {
+    // The game's own studies and Trials
+    const game = await loadEngine()
+    game.gameData.requirements["Arcane glimpse"].completed = true
+    game.gameData.scriptorium.volumes.margin_notes = 1
+    assert.equal(game.api.canStartStudy("paupers_ledger"), false)
+    assert.equal(game.api.canStartStudy("vow_keeper"), false)
+    game.gameData.trialTiersKept.beggars_oath = 1
+    assert.equal(game.api.canStartStudy("paupers_ledger"), true)
+    assert.equal(game.api.canStartStudy("vow_keeper"), true)
+    assert.equal(game.api.canStartStudy("desert_sayings"), false, "another Trial's study")
+    assert.equal(game.api.getAllTiersKept(), 1)
+})
+
 test("no study can start before the Scriptorium opens", async () => {
     const game = await loadEngine({studies: STUDIES})
     assert.equal(game.api.isScriptoriumOpen(), false)
@@ -232,6 +246,10 @@ test("checkStudies rejects repeated ids, unknown requirements and cycles", async
     assert.throws(() => game.api.checkStudies([{...study("a"), extraCost: {currency: "coins", amount: 1}}]), /invalid extra cost/)
     assert.throws(() => game.api.checkStudies([study("a", [{study: "b"}])]), /unknown study b/)
     assert.throws(() => game.api.checkStudies([study("a", [{resets: "eraCount", count: 1}])]), /invalid reset/)
+    assert.throws(() => game.api.checkStudies([study("a", [{trial: "ascetic", tiers: 4}])]), /a tier Trial ascetic doesn't have/)
+    assert.throws(() => game.api.checkStudies([study("a", [{trial: "ascetic", tiers: 0}])]), /a tier Trial ascetic doesn't have/)
+    assert.throws(() => game.api.checkStudies([study("a", [{tiersKept: 0.5}])]), /invalid tiers kept/)
+    game.api.checkStudies([study("a", [{trial: "ascetic", tiers: 3}, {tiersKept: 2}])])
     assert.throws(() => game.api.checkStudies([study("a", [{study: "c"}]), study("b", [{study: "a"}]), study("c", [{study: "b"}])]), /requires itself/)
     game.api.checkStudies(STUDIES)
 })
