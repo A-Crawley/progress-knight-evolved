@@ -1,4 +1,4 @@
-// The Amulet tab: notes revealed as the player ages, and the rebirths.
+// The Amulet tab: the rebirths, and the story told as the player ages.
 
 import type { CSSProperties } from "react"
 import { headerRowColors, jobBaseData, namesById, skills } from "../game/data.ts"
@@ -13,10 +13,14 @@ import { gameData } from "../game/state.ts"
 import { sameData, shallowEqual, useGameValue } from "./gameStore.ts"
 import { classNames } from "./classNames.ts"
 import { format, formatMultiplier } from "./format.ts"
-import { PactCard } from "./PactCard.tsx"
+import { PactCard, PactRow } from "./PactCard.tsx"
 import { UnmakeCard } from "./UnmakeCard.tsx"
+import { AmuletStoryFold, BirthdayStory, EvilStory, EyeStory, ShiverStory, isStoryFolded } from "./AmuletStory.tsx"
+import { CompactReset } from "./CompactReset.tsx"
 
-// The age that Rebirth II waits for (the "rebirth_note_3" unlock in data.ts)
+// The ages that Rebirth I and II wait for (the "rebirth_note_2" and
+// "rebirth_note_3" unlocks in data.ts)
+const EYE_AGE = 65
 const EVIL_AGE = 200
 
 // What Immortality needs, read from the data: "Apprentice mage 10, through
@@ -53,6 +57,10 @@ function getView() {
         higherReady: isPactReady() || isUnmakeReady() || isVowFulfillable(),
         underVow: gameData.vow !== null,
         repeat: getRepeat(),
+        folded: isStoryFolded(),
+        // A lower reset turns compact once a layer above it has been done
+        evilCompact: gameData.pactCount + gameData.unmakeCount > 0,
+        pactCompact: gameData.unmakeCount > 0,
     }
 }
 
@@ -66,100 +74,27 @@ function getRepeat() {
 }
 
 export function AmuletTab() {
-    const {note1, eyeReady, evilReady, teaserShown, bonuses, rebirths, evilGain, higherReady, underVow, repeat} = useGameValue(getView, sameData)
+    const {note1, eyeReady, evilReady, teaserShown, bonuses, rebirths, evilGain, higherReady, underVow, repeat, folded, evilCompact, pactCompact} = useGameValue(getView, sameData)
+    const eye = {eyeReady, bonuses, rebirths, higherReady, underVow, repeat}
 
-    return (
+    const head = (
+        <header className="amulet-head">
+            <h1 className="amulet-title">The Amulet</h1>
+            <p className="amulet-subtitle">Every life leaves something behind. Choose when to let this one go.</p>
+        </header>
+    )
+
+    // Before the first Embrace evil: the story, then the resets lowest first
+    if (!folded) return (
         <div className="amulet">
-            <header className="amulet-head">
-                <h1 className="amulet-title">The Amulet</h1>
-                <p className="amulet-subtitle">Every life leaves something behind. Choose when to let this one go.</p>
-            </header>
+            {head}
             <div className="amulet-story">
-                <p>
-                    You stumble across a strange looking amulet on your 25th birthday. It does not look like
-                    it has any worth on the market given that it&apos;s made from cheap-looking copper. However, you
-                    feel a weird urge to keep the amulet, so you slip it into your pocket for safekeeping.
-                </p>
-                <p id="rebirthNote1" className={classNames(!note1 && "hidden")}>
-                    On your 45th birthday, you feel the amulet shiver uncontrollably in your pocket. You take it
-                    out and the constant shivering suddenly stops. More to your bizarre surprise, you notice
-                    a strange etching on the centre of the amulet.
-                </p>
+                <BirthdayStory />
+                <ShiverStory id="rebirthNote1" hidden={!note1} />
             </div>
             <div className="amulet-cards">
-                <section id="rebirthNote2" className={classNames("amulet-card", !eyeReady && "hidden")}>
-                    <div className="amulet-card-head">
-                        <div className="amulet-ripple">
-                            <EyeEmblem />
-                        </div>
-                        <div className="amulet-card-title">
-                            <span className="amulet-kicker amulet-kicker-gold">Rebirth I · ready</span>
-                            <h2>Touch the eye</h2>
-                        </div>
-                    </div>
-                    <div className="amulet-flavour">
-                        <p>
-                            On your 65th birthday, you once again encounter the strange, unexplained shivering from your
-                            amulet. But this time, a living eyeball emerges from the centre. Although terribly frightened,
-                            you realise you do not have many years to live left anyway so you consider touching the eye
-                            to see what happens.
-                        </p>
-                        <p>
-                            By touching the eyeball, you will be reborn and have to restart life again, losing all your levels and coins.
-                            However, you will gain <b>xp multipliers</b> for your jobs and skills equivalent to: <b>1 + the max level of the skill or job / 10.</b>{" "}
-                            This means you will learn everything again much more quickly than you did in your previous life. <span className="amulet-evil-hint">
-                                Something tells you that the amulet might transform even further after living for <b>2 whole centuries</b>...</span>
-                        </p>
-                    </div>
-                    <div className="amulet-bonuses">
-                        <h3 className="card-label">Strongest bonuses next life</h3>
-                        {bonuses.length == 0 && <p className="amulet-none">Nothing yet. Level up a job or a skill and it shows here.</p>}
-                        {bonuses.map(({name, category, max, gain}) => (
-                            <div key={name} className="amulet-bonus"
-                                style={{"--cat": headerRowColors[category as keyof typeof headerRowColors]} as CSSProperties}>
-                                <span aria-hidden="true" className="amulet-swatch"></span>
-                                <span className="amulet-bonus-name">{name}</span>
-                                <span className="amulet-bonus-max">max {format(max)}</span>
-                                <strong className="amulet-bonus-gain">{formatMultiplier(gain)}</strong>
-                            </div>
-                        ))}
-                    </div>
-                    <button type="button" id="rebirthOneButton" className={higherReady ? "quiet-button" : "amulet-cta"}
-                        onClick={rebirthOne}>Touch the eye</button>
-                    {repeat && <button type="button" id="vowKeeperButton" className="quiet-button"
-                        onClick={() => touchTheEyeUnderVow(repeat.id)}>Touch the eye under the vow of {repeat.label}</button>}
-                    <p className="amulet-fine">
-                        Resets coins, age, levels and items · {rebirths} {rebirths == 1 ? "rebirth" : "rebirths"} so far
-                    </p>
-                    {underVow && <p id="vowLapseNote" className="amulet-fine">Touching the eye now lets your vow lapse.</p>}
-                </section>
-
-                <section id="rebirthNote3" className={classNames("amulet-card", !evilReady && "hidden")}>
-                    <div className="amulet-card-head">
-                        <EvilEmblem />
-                        <div className="amulet-card-title">
-                            <span className="amulet-kicker amulet-kicker-evil">Rebirth II · ready</span>
-                            <h2>Embrace evil</h2>
-                        </div>
-                    </div>
-                    <div className="amulet-flavour">
-                        <p>
-                            Your gut instinct was right. The moment you hit the grand age of 200, you hear an ominous hum coming from the amulet.
-                            A mouth emerges from its surface and begins to cackle, and proceeds to say: &quot;So you&apos;ve made it this far... Are you ready to embrace evil?&quot;
-                        </p>
-                        <p>
-                            If you decide to embrace evil, all of your levels, coins and even max levels will be reset.
-                            You will be reborn as a fresh slate. However, you will unlock a new line of skills and gain <b>evil</b>,
-                            which will heavily impact your future lives.
-                        </p>
-                    </div>
-                    <div className="amulet-reward">
-                        <span>Reward</span>
-                        <strong className="amulet-throb">+<span id="evilGainDisplay">{evilGain}</span> evil</strong>
-                    </div>
-                    <button type="button" id="rebirthTwoButton" className="quiet-button amulet-evil-button"
-                        onClick={rebirthTwo}>Embrace evil</button>
-                </section>
+                <EyeCard {...eye} />
+                <EvilCard evilReady={evilReady} evilGain={evilGain} story />
 
                 {/* Kept back until magic has been glimpsed, as it talks about it */}
                 <EvilTeaser hidden={evilReady || !teaserShown} />
@@ -169,6 +104,120 @@ export function AmuletTab() {
                 <UnmakeCard />
             </div>
         </div>
+    )
+
+    // After it: the highest layer first, the resets below a layer already
+    // done as compact rows, and the story folded away
+    return (
+        <div className="amulet">
+            {head}
+            <div className="amulet-cards">
+                <UnmakeCard folded />
+                {!pactCompact && <PactCard folded />}
+                {!evilCompact && <>
+                    <EvilCard evilReady={evilReady} evilGain={evilGain} story={false} />
+                    <EvilTeaser hidden={evilReady} />
+                </>}
+                <section className="amulet-wide amulet-also" aria-labelledby="amuletAlsoLabel">
+                    <h2 id="amuletAlsoLabel" className="card-label">Also</h2>
+                    <ul>
+                        {pactCompact && <PactRow />}
+                        {evilCompact && (
+                            <CompactReset id="evilRow" name="Embrace evil" detail={evilReady
+                                ? <b className="amulet-also-evil">+<span id="evilGainDisplay">{evilGain}</span> evil</b>
+                                : "At age " + EVIL_AGE}>
+                                <button type="button" id="rebirthTwoButton" className="quiet-button amulet-evil-button"
+                                    disabled={!evilReady} onClick={rebirthTwo}>Embrace evil</button>
+                            </CompactReset>
+                        )}
+                        <EyeRow {...eye} />
+                    </ul>
+                    {underVow && <p id="vowLapseNote" className="amulet-fine">Touching the eye now lets your vow lapse.</p>}
+                </section>
+            </div>
+            <AmuletStoryFold />
+        </div>
+    )
+}
+
+type EyeProps = Pick<ReturnType<typeof getView>, "eyeReady" | "bonuses" | "rebirths" | "higherReady" | "underVow" | "repeat">
+
+// Rebirth I, as a card
+function EyeCard({eyeReady, bonuses, rebirths, higherReady, underVow, repeat}: EyeProps) {
+    return (
+        <section id="rebirthNote2" className={classNames("amulet-card", !eyeReady && "hidden")}>
+            <div className="amulet-card-head">
+                <div className="amulet-ripple">
+                    <EyeEmblem />
+                </div>
+                <div className="amulet-card-title">
+                    <span className="amulet-kicker amulet-kicker-gold">Rebirth I · ready</span>
+                    <h2>Touch the eye</h2>
+                </div>
+            </div>
+            <div className="amulet-flavour">
+                <EyeStory />
+            </div>
+            <div className="amulet-bonuses">
+                <h3 className="card-label">Strongest bonuses next life</h3>
+                {bonuses.length == 0 && <p className="amulet-none">Nothing yet. Level up a job or a skill and it shows here.</p>}
+                {bonuses.map(({name, category, max, gain}) => (
+                    <div key={name} className="amulet-bonus"
+                        style={{"--cat": headerRowColors[category as keyof typeof headerRowColors]} as CSSProperties}>
+                        <span aria-hidden="true" className="amulet-swatch"></span>
+                        <span className="amulet-bonus-name">{name}</span>
+                        <span className="amulet-bonus-max">max {format(max)}</span>
+                        <strong className="amulet-bonus-gain">{formatMultiplier(gain)}</strong>
+                    </div>
+                ))}
+            </div>
+            <button type="button" id="rebirthOneButton" className={higherReady ? "quiet-button" : "amulet-cta"}
+                onClick={rebirthOne}>Touch the eye</button>
+            {repeat && <button type="button" id="vowKeeperButton" className="quiet-button"
+                onClick={() => touchTheEyeUnderVow(repeat.id)}>Touch the eye under the vow of {repeat.label}</button>}
+            <p className="amulet-fine">
+                Resets coins, age, levels and items · {rebirths} {rebirths == 1 ? "rebirth" : "rebirths"} so far
+            </p>
+            {underVow && <p id="vowLapseNote" className="amulet-fine">Touching the eye now lets your vow lapse.</p>}
+        </section>
+    )
+}
+
+// Rebirth I, as a compact row: the strongest bonus it would give
+function EyeRow({eyeReady, bonuses, higherReady, repeat}: EyeProps) {
+    const best = bonuses[0]
+    const detail = !eyeReady ? "At age " + EYE_AGE
+        : best ? <>Strongest bonus <b className="amulet-also-gain">{formatMultiplier(best.gain)}</b> · {best.name}</>
+        : "No bonuses yet"
+    return (
+        <CompactReset id="eyeRow" name="Touch the eye" detail={detail}>
+            <button type="button" id="rebirthOneButton" className={higherReady || !eyeReady ? "quiet-button" : "amulet-cta"}
+                disabled={!eyeReady} onClick={rebirthOne}>Touch the eye</button>
+            {repeat && <button type="button" id="vowKeeperButton" className="quiet-button"
+                disabled={!eyeReady} onClick={() => touchTheEyeUnderVow(repeat.id)}>Touch the eye under the vow of {repeat.label}</button>}
+        </CompactReset>
+    )
+}
+
+// Rebirth II, as a card. story: with its telling, before the story folds.
+function EvilCard({evilReady, evilGain, story}: {evilReady: boolean, evilGain: string, story: boolean}) {
+    return (
+        <section id="rebirthNote3" className={classNames("amulet-card", !evilReady && "hidden")}>
+            <div className="amulet-card-head">
+                <EvilEmblem />
+                <div className="amulet-card-title">
+                    <span className="amulet-kicker amulet-kicker-evil">Rebirth II · ready</span>
+                    <h2>Embrace evil</h2>
+                </div>
+            </div>
+            {story && <div className="amulet-flavour"><EvilStory /></div>}
+            <div className="amulet-reward">
+                <span>Reward</span>
+                <strong className="amulet-throb">+<span id="evilGainDisplay">{evilGain}</span> evil</strong>
+            </div>
+            <button type="button" id="rebirthTwoButton" className="quiet-button amulet-evil-button"
+                onClick={rebirthTwo}>Embrace evil</button>
+        </section>
     )
 }
 

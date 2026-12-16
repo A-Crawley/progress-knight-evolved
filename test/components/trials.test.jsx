@@ -160,7 +160,7 @@ test("Past lives marks the lives lived under a vow, kept or lapsed", async () =>
     assert.deepEqual(ended.slice(-4), ["Age 14 · kept the vow of Test common I", "Age 14 · touched the eye", "Age 14 · touched the eye · Test blind I lapsed", "Living"])
 })
 
-test("with Vow keeper studied, the Touch the eye card takes the last vow again", async () => {
+test("with Vow keeper studied, Touch the eye takes the last vow again", async () => {
     const game = await render("AmuletTab.tsx", "AmuletTab")
     game.engine.rebirthTwo()
     game.engine.touchTheEyeUnderVow("test_common")
@@ -169,6 +169,9 @@ test("with Vow keeper studied, the Touch the eye card takes the last vow again",
     game.gameData.scriptorium.volumes.vow_keeper = 1
     game.engine.rebirthOne()
     game.rerender()
+    assert.equal(document.getElementById("vowKeeperButton").disabled, true, "waits for the eye, at 65")
+    game.gameData.days = 365 * 65
+    game.ticks(1)
     const button = document.getElementById("vowKeeperButton")
     assert.equal(button.textContent, "Touch the eye under the vow of Test common I")
     assert.equal(button.className, "quiet-button")
