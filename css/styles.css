@@ -481,15 +481,19 @@ th {
     }
 
     /* The visible tabs share the bar equally (--tab-count is set in App).
-       No font size on the bar, so the spaces between the tabs have no width */
+       No font size on the bar, so the spaces between the tabs have no width.
+       Past what fits, the bar scrolls sideways so every tab stays reachable */
     .tab-bar {
         font-size: 0;
+        white-space: nowrap;
+        overflow-x: auto;
     }
 
     body .tab-bar .tabButton,
     body .tab-bar .tabButton.tab-end {
         float: none;
         width: calc(100% / var(--tab-count));
+        min-width: 64px;
         height: var(--pk-touch);
         line-height: var(--pk-touch);
         font-size: var(--pk-text-xs);
@@ -1891,6 +1895,12 @@ table.w3-bordered tr.next-tr {
     box-shadow: inset 0 0 0 1px var(--cat);
 }
 
+/* A bound Contract that isn't owned: bound, but it won't survive yet */
+.prestige-category.prestige-unowned[aria-pressed="true"] {
+    color: var(--pk-text-muted);
+    font-weight: 500;
+}
+
 /* The Vessels (PrestigeTab.tsx, VesselBoard): a row per Vessel, its bar
    tinted with the bound task's category colour */
 .vessel-board {
@@ -2068,6 +2078,28 @@ table.w3-bordered tr.next-tr {
     vertical-align: super;
     border-radius: 50%;
     background-color: var(--pk-accent);
+}
+
+/* The Trials and Chronicle tabs: a title, then their sections */
+.tab-page {
+    display: flex;
+    flex-direction: column;
+    gap: var(--pk-space-6);
+    padding: var(--pk-space-4) 0;
+}
+
+.tab-page .page-title {
+    margin: 0;
+    font-family: var(--pk-font-display);
+    font-size: var(--pk-text-2xl);
+    font-weight: 700;
+    letter-spacing: 0.03em;
+    line-height: 1.25;
+}
+
+/* Section labels stay small, over the tab panel's h2 size */
+.tab-page .card-label {
+    font-size: var(--pk-text-xs);
 }
 
 /* A tab with a shorter label on phones */
@@ -2456,6 +2488,107 @@ table.w3-bordered tr.next-tr {
     color: var(--pk-danger-text);
 }
 
+/* The resets below a layer already done, one compact row each */
+.amulet-also {
+    display: flex;
+    flex-direction: column;
+    gap: var(--pk-space-2);
+}
+
+.tab-panel .amulet-also .card-label {
+    font-size: var(--pk-text-xs);
+}
+
+.tab-panel .amulet-also ul {
+    display: flex;
+    flex-direction: column;
+    gap: var(--pk-space-2);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.amulet-also-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--pk-space-2) var(--pk-space-4);
+    padding: var(--pk-space-3) var(--pk-space-4);
+    border-radius: var(--pk-radius);
+    background-color: var(--pk-raised);
+}
+
+.amulet-also-name {
+    font-weight: 600;
+}
+
+.amulet-also-detail {
+    flex: 1 1 12em;
+    min-width: 0;
+    color: var(--pk-text-muted);
+}
+
+/* Beside the detail where there's room; under it, to the right, on phones */
+.amulet-also-actions {
+    display: flex;
+    flex: 1 1 auto;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    gap: var(--pk-space-2);
+}
+
+.amulet-also-actions .amulet-cta {
+    height: var(--pk-control-height);
+    padding: 0 var(--pk-space-4);
+    font-size: var(--pk-text-sm);
+}
+
+.amulet-also-gain {
+    color: var(--pk-gain-text);
+}
+
+.amulet-also-evil {
+    color: var(--pk-stat-evil);
+}
+
+.amulet-also-soul {
+    color: var(--pk-stat-soul);
+}
+
+/* The amulet's story, folded away once the first two resets are learnt */
+.amulet-story-fold summary {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--pk-space-2);
+    min-height: var(--pk-control-height);
+    cursor: pointer;
+    list-style: none;
+    color: var(--pk-text-secondary);
+    font-weight: 600;
+}
+
+.amulet-story-fold summary::-webkit-details-marker {
+    display: none;
+}
+
+/* A chevron that turns down when open */
+.amulet-story-fold summary::before {
+    content: "";
+    width: 6px;
+    height: 6px;
+    border-right: 2px solid currentColor;
+    border-bottom: 2px solid currentColor;
+    transform: rotate(-45deg);
+}
+
+.amulet-story-fold[open] summary::before {
+    transform: rotate(45deg);
+}
+
+.amulet-story-fold .amulet-story {
+    margin-top: var(--pk-space-3);
+}
+
 .amulet-road {
     display: flex;
     flex-direction: column;
@@ -2704,10 +2837,6 @@ body.effects-off .fx-anim::after {
     gap: var(--pk-space-3);
 }
 
-.amulet .past-lives .card-label {
-    font-size: var(--pk-text-xs);
-}
-
 .past-table {
     display: flex;
     flex-direction: column;
@@ -2819,10 +2948,6 @@ body.effects-off .fx-anim::after {
     display: flex;
     flex-direction: column;
     gap: var(--pk-space-3);
-}
-
-.amulet .achievements .card-label {
-    font-size: var(--pk-text-xs);
 }
 
 .achievements-count {
@@ -3141,27 +3266,10 @@ body.effects-off .fx-anim::after {
 
 /* The Amulet's list of Trials: a card per Trial. Open ones are raised,
    glimpsed ones flat and outlined, like locked achievements. */
-.trials {
-    display: flex;
-    flex-direction: column;
-    gap: var(--pk-space-3);
-}
-
-.amulet .trials .card-label {
-    font-size: var(--pk-text-xs);
-}
-
 .trials-count {
-    margin-left: var(--pk-space-2);
-    font-weight: 600;
-    letter-spacing: normal;
-    text-transform: none;
-    color: var(--pk-text-secondary);
-}
-
-.trials-intro {
     margin: 0;
-    color: var(--pk-text-muted);
+    font-weight: 600;
+    color: var(--pk-text-secondary);
 }
 
 .trial-list {
@@ -3329,6 +3437,129 @@ body.effects-off .fx-anim::after {
 
 .vow-fulfil:hover {
     background-color: color-mix(in srgb, var(--pk-text) 12%, var(--pk-accent));
+}
+
+/* The Path strip, in both headers under the vow banner's place: the reset
+   being worked toward with a chip for each gate, and gold once one is ready */
+.path-strip {
+    box-sizing: border-box;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--pk-space-2) var(--pk-space-4);
+    flex: 1 1 100%;
+    width: 100%;
+    padding: var(--pk-space-2) var(--pk-space-3);
+    border: 0;
+    border-radius: var(--pk-radius);
+    background-color: var(--pk-raised);
+    color: var(--pk-text-secondary);
+    font-family: inherit;
+    font-size: var(--pk-text-sm);
+    text-align: left;
+}
+
+.phone-header .path-strip {
+    margin-top: var(--pk-space-2);
+}
+
+.path-text {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--pk-space-1) var(--pk-space-3);
+}
+
+.path-text b {
+    font-weight: 600;
+    color: var(--pk-text);
+}
+
+.path-kicker {
+    font-size: var(--pk-text-xs);
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--pk-text-muted);
+}
+
+.path-gate {
+    display: inline-flex;
+    align-items: baseline;
+    gap: var(--pk-space-1);
+    padding: 2px var(--pk-space-2);
+    border-radius: var(--pk-radius);
+    background-color: var(--pk-line);
+    white-space: nowrap;
+}
+
+.path-gate-label {
+    color: var(--pk-text-muted);
+}
+
+.path-gate strong {
+    font-weight: 600;
+    color: var(--pk-text);
+}
+
+.path-gate-evil strong {
+    color: var(--pk-stat-evil);
+}
+
+.path-gate.met,
+.path-gate.met strong {
+    color: var(--pk-gain-text);
+}
+
+/* Ready: the strip itself, or its button beside the next gates, in gold */
+.path-strip-ready,
+.path-ready {
+    background-color: var(--pk-accent);
+    color: var(--pk-on-accent);
+    cursor: pointer;
+}
+
+.path-strip-ready .path-text b,
+.path-ready b {
+    color: inherit;
+    font-weight: 700;
+}
+
+.path-ready {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--pk-space-2);
+    padding: var(--pk-space-1) var(--pk-space-3);
+    border: 0;
+    border-radius: var(--pk-radius);
+    font-family: inherit;
+    font-size: var(--pk-text-sm);
+}
+
+.path-strip-ready:hover,
+.path-ready:hover {
+    background-color: color-mix(in srgb, var(--pk-text) 12%, var(--pk-accent));
+}
+
+@media (max-width: 639px) {
+    .path-text {
+        gap: var(--pk-space-1) var(--pk-space-2);
+    }
+
+    .path-gate {
+        font-size: var(--pk-text-xs);
+    }
+
+    .path-ready {
+        width: 100%;
+        min-height: var(--pk-touch);
+        justify-content: space-between;
+    }
+
+    .path-strip-ready {
+        min-height: var(--pk-touch);
+    }
 }
 
 @media (max-width: 639px) {

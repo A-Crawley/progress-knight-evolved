@@ -90,3 +90,26 @@ test("the Prestige tab button appears once a shop's first offer opens, after the
     fireEvent.click(button)
     assert.equal(tab("prestige").style.display, "block")
 })
+
+test("the Chronicle tab appears after the first Touch the eye, and holds Achievements and Past lives", async () => {
+    const game = await renderComponent("App.tsx", "App")
+    const button = tabButton("Chronicle")
+    assert.ok(button.classList.contains("hidden"))
+    game.engine.rebirthOne()
+    game.rerender()
+    assert.ok(!button.classList.contains("hidden"))
+    fireEvent.click(button)
+    assert.equal(tab("chronicle").style.display, "block")
+    assert.ok(tab("chronicle").querySelector("#achievements"))
+    assert.ok(tab("chronicle").querySelector("#pastLives"))
+})
+
+test("the Amulet holds only its rebirths; the tabs run Scriptorium, Trials, Chronicle, Settings", async () => {
+    const game = await renderComponent("App.tsx", "App")
+    game.engine.rebirthTwo()
+    game.rerender()
+    for (const id of ["trials", "achievements", "pastLives"]) assert.equal(tab("rebirth").querySelector("#" + id), null, id)
+    assert.ok(tab("trials").querySelector("#trialList .trial"))
+    const labels = [...document.querySelectorAll(".tabButton")].map(button => button.textContent)
+    assert.deepEqual(labels.slice(-4), ["ScriptoriumScribes", "Trials", "Chronicle", "Settings"])
+})

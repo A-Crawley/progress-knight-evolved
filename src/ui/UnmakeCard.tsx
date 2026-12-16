@@ -8,6 +8,7 @@ import { daysToYears, ECHO_YEARS, getEchoSpeedMultiplier } from "../game/rules.t
 import { gameData } from "../game/state.ts"
 import { sameData, shallowEqual, useGameValue } from "./gameStore.ts"
 import { classNames } from "./classNames.ts"
+import { UnmakeStory } from "./AmuletStory.tsx"
 
 // The gate, read from the "unmake_souls" and "unmake_age" unlocks in data.ts
 const UNMAKE_SOULS = (unlocks.find(unlock => unlock.id == "unmake_souls")?.requires[0] as {souls: number}).souls
@@ -35,10 +36,12 @@ function getShown() {
     }
 }
 
-export function UnmakeCard() {
+// folded: the story is folded away (AmuletStory.tsx)
+export function UnmakeCard({folded = false}: {folded?: boolean}) {
     const {ready, glimpsed} = useGameValue(getShown, shallowEqual)
-    if (ready) return <UnmakeReady />
-    return <UnmakeGlimpse hidden={!glimpsed} />
+    if (ready) return <UnmakeReady folded={folded} />
+    // At the head of the folded Amulet the glimpse takes the whole row
+    return <UnmakeGlimpse hidden={!glimpsed} wide={folded} />
 }
 
 function getReady() {
@@ -52,7 +55,7 @@ function getReady() {
     }
 }
 
-function UnmakeReady() {
+function UnmakeReady({folded}: {folded: boolean}) {
     const {gain, longest, unmade, held, vowReady} = useGameValue(getReady, sameData)
     return (
         <section id="unmakeCard" className="amulet-card amulet-wide">
@@ -65,9 +68,7 @@ function UnmakeReady() {
                             <h2>Unmake Time</h2>
                         </div>
                     </div>
-                    <p className="amulet-flavour">
-                        At {UNMAKE_AGE} the ledger closes. An hourglass rises through the seal, its sand running upward, and every pact you signed begins to come undone.
-                    </p>
+                    {!folded && <div className="amulet-flavour"><UnmakeStory /></div>}
                     <div className="amulet-ledger">
                         <div>
                             <h3 className="card-label">Unmaking takes</h3>
@@ -113,14 +114,14 @@ function getGlimpse() {
     }
 }
 
-function UnmakeGlimpse({hidden}: {hidden: boolean}) {
+function UnmakeGlimpse({hidden, wide}: {hidden: boolean, wide: boolean}) {
     const {souls, age, reward, held} = useGameValue(getGlimpse, shallowEqual)
     const roads = [
         {label: "Hold " + format(UNMAKE_SOULS) + " souls", have: souls, need: UNMAKE_SOULS},
         {label: "Reach age " + UNMAKE_AGE, have: age, need: UNMAKE_AGE},
     ]
     return (
-        <section id="unmakeTeaser" className={classNames("amulet-card amulet-dim", hidden && "hidden")}>
+        <section id="unmakeTeaser" className={classNames("amulet-card amulet-dim", wide && "amulet-wide", hidden && "hidden")}>
             <div className="amulet-card-head">
                 <HourglassEmblem />
                 <div className="amulet-card-title">

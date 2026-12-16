@@ -1,4 +1,4 @@
-// The Amulet tab's history: one row per past life and a last row for the one
+// The Chronicle tab's history: one row per past life and a last row for the one
 // being lived. A table from 640px up, compact cards on phones (css/styles.css).
 
 import { memo, useState } from "react"
