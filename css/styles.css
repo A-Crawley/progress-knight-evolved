@@ -2091,6 +2091,11 @@ table.w3-bordered tr.next-tr {
     line-height: 1.25;
 }
 
+/* Section labels stay small, over the tab panel's h2 size */
+.tab-page .card-label {
+    font-size: var(--pk-text-xs);
+}
+
 /* A tab with a shorter label on phones */
 .tab-label-phone {
     display: none;
