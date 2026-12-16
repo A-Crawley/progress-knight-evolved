@@ -264,7 +264,7 @@ const unlockList = [
     // 100 times the Book's upkeep, the rule the other items follow
     {id: "misc_glimpse", name: "Misc glimpse", reveals: ["Misc"], permanent: true, requires: [{coins: 1000}]},
     {id: "shop", name: "Shop", permanent: true, requires: [{coins: 750}]},
-    {id: "rebirth_tab", name: "Rebirth tab", requires: [{age: 25}]},
+    {id: "rebirth_tab", name: "Rebirth tab", permanent: true, requires: [{age: 25}]},
     {id: "rebirth_note_1", name: "Rebirth note 1", requires: [{age: 45}]},
     {id: "rebirth_note_2", name: "Rebirth note 2", requires: [{age: 65}]},
     {id: "rebirth_note_3", name: "Rebirth note 3", requires: [{age: 200}]},
