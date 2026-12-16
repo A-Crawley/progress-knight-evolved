@@ -2074,6 +2074,24 @@ table.w3-bordered tr.next-tr {
     background-color: color-mix(in srgb, var(--offer) var(--pk-bar-tint), var(--pk-bar-track));
 }
 
+/* A study's bar is a button: the track is the page's colour, set into the
+   section, with a hairline round it. One that can be started has an
+   outline in the Scriptorium's colour; one that can't is only the hairline,
+   with muted text. */
+.study-bar {
+    background-color: var(--pk-panel);
+    box-shadow: inset 0 0 0 1px var(--pk-line);
+}
+
+.study-bar:not(:disabled):not(:has(.current)) {
+    box-shadow: inset 0 0 0 2px var(--offer);
+}
+
+.study-bar:disabled {
+    background-color: transparent;
+    color: var(--pk-text-muted);
+}
+
 /* One line in the bar: the cost keeps its width and the name gives way */
 .study-name {
     min-width: 0;
